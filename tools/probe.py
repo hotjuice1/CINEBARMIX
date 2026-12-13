@@ -29,6 +29,8 @@ def inspect(path):
         for row in claims.get('P444', []):
             qualifiers = row.get('qualifiers', {})
             author = [value(q) for q in qualifiers.get('P447', [])]
+            if key == 'Q3500392' and 'maxlag' in path and '%7C' not in path:
+                print('Single record', ascii(value(row['mainsnak'])), value(qualifiers['P7887'][0])['amount'])
             print(row['rank'], 'author', author, 'keys', list(qualifiers),
                   'scale', str(value(row['mainsnak']))[-3:])
 
