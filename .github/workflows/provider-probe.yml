@@ -1,0 +1,15 @@
+name: Wikidata diagnostics
+on:
+  workflow_dispatch:
+  push:
+    branches: [feature/ratings]
+    paths: ['.github/workflows/provider-probe.yml', 'tools/probe.py']
+permissions:
+  contents: read
+jobs:
+  claims:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v5
+      - run: python3 tools/probe.py
