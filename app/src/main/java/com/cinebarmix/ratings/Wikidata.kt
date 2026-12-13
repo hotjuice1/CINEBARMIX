@@ -65,7 +65,7 @@ internal fun wikidataEntries(json: String, titles: List<Title>): List<NfoEntry> 
     }
 }
 
-private fun downloadClaims(ids: List<String>): String {
+internal fun downloadClaims(ids: List<String>): String {
     require(ids.size in 1..12 && ids.all(entityId::matches))
     val query = "action=wbgetentities&format=json&props=claims&maxlag=5&ids=" + ids.joinToString("%7C")
     val connection = URL("https://www.wikidata.org/w/api.php?$query").openConnection() as HttpsURLConnection

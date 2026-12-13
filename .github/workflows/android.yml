@@ -21,7 +21,9 @@ jobs:
           java-version: '17'
       - uses: gradle/actions/setup-gradle@v4
       - run: ./gradlew testDebugUnitTest assembleDebug lintDebug --stacktrace
-      - run: cd app/build/outputs/apk/debug && sha256sum app-debug.apk > SHA256SUMS
+        env:
+          CINEBARMIX_LIVE: "1"
+      - run: cd app/build/outputs/apk/debug && sha256sum app-debug.apk | tee SHA256SUMS
       - uses: actions/upload-artifact@v4
         with:
           name: CINEBARMIX-debug
