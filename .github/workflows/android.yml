@@ -90,6 +90,12 @@ jobs:
           fi
           echo "$image" | tee tv-results/image.txt
           sdkmanager --install --channel=0 "emulator" "$image"
+          # Only this disposable TV job needs extra disk. The build runs on a separate VM.
+          if (( $(df -Pm "$ANDROID_AVD_HOME" | awk 'END {print $4}') < 8500 )); then
+            mapfile -t ndks < <(sdkmanager --list_installed | awk '$1 ~ /^ndk;[0-9.]+$/ {print $1}')
+            if (( ${#ndks[@]} )); then sdkmanager --uninstall "${ndks[@]}"; fi
+          fi
+          df -h "$ANDROID_AVD_HOME"
           avdmanager create avd -f -n cinebar -p "$ANDROID_AVD_HOME/cinebar.avd" -k "$image" -d tv_1080p <<< no
           avdmanager list avd
           test -s "$ANDROID_AVD_HOME/cinebar.avd/config.ini"
@@ -114,7 +120,7 @@ jobs:
             timeout 10 adb emu kill || true
           }
           trap finish EXIT
-          emulator -avd cinebar -no-metrics -cores 2 -memory 3072 -port 5554 -accel on -no-window -no-snapshot -no-audio \
+          emulator -avd cinebar -no-metrics -cores 2 -memory 3072 -partition-size 3072 -port 5554 -accel on -no-window -no-snapshot -no-audio \
             -no-boot-anim -gpu swiftshader > tv-results/emulator.log 2>&1 &
           pid=$!
           deadline=$((SECONDS + 300))
