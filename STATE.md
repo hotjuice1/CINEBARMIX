@@ -1,21 +1,12 @@
-# P0 — AWAITING TCL VALIDATION
+# P0 BLOCKER RESOLUTION
 
-14.12.2026 · решение №001 · feature/playback · P0 не принят, P1 закрыт до согласования. main не изменён.
+14.12.2026 · [Решение №003](https://github.com/hotjuice1/CINEBARMIX/blob/7afe840552b73c09a0d647289bdbaca5b3144e2c/docs/team/COORDINATOR.md) · OWNER_APPROVAL APPROVED · feature/playback. P0 не принят, P1 закрыт. PR №1 остаётся черновиком, без слияния в develop.
 
-## Проверка PR №1
+## Переход на №003
 
-[Первый merge 25022cb](https://github.com/hotjuice1/CINEBARMIX/actions/runs/49348212566) от 4ef9584. verify прошёл. OSV 63 вне runtime. TV остановился после перемотки на 6756 мс (за 12471 мс 0 кадров). Интервал увеличен до 32 с для наблюдения watchdog. При переходе сравнивать FAILED positionMs с START resumeMs и измерять дельты заново. Дождаться CI нового merge. PR не сливать.
+HEAD 28f1b6c019a7a57761a968cc5be3e7592541ca35 совпал с решением. [Push](https://github.com/hotjuice1/CINEBARMIX/actions/runs/49351061091) и [PR](https://github.com/hotjuice1/CINEBARMIX/actions/runs/49351082670) на a9c01d0977fed26e47b53c30d0b0767673fb7218 завершены. verify и TV прошли, security FAIL (63 совпадения, 17 версий, применимость не установлена). JVM 38 успешных, 1 пропущен. Строгий Gradle, Lint и Gitleaks прошли. [APK PR](https://github.com/hotjuice1/CINEBARMIX/actions/runs/49351082670/artifacts/16791241560) SHA-256 c9b7352933bfabc934cf1ec2a98c44a234b4a622998b7bc100a9c88bac7afaad.
 
-## Контрольная точка c48468231a3eaec733ffa4413ed7e059dd8e7dff
-
-[CI](https://github.com/hotjuice1/CINEBARMIX/actions/runs/49346212175) красный из-за security. [Тестовый APK](https://github.com/hotjuice1/CINEBARMIX/actions/runs/49346212175/artifacts/16786143116) SHA-256 `50f86398602beaa03a57c0086a33df76c091af2080f17d5a0b0af88ac89a275e`. Не релиз.
-
-- verify прошёл. Строгая проверка Gradle, JVM 38 прошли, 1 пропущен, ошибок 0, assembleDebug, lintDebug. Gitleaks не нашёл секретов. Эталон 681 артефакта на a6643e4 получен из CI, проверен хеш файла, не каждый издатель. После 6518e26 и [проверки Guava](https://github.com/hotjuice1/CINEBARMIX/actions/runs/49345068001) поднята только Guava до 33.7.2-android с её транзитивными зависимостями.
-- [OSV](https://github.com/hotjuice1/CINEBARMIX/actions/runs/49346212175/job/151854645896) — 63 совпадения по 17 версиям модулей из 383 в метаданных. Среди 113 выбранных debugRuntimeClasspath совпадений 0 (ранее 1). Остальные требуют разбора инструментов сборки и тестов, включая Netty, Kotlin Gradle plugin, protobuf и Bouncy Castle. Проверка остаётся блокирующей.
-- [TV API 36](https://github.com/hotjuice1/CINEBARMIX/actions/runs/49346212175/job/151856681288) FUNCTIONAL PASS. Поток AVC 3840 × 2160, D-pad, пауза, 4 → 14 → 4 с, возврат фокуса. UPDATE PASS 1 → 2 с тем же ключом и закладкой 5058 мс. Разные запуски CI и сохранность всей БД не проверены.
-- PERFORMANCE ниже цели. Запуск 8364 мс при цели ≤3000, TTFF 3405 мс. Между RESUME и PAUSED за 12478 мс позиция 4716 → 4728 (+12 мс), rendered 49 → 52 (+3), dropped 29 → 29 (+0). Почти нет продвижения. Интервал короче тайм-аута 20 с. Это не результат TCL. На 420fc84 за 12166 мс было +3072 мс, +20/+10 кадров. После 6518e26 порог продвижения 3 с учитывается отдельно от самого факта возобновления.
-- AUD-001/002 — JVM проверяет виртуальное зависание и очередь на позиции 42 с, AVC, неизвестное устройство и строгий 4K. Реальный переход Media3 при зависании, восстановление после открытия и физическая плавность не подтверждены. Переключателя only4k в UI пока нет.
-- Далее — проверить CI временного merge в PR к develop и diff, отдельно устранить риски сборки, обеспечить постоянную подпись и выполнить [проверку TCL](docs/TV_CHECK.md). develop не защищена (rulesets 403, тариф). Только PR без слияния до закрытия блокеров. Новые smoke хранятся 30 дней.
+Эмулятор PR UHD AVC 3840 × 2160. Запуск 3363 мс (>3000), TTFF 2571 мс. За 33063 мс позиция +16104, rendered +162, dropped +253, 4,90 FPS, отношение 0,487. Управление и обновление 1 → 2 в одном запуске прошли, позиция 19644 мс. Переключения не было. Окно smoke 32 с, watchdog 20 с. Не подтверждены плавность, физический TCL, постоянный ключ, фактическое восстановление. Далее графы OSV, контролируемый отказ, подпись, PR и TCL.
 
 ## Историческая база 0ca06a8beff078534ab04da37416402ff007e4cf
 
