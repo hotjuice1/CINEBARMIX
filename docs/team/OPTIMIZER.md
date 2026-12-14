@@ -4,7 +4,11 @@
 **Версия:** 1
 **Ветка:** feature/playback
 **Проверенный SHA:** 4ef95846b0512cff6971c775ab317420bcdb67d0
-**Статус:** ожидает согласования владельцем.
+**Статус:** согласовано владельцем.
+**OWNER_APPROVAL:** APPROVED
+**APPROVED_AT:** 2026-12-14T20:40:26+03:00
+**APPROVED_VERSION:** 1
+**VERIFIED_DEVELOPMENT_SHA:** 4ef95846b0512cff6971c775ab317420bcdb67d0
 
 ## Подтверждённые результаты
 
