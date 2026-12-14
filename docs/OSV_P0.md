@@ -64,3 +64,9 @@ gradle/scopes.init.gradle записывает реальные рёбра пр�
   :app:classpath → com.android.application:com.android.application.gradle.plugin:8.3.2 → com.android.tools.build:gradle:8.3.2 → com.android.tools.build.jetifier:jetifier-processor:1.0.0-beta10 → org.jdom:jdom2:2.0.6
 - **org.jetbrains.kotlin:kotlin-gradle-plugin:1.9.24** — GHSA-r937-wjx7-w2jp
   :app:classpath → org.jetbrains.kotlin.kapt:org.jetbrains.kotlin.kapt.gradle.plugin:1.9.24 → org.jetbrains.kotlin:kotlin-gradle-plugin:1.9.24
+
+## DEC-003-R01 · проверка обновлений
+
+На [b08bc09](https://github.com/hotjuice1/CINEBARMIX/actions/runs/49388744682) в строгом CI осталось девять совпадений, включая новое в Commons Lang. Изолированная [проверка версий](https://github.com/hotjuice1/CINEBARMIX/actions/runs/49388731820) разрешила Lang 3.18.0 и Bouncy Castle jdk18on 1.85 вместо 1.67 только у четырёх потребителей Android SDK и AGP. Восемь совпадений перешли в metadata-only, единственный оставшийся выбранный модуль с совпадением — Kotlin Gradle Plugin 1.9.24. Из эталона удалены разрешения для старых артефактов Lang и BC. При повторном запросе Gradle должен отклонить их. Сканирование не содержит исключений. Полные пути и идентификаторы сохраняются в scope.tsv на 30 дней.
+
+[GHSA-r937-wjx7-w2jp](https://github.com/advisories/GHSA-r937-wjx7-w2jp) затрагивает метаданные кеша сборки Kotlin. В CI отключены восстановление кеша setup-gradle и Gradle build cache. Это снижает риск, но не исключает все пути обработки метаданных. Для исправленной ветки Kotlin 2.4 требуется [пересмотр совместимости Android Gradle Plugin, D8 и R8](https://developer.android.com/build/kotlin-support) и замена текущей настройки Compose Compiler 1.5.14. Не исключать GHSA и не менять весь стек автоматически. Нужен отдельный согласованный объём миграции либо решение владельца и координатора об остаточном риске.
