@@ -41,7 +41,13 @@ class PlayerActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         autoplay = savedInstanceState?.getBoolean("autoplay", true) ?: true
-        video = PlayerView(this).apply { useController = false }
+        video = PlayerView(this).apply {
+            useController = false
+            isFocusable = true
+            isFocusableInTouchMode = true
+            descendantFocusability = android.view.ViewGroup.FOCUS_BLOCK_DESCENDANTS
+            setOnKeyListener { _, _, event -> handleRemote(event) }
+        }
         panel = TextView(this).apply {
             setTextColor(Color.WHITE)
             textSize = 17f
@@ -55,6 +61,7 @@ class PlayerActivity : ComponentActivity() {
                 FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM
             ))
         })
+        video.requestFocus()
     }
 
     override fun onStart() {
@@ -174,8 +181,8 @@ class PlayerActivity : ComponentActivity() {
         panel.visibility = View.VISIBLE
     }
 
-    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
-        val current = player ?: return super.dispatchKeyEvent(event)
+    private fun handleRemote(event: KeyEvent): Boolean {
+        val current = player ?: return false
         val down = event.action == KeyEvent.ACTION_DOWN
         val press = down && event.repeatCount == 0
         when (event.keyCode) {
@@ -194,7 +201,7 @@ class PlayerActivity : ComponentActivity() {
             KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_MEDIA_FAST_FORWARD ->
                 if (down && current.isCurrentMediaItemSeekable) current.seekTo(current.currentPosition + 10_000)
             KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_INFO -> Unit
-            else -> return super.dispatchKeyEvent(event)
+            else -> return false
         }
         showUntil = elapsedRealtime() + 5_000
         return true
