@@ -107,8 +107,8 @@ class SourcesTest {
             if (queue.attempt > 1) assertEquals(42000L, queue.positionMs)
             queue.observeFrame(1920, source.height, true)
             val watch = PlaybackWatchdog()
-            assertFalse(watch.stalled(0, 42000, queue.rendered))
-            assertTrue(watch.stalled(20000, 42000, queue.rendered))
+            assertEquals(null, watch.failure(0, 42000, queue.rendered, 1, queue))
+            assertEquals("POSITION_STALLED", watch.failure(20000, 42000, queue.rendered, 1, queue))
             queue.remember(42000, false)
         }
         assertEquals(listOf(2160, 1080, 1080), heights)

@@ -113,6 +113,10 @@ class PlayerActivity : ComponentActivity() {
                         "dropped=${counters.droppedBufferCount}")
                 }
 
+                override fun onPlaybackSuppressionReasonChanged(playbackSuppressionReason: Int) {
+                    watchdog.reset()
+                }
+
                 override fun onPositionDiscontinuity(
                     oldPosition: Player.PositionInfo, newPosition: Player.PositionInfo, reason: Int
                 ) { watchdog.reset() }
@@ -142,7 +146,10 @@ class PlayerActivity : ComponentActivity() {
                 val active = engine.rendered && current.playWhenReady &&
                     current.playbackSuppressionReason == Player.PLAYBACK_SUPPRESSION_REASON_NONE &&
                     (ready || current.playbackState == Player.STATE_BUFFERING)
-                if (watchdog.stalled(now, current.currentPosition, active)) return "POSITION_STALLED"
+                val decoder = current.videoDecoderCounters
+                decoder?.ensureUpdated()
+                val renderedCount = decoder?.renderedOutputBufferCount
+                watchdog.failure(now, current.currentPosition, active, renderedCount, decoder)?.let { return it }
                 if (ready && !current.currentTracks.isTypeSelected(C.TRACK_TYPE_VIDEO)) return "NO_VIDEO"
                 if (!engine.rendered && now - start > 30_000) return "FIRST_FRAME_TIMEOUT"
                 if (now - savedAt >= 15_000 || current.playbackState == Player.STATE_ENDED) {

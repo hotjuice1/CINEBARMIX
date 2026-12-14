@@ -154,6 +154,7 @@ def interval(logs, size, seconds):
     if any(tuple(row[1:3]) != size for row in (a, b)):
         raise RuntimeError("Decoder changed within measurement")
     elapsed, advanced, rendered, dropped = [b[i] - a[i] for i in (0, 3, 4, 5)]
+    print(f"INTERVAL size={size} ms={elapsed} advanced={advanced} rendered={rendered} dropped={dropped}")
     if elapsed < 30000 or advanced <= 0 or rendered <= 0 or dropped < 0 or seconds < 0:
         raise RuntimeError("Playback did not advance or counters reset")
     if abs(seconds * 1000 - advanced) > 1500:
@@ -166,11 +167,14 @@ def check_update():
     def bookmark():
         xml = adb("exec-out", "run-as", APP, "cat", "shared_prefs/playback.xml")
         return int(ET.fromstring(xml).find("./long[@name='Q282456']").attrib["value"])
+    def version():
+        return int(re.search(r"versionCode=(\d+)\b", adb("shell", "dumpsys", "package", APP))[1])
+    first = version()
     before = bookmark()
     print(adb("install", "-r", "upgrade/app-debug.apk", timeout=90))
-    if before <= 0 or bookmark() != before or "versionCode=2 " not in adb("shell", "dumpsys", "package", APP):
+    if before <= 0 or bookmark() != before or version() != first + 1:
         raise RuntimeError("Update lost playback data or version did not advance")
-    print(f"UPDATE PASS 1 -> 2 bookmarkMs={before}")
+    print(f"UPDATE PASS {first} -> {first + 1} bookmarkMs={before}")
 
 
 def main():
@@ -200,6 +204,7 @@ def main():
     expect_focus("details", "Смотреть")
     press("DPAD_CENTER")
     size, ttff = expect_frame()
+    print("UHD_DECODE", "PASS" if size == (3840, 2160) else "UNCONFIRMED", "ttffMs", ttff)
     measured_size, (elapsed, advanced, rendered, dropped) = check_controls(size)
     press("BACK")
     expect_focus("after-player", "Смотреть")
@@ -210,6 +215,7 @@ def main():
     press("DPAD_UP")
     expect_focus("return-home", "Все")
     cold = int(re.search(r"TotalTime:\s*(\d+)", launch)[1])
+    print("UHD_PERFORMANCE", "MEASURED" if measured_size == (3840, 2160) else "UNCONFIRMED")
     print("FUNCTIONAL PASS", size, "measured", measured_size)
     if cold > 3000 or advanced < 3000:
         print("::warning::Emulator performance below startup or progress target")

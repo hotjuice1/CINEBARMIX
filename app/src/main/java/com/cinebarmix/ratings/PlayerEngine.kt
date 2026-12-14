@@ -39,24 +39,46 @@ internal class PlayerEngine(sources: List<VideoSource>, resumeMs: Long) {
     }
 }
 
-/** One monotonic clock per source. Buffering after a frame can itself be the stall. */
+/** Monotonic, independent deadlines. A small clock tick cannot hide a frozen video. */
 internal class PlaybackWatchdog(private val timeoutMs: Long = 20_000) {
-    private var since: Long? = null
-    private var lastPosition = 0L
+    private var positionSince: Long? = null
+    private var anchor = 0L
+    private var framesSince: Long? = null
+    private var lastFrames = 0
+    private var decoder: Any? = null
 
-    fun reset() { since = null }
+    fun reset() {
+        positionSince = null
+        framesSince = null
+        decoder = null
+    }
 
-    fun stalled(now: Long, position: Long, active: Boolean): Boolean {
+    fun failure(now: Long, position: Long, active: Boolean, rendered: Int?, counters: Any?): String? {
         if (!active) {
             reset()
-            return false
+            return null
         }
-        val start = since
-        if (start == null || position != lastPosition) {
-            since = now
-            lastPosition = position
-            return false
+        val start = positionSince
+        if (start == null || position - anchor >= 1_000) {
+            positionSince = now
+            anchor = position
+        } else if (now - start >= timeoutMs) {
+            return "POSITION_STALLED"
         }
-        return now - start >= timeoutMs
+
+        // DecoderCounters are per decoder. Null is not a measurement of zero.
+        val frameStart = framesSince
+        if (rendered == null || counters == null) {
+            framesSince = null
+        } else {
+            if (frameStart == null || decoder !== counters || rendered != lastFrames) {
+                framesSince = now
+            } else if (now - frameStart >= timeoutMs) {
+                return "FRAMES_STALLED"
+            }
+            decoder = counters
+            lastFrames = rendered
+        }
+        return null
     }
 }

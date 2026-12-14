@@ -62,14 +62,17 @@ jobs:
           java-version: '17'
       - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
         with:
-          cache-read-only: true
+          cache-disabled: true
           validate-wrappers: true
       - name: Verify Gradle 8.5 wrapper
         run: echo "d3b261c2820e9e3d8d639ed084900f11f4a86050a8f83342ade7b6bc9b0d2bdd  gradle/wrapper/gradle-wrapper.jar" | sha256sum -c -
+      - name: Assign monotonic CI version codes
+        run: |
+          echo "ORG_GRADLE_PROJECT_testVersionCode=$((1000 + 2 * GITHUB_RUN_NUMBER))" >> "$GITHUB_ENV"
       - name: Verify dependencies, run JVM suite and build
         run: |
           echo "Testing $(git rev-parse HEAD)"
-          ./gradlew -I gradle/scopes.init.gradle --dependency-verification strict :app:reportDebugRuntime testDebugUnitTest assembleDebug
+          ./gradlew --no-build-cache -I gradle/scopes.init.gradle --dependency-verification strict :app:reportDebugRuntime testDebugUnitTest assembleDebug
           python3 - <<'PYTHON'
           import glob, xml.etree.ElementTree as ET
           suites = [ET.parse(p).getroot() for p in glob.glob("app/build/test-results/testDebugUnitTest/*.xml")]
@@ -83,7 +86,7 @@ jobs:
           mkdir -p upgrade
           apk=app/build/outputs/apk/debug/app-debug.apk
           cp "$apk" "$RUNNER_TEMP/base.apk"
-          ./gradlew -I gradle/scopes.init.gradle --dependency-verification strict -PtestVersionCode=2 assembleDebug
+          ./gradlew --no-build-cache -I gradle/scopes.init.gradle --dependency-verification strict -PtestVersionCode=$((ORG_GRADLE_PROJECT_testVersionCode + 1)) assembleDebug
           cp "$apk" upgrade/
           cp "$RUNNER_TEMP/base.apk" "$apk"
           (cd upgrade && sha256sum app-debug.apk > SHA256SUMS)
@@ -107,10 +110,22 @@ jobs:
             app/build/outputs/apk/debug/SHA256SUMS
       - name: Check Android lint
         run: |
-          ./gradlew -I gradle/scopes.init.gradle --dependency-verification strict lintDebug --build-cache || {
+          ./gradlew --no-build-cache -I gradle/scopes.init.gradle --dependency-verification strict lintDebug || {
             find app/build -name lint-results-debug.txt -exec cat {} \;
             exit 1
           }
+      - name: Assemble isolated TV fault probe after publishing normal APKs
+        run: |
+          python3 tools/build-probe.py
+          ./gradlew --no-build-cache -I gradle/scopes.init.gradle --dependency-verification strict assembleDebug
+          mkdir probe
+          cp app/build/outputs/apk/debug/app-debug.apk probe/probe.apk
+          (cd probe && sha256sum probe.apk > SHA256SUMS)
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: isolated-fault-probe
+          path: probe/
+          retention-days: 1
       - run: cp app/build/reports/debug-runtime.txt dependency-evidence/
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
@@ -123,7 +138,7 @@ jobs:
     needs: verify
     if: ${{ !cancelled() && needs.verify.outputs.apk != '' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 23
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
@@ -139,9 +154,14 @@ jobs:
           name: upgrade-fixture
           path: upgrade
       - run: cd upgrade && sha256sum -c SHA256SUMS
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: isolated-fault-probe
+          path: probe
+      - run: cd probe && sha256sum -c SHA256SUMS
       - name: Run Android TV on KVM and test the debug APK
         shell: bash
-        timeout-minutes: 12
+        timeout-minutes: 20
         env:
           ANDROID_SERIAL: emulator-5554
         run: |
@@ -208,7 +228,12 @@ jobs:
           adb shell settings put secure user_setup_complete 1
           adb shell input keyevent KEYCODE_WAKEUP
           adb shell wm dismiss-keyguard
-          python3 -u tools/tv-smoke.py
+          status=0
+          python3 -u tools/tv-smoke.py || status=1
+          adb shell am force-stop com.cinebarmix
+          adb logcat -d CINEBARMIX:I '*:S' > tv-results/functional.log
+          python3 -u tools/test-failover.py || status=1
+          exit "$status"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always() && hashFiles('tv-results/image.txt') != ''
         with:

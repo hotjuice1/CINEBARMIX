@@ -55,16 +55,58 @@ class PlayerEngineTest {
 }
 
 class WatchdogTest {
-    @Test fun progressSeekAndInactivePeriodsResetDeadline() {
-        val watch = PlaybackWatchdog(100)
-        assertFalse(watch.stalled(0, 5, true))
-        assertFalse(watch.stalled(99, 6, true))
-        assertFalse(watch.stalled(150, 6, true))
-        assertFalse(watch.stalled(200, 6, false))
-        assertFalse(watch.stalled(2000, 6, true))
+    private val watch = PlaybackWatchdog()
+    private val token = Any()
+    private fun sample(ms: Long, position: Long, frames: Int?, active: Boolean = true, decoder: Any = token) =
+        watch.failure(ms, position, active, frames, decoder)
+
+    @Test fun smallTicksCannotExtendDeadline() {
+        for (i in 0L..19L) assertNull(sample(i * 1000, i * 10, i.toInt()))
+        assertEquals("POSITION_STALLED", sample(20000, 200, 20))
+    }
+
+    @Test fun advancingAudioWithNoNewFramesFails() {
+        assertNull(sample(0, 1000, 42))
+        assertNull(sample(19999, 20999, 42))
+        assertEquals("FRAMES_STALLED", sample(20000, 21000, 42))
+    }
+
+    @Test fun briefBufferingAndSparseFramesRecover() {
+        assertNull(sample(0, 0, 1))
+        assertNull(sample(5000, 0, 1))
+        assertNull(sample(15000, 10000, 2))
+        assertNull(sample(30000, 25000, 3))
+    }
+
+    @Test fun seekPauseSuppressionAndLifecycleDiscardDeadlines() {
+        assertNull(sample(0, 500, 7))
+        assertNull(sample(19999, 500, 7, false))
+        assertNull(sample(70000, 500, 7))
         watch.reset()
-        assertFalse(watch.stalled(2200, 6, true))
-        assertFalse(watch.stalled(2299, 6, true))
-        assertTrue(watch.stalled(2300, 6, true))
+        assertNull(sample(91000, 0, 7))
+        assertNull(sample(110999, 0, 7))
+        assertEquals("POSITION_STALLED", sample(111000, 0, 7))
+    }
+
+    @Test fun counterResetDecoderReplacementAndMissingSamplesAreNotFreezes() {
+        assertNull(sample(0, 0, 10))
+        assertNull(sample(19000, 19000, 1))
+        assertNull(sample(38000, 38000, 1, decoder = Any()))
+        assertNull(sample(57000, 57000, null))
+        assertNull(sample(76000, 76000, 1))
+        assertEquals("FRAMES_STALLED", sample(96000, 96000, 1))
+    }
+
+    @Test fun disconnectAndFailureBeforeFramePreservePosition() {
+        val sources = listOf("a", "b", "c").map { VideoSource("https://media.example/$it.mp4", 1080, "test") }
+        val queue = PlayerEngine(sources, 0)
+        queue.next()
+        queue.observeFrame(1920, 1080, true)
+        queue.remember(12000, false)
+        assertEquals(sources[1], queue.next())
+        queue.remember(0, false)
+        assertEquals(sources[2], queue.next())
+        assertEquals(12000L, queue.positionMs)
+        assertNull(queue.next())
     }
 }
