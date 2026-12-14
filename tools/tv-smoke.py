@@ -65,6 +65,47 @@ def expect_frame():
     raise RuntimeError("No confirmed first video frame for Big Buck Bunny in 75s")
 
 
+def paused_position(step, expected=None):
+    deadline = time.monotonic() + 25
+    remote = "/sdcard/paused.xml"
+    while time.monotonic() < deadline:
+        xml = adb("exec-out", f"rm -f {remote}; uiautomator dump {remote} >/dev/null && cat {remote}")
+        (RESULTS / f"{step}.xml").write_text(xml, encoding="utf-8")
+        try:
+            root = ET.fromstring(xml)
+        except ET.ParseError:
+            continue
+        for node in root.iter("node"):
+            label = node.get("text", "")
+            match = re.search(r"Пауза\s*·\s*(\d+):(\d{2})\s*/", label)
+            if node.get("package") != APP or not match or "3840 × 2160" not in label:
+                continue
+            seconds = int(match[1]) * 60 + int(match[2])
+            print(f"{step}: paused at {seconds}s, UHD")
+            if expected is None or abs(seconds - expected) <= 1:
+                return seconds
+        time.sleep(1)
+    raise RuntimeError(f"{step}: expected paused UHD panel at {expected}s")
+
+
+def check_controls():
+    press("DPAD_CENTER")
+    initial = paused_position("paused")
+    press("DPAD_RIGHT")
+    forward = paused_position("forward", initial + 10)
+    press("DPAD_LEFT")
+    rewound = paused_position("rewind", forward - 10)
+    press("DPAD_CENTER")
+    time.sleep(12)
+    press("DPAD_CENTER")
+    final = paused_position("resumed")
+    logs = adb("logcat", "-d", "-v", "raw", "CINEBARMIX:I", "*:S")
+    print(logs)
+    samples = re.findall(r"PAUSED width=3840 height=2160 positionMs=\d+ rendered=(\d+)", logs)
+    if len(samples) < 2 or int(samples[-1]) <= int(samples[0]) or final < rewound + 3:
+        raise RuntimeError("Resume did not advance UHD frames and playback time")
+
+
 def main():
     RESULTS.mkdir(exist_ok=True)
     if "android.software.leanback" not in adb("shell", "pm", "list", "features"):
@@ -92,13 +133,7 @@ def main():
     expect_focus("details", "Смотреть")
     press("DPAD_CENTER")
     expect_frame()
-    press("DPAD_CENTER")
-    time.sleep(1)
-    if "Пауза" not in adb("exec-out", "uiautomator dump /sdcard/paused.xml >/dev/null && cat /sdcard/paused.xml"):
-        raise RuntimeError("OK did not pause playback")
-    print("OK paused playback")
-    press("DPAD_CENTER")
-    time.sleep(1)
+    check_controls()
     press("BACK")
     expect_focus("after-player", "Смотреть")
     press("BACK")

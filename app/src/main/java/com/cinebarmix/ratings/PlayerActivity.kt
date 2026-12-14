@@ -96,6 +96,15 @@ class PlayerActivity : ComponentActivity() {
             current.setAudioAttributes(AudioAttributes.DEFAULT, true)
             current.setHandleAudioBecomingNoisy(true)
             current.addListener(object : Player.Listener {
+                override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+                    if (playWhenReady || !engine.rendered) return
+                    val counters = current.videoDecoderCounters ?: return
+                    counters.ensureUpdated()
+                    Log.i("CINEBARMIX", "PAUSED width=${current.videoSize.width} height=${current.videoSize.height} " +
+                        "positionMs=${current.currentPosition} rendered=${counters.renderedOutputBufferCount} " +
+                        "dropped=${counters.droppedBufferCount}")
+                }
+
                 override fun onRenderedFirstFrame() = measure(current.videoSize, true)
                 override fun onVideoSizeChanged(videoSize: VideoSize) = measure(videoSize, false)
 
