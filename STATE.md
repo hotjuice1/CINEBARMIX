@@ -2,6 +2,10 @@
 
 14.12.2026 · [Решение №003](https://github.com/hotjuice1/CINEBARMIX/blob/7afe840552b73c09a0d647289bdbaca5b3144e2c/docs/team/COORDINATOR.md) · OWNER_APPROVAL APPROVED · feature/playback. P0 не принят, P1 закрыт. PR №1 остаётся черновиком, без слияния в develop.
 
+
+## AUD-003 и AUD-009
+
+Контрольная точка b0fda05. В CI добавлены графы реальных разрешений Gradle и отчёт OSV по областям и путям. Все совпадения, включая записи только в метаданных, блокируют слияние. Локально проверены циклы, области, неполное разрешение и синтаксис workflow. Проверить охват и классификацию в PR.
 ## Переход на №003
 
 HEAD 28f1b6c019a7a57761a968cc5be3e7592541ca35 совпал с решением. [Push](https://github.com/hotjuice1/CINEBARMIX/actions/runs/49351061091) и [PR](https://github.com/hotjuice1/CINEBARMIX/actions/runs/49351082670) на a9c01d0977fed26e47b53c30d0b0767673fb7218 завершены. verify и TV прошли, security FAIL (63 совпадения, 17 версий, применимость не установлена). JVM 38 успешных, 1 пропущен. Строгий Gradle, Lint и Gitleaks прошли. [APK PR](https://github.com/hotjuice1/CINEBARMIX/actions/runs/49351082670/artifacts/16791241560) SHA-256 c9b7352933bfabc934cf1ec2a98c44a234b4a622998b7bc100a9c88bac7afaad.

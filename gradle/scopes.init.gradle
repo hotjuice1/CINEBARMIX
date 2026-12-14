@@ -1,0 +1,29 @@
+// Observe real resolutions, including buildscript and detached tooling configurations.
+// Append one graph per resolution across assemble, unit tests, upgrade and lint.
+import groovy.json.JsonOutput
+import org.gradle.api.artifacts.component.ModuleComponentIdentifier
+import org.gradle.api.artifacts.result.ResolvedDependencyResult
+
+def output = new File(gradle.startParameter.currentDir, "dependency-evidence/graphs.jsonl")
+output.parentFile.mkdirs()
+gradle.addListener(new DependencyResolutionListener() {
+    void beforeResolve(ResolvableDependencies deps) {}
+    void afterResolve(ResolvableDependencies deps) {
+        def edges = [] as Set
+        def missing = [] as Set
+        def coord = { id -> id instanceof ModuleComponentIdentifier ?
+                [id.group, id.module, id.version].join(':') : id.displayName }
+        deps.resolutionResult.allDependencies.each { dep ->
+            if (dep instanceof ResolvedDependencyResult) {
+                if (!dep.constraint) edges.add([coord(dep.from.id), coord(dep.selected.id)])
+            } else {
+                missing.add(dep.requested.displayName)
+            }
+        }
+        if (edges || missing) {
+            def line = JsonOutput.toJson([config: deps.path, root: coord(deps.resolutionResult.root.id),
+                                          edges: edges, unresolved: missing])
+            synchronized (output) { output.append(line + "\n", "UTF-8") }
+        }
+    }
+})

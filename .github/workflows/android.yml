@@ -20,6 +20,8 @@ concurrency:
   cancel-in-progress: true
 jobs:
   security:
+    needs: verify
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -31,9 +33,20 @@ jobs:
         run: |
           go install github.com/zricethezav/gitleaks/v8@v8.24.3
           "$(go env GOPATH)/bin/gitleaks" git --redact --no-banner --log-opts="HEAD" .
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        if: success() || failure()
+        with:
+          name: dependency-graphs
+          path: dependency-evidence
       - name: Check resolved Maven dependencies against OSV
         if: success() || failure()
         run: python3 tools/check-dependencies.py
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always() && hashFiles('dependency-evidence/scope.tsv') != ''
+        with:
+          name: osv-scope
+          path: dependency-evidence/*.tsv
+          retention-days: 30
   verify:
     runs-on: ubuntu-latest
     timeout-minutes: 18
@@ -56,7 +69,7 @@ jobs:
       - name: Verify dependencies, run JVM suite and build
         run: |
           echo "Testing $(git rev-parse HEAD)"
-          ./gradlew --dependency-verification strict :app:reportDebugRuntime testDebugUnitTest assembleDebug
+          ./gradlew -I gradle/scopes.init.gradle --dependency-verification strict :app:reportDebugRuntime testDebugUnitTest assembleDebug
           python3 - <<'PYTHON'
           import glob, xml.etree.ElementTree as ET
           suites = [ET.parse(p).getroot() for p in glob.glob("app/build/test-results/testDebugUnitTest/*.xml")]
@@ -70,7 +83,7 @@ jobs:
           mkdir -p upgrade
           apk=app/build/outputs/apk/debug/app-debug.apk
           cp "$apk" "$RUNNER_TEMP/base.apk"
-          ./gradlew --dependency-verification strict -PtestVersionCode=2 assembleDebug
+          ./gradlew -I gradle/scopes.init.gradle --dependency-verification strict -PtestVersionCode=2 assembleDebug
           cp "$apk" upgrade/
           cp "$RUNNER_TEMP/base.apk" "$apk"
           (cd upgrade && sha256sum app-debug.apk > SHA256SUMS)
@@ -94,10 +107,18 @@ jobs:
             app/build/outputs/apk/debug/SHA256SUMS
       - name: Check Android lint
         run: |
-          ./gradlew lintDebug --build-cache || {
+          ./gradlew -I gradle/scopes.init.gradle --dependency-verification strict lintDebug --build-cache || {
             find app/build -name lint-results-debug.txt -exec cat {} \;
             exit 1
           }
+      - run: cp app/build/reports/debug-runtime.txt dependency-evidence/
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: dependency-graphs
+          path: dependency-evidence/
+          if-no-files-found: error
+          retention-days: 30
   tv:
     needs: verify
     if: ${{ !cancelled() && needs.verify.outputs.apk != '' }}
