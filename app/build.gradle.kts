@@ -42,3 +42,18 @@ dependencies {
 tasks.withType<Test>().configureEach {
     testLogging { showStandardStreams = true }
 }
+
+// Distinguish the app's selected graph from build, plugin and test dependencies.
+tasks.register("reportDebugRuntime") {
+    doLast {
+        val modules = configurations.getByName("debugRuntimeClasspath")
+            .incoming.resolutionResult.allComponents.mapNotNull {
+                it.id as? org.gradle.api.artifacts.component.ModuleComponentIdentifier
+            }.map { "${it.group}:${it.module}:${it.version}" }.sorted()
+        check(modules.isNotEmpty())
+        val report = layout.buildDirectory.file("reports/debug-runtime.txt").get().asFile
+        report.parentFile.mkdirs()
+        report.writeText(modules.joinToString("\n", postfix = "\n"))
+        println("Debug runtime modules: ${modules.size}")
+    }
+}

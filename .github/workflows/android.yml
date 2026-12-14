@@ -56,13 +56,15 @@ jobs:
       - name: Verify dependencies, run JVM suite and build
         run: |
           echo "Testing $(git rev-parse HEAD)"
-          ./gradlew --dependency-verification strict testDebugUnitTest assembleDebug
+          ./gradlew --dependency-verification strict :app:reportDebugRuntime testDebugUnitTest assembleDebug
           python3 - <<'PYTHON'
           import glob, xml.etree.ElementTree as ET
           suites = [ET.parse(p).getroot() for p in glob.glob("app/build/test-results/testDebugUnitTest/*.xml")]
           assert suites
           print({k:sum(int(s.get(k)) for s in suites) for k in ("tests","skipped","failures","errors")})
           PYTHON
+      - name: Record selected runtime graph
+        run: cat app/build/reports/debug-runtime.txt
       - name: Build higher version with same test certificate
         run: |
           mkdir -p upgrade
