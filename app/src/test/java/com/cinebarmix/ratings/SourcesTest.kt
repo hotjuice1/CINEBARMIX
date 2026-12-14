@@ -1,0 +1,86 @@
+package com.cinebarmix.ratings
+
+import java.io.IOException
+import java.net.URI
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class SourcesTest {
+    private val film = Title(
+        "Q282456", "Большой Бак", "Big Buck Bunny", 2008, Kind.MOVIE,
+        mapOf(Source.IMDB to "tt1254207", Source.KINOPOISK to "420145", Source.TMDB to "10378")
+    )
+    private val engine = SmartSourceEngine()
+
+    private fun adapter(fetch: suspend () -> List<VideoSource>) = object : ProviderAdapter {
+        override fun supports(title: Title) = true
+        override suspend fun resolvePlayback(title: Title) = fetch()
+    }
+
+    @Test fun approvedSunflowerFilesAreOrderedAndCredited() = runBlocking {
+        assertTrue(engine.supports(film))
+        val sources = engine.resolve(film)
+        assertEquals(listOf(2160, 1080, 1080), sources.map { it.height })
+        assertEquals(2, sources.map { URI(it.url).host }.distinct().size)
+        for (source in sources) {
+            val uri = URI(source.url)
+            assertEquals("https", uri.scheme)
+            assertTrue(uri.userInfo == null && uri.query == null && uri.fragment == null)
+            assertTrue(uri.path.endsWith("/bbb_sunflower_" + source.height + "p_30fps_normal.mp4"))
+            assertTrue(source.attribution.contains("Blender Foundation"))
+            assertTrue(source.attribution.contains("Janus B. Kristensen"))
+            assertTrue(source.attribution.contains("https://creativecommons.org/licenses/by/3.0/"))
+        }
+    }
+
+    @Test fun matchingNamesAloneAndConflictingIdentifiersCannotSelectThisFilm() = runBlocking {
+        val unrelated = listOf(
+            film.copy(key = "Q172241"), film.copy(year = 2009), film.copy(kind = Kind.SERIES),
+            film.copy(ids = film.ids + (Source.IMDB to "tt0111161"))
+        )
+        for (title in unrelated) {
+            assertFalse(engine.supports(title))
+            assertTrue(engine.resolve(title).isEmpty())
+        }
+        assertTrue(engine.supports(film.copy(name = "Big Buck Bunny", ids = emptyMap())))
+    }
+
+    @Test fun resolutionLimitAlsoAppliesToTheCatalog() = runBlocking {
+        val fullHd = SmartSourceEngine(maxHeight = 1080)
+        assertTrue(fullHd.supports(film))
+        assertEquals(1080, fullHd.resolve(film).first().height)
+        val unsupported = SmartSourceEngine(maxHeight = 720)
+        assertFalse(unsupported.supports(film))
+        assertTrue(unsupported.resolve(film).isEmpty())
+    }
+
+    @Test fun unapprovedUrlsOrAlteredMetadataAreDroppedBeforeDeduplication() = runBlocking {
+        val good = engine.resolve(film).first()
+        val urls = listOf(
+            good.url.replace("https:", "http:"), good.url.replace("ftp.fau.de", "ftp.fau.de.invalid"),
+            good.url + "?tracker=1", good.url + ".zip", good.url.replace("normal", "stereo_abl")
+        )
+        val unsafe = urls.map { good.copy(url = it) } +
+            listOf(good.copy(height = 4320), good.copy(attribution = ""))
+        val mixed = SmartSourceEngine(listOf(adapter { unsafe + good + good }))
+        assertEquals(listOf(good), mixed.resolve(film))
+    }
+
+    @Test fun providerFailureDoesNotHideOtherMatchesOrChangePriority() = runBlocking {
+        val sources = engine.resolve(film)
+        val mixed = SmartSourceEngine(listOf(
+            adapter { listOf(sources[1]) }, adapter { throw IOException() }, adapter { sources }
+        ))
+        assertEquals(sources, mixed.resolve(film))
+    }
+
+    @Test fun cancellationIsPropagated() {
+        val cancelled = SmartSourceEngine(listOf(adapter { throw CancellationException() }))
+        assertThrows(CancellationException::class.java) { runBlocking { cancelled.resolve(film) } }
+    }
+}

@@ -1,0 +1,213 @@
+package com.cinebarmix.ratings
+
+import android.graphics.Color
+import android.os.Bundle
+import android.os.SystemClock.elapsedRealtime
+import android.text.format.DateUtils
+import android.util.Log
+import android.view.Gravity
+import android.view.KeyEvent
+import android.view.View
+import android.widget.FrameLayout
+import android.widget.TextView
+import androidx.activity.ComponentActivity
+import androidx.lifecycle.lifecycleScope
+import androidx.media3.common.AudioAttributes
+import androidx.media3.common.C
+import androidx.media3.common.MediaItem
+import androidx.media3.common.Player
+import androidx.media3.common.VideoSize
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.ui.PlayerView
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+@androidx.annotation.OptIn(UnstableApi::class)
+class PlayerActivity : ComponentActivity() {
+    private val movie by lazy { catalog.find { it.key == intent.getStringExtra("titleKey") } }
+    private val bookmarks by lazy { getSharedPreferences("playback", MODE_PRIVATE) }
+    private lateinit var video: PlayerView
+    private lateinit var panel: TextView
+    private var session: Job? = null
+    private var player: ExoPlayer? = null
+    private var autoplay = true
+    private var showUntil = 0L
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        autoplay = savedInstanceState?.getBoolean("autoplay", true) ?: true
+        video = PlayerView(this).apply { useController = false }
+        panel = TextView(this).apply {
+            setTextColor(Color.WHITE)
+            textSize = 17f
+            setBackgroundColor(0xDF0B0C10.toInt())
+            val margin = (20 * resources.displayMetrics.density).toInt()
+            setPadding(2 * margin, margin, 2 * margin, margin)
+        }
+        setContentView(FrameLayout(this).apply {
+            addView(video)
+            addView(panel, FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM
+            ))
+        })
+    }
+
+    override fun onStart() {
+        super.onStart()
+        val title = movie ?: return show("Фильм не найден. Нажмите «Назад», чтобы вернуться в каталог.")
+        show("Ищем доступные источники для «${title.name}»…")
+        session = lifecycleScope.launch {
+            val sources = try {
+                withContext(Dispatchers.IO) { SmartSourceEngine().resolve(title) }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                return@launch show("Не удалось проверить источники. Проверьте сеть и повторите попытку.")
+            }
+            val engine = PlayerEngine(sources, bookmarks.getLong(title.key, 0))
+            while (true) {
+                val source = engine.next() ?: break
+                val failure = play(title, source, engine)
+                Log.w("CINEBARMIX", "FAILED titleKey=${title.key} attempt=${engine.attempt} reason=$failure")
+            }
+            show(if (engine.attempt == 0) "Для этого фильма нет доступных видеоисточников. Нажмите «Назад»."
+                 else "Не удалось воспроизвести видео. Проверьте сеть или повторите попытку позже. Нажмите «Назад».")
+        }
+    }
+
+    // Each failed source gets a fresh decoder and fresh frame counters.
+    private suspend fun play(title: Title, source: VideoSource, engine: PlayerEngine): String {
+        val current = ExoPlayer.Builder(this).build()
+        player = current
+        try {
+            video.player = current
+            current.setAudioAttributes(AudioAttributes.DEFAULT, true)
+            current.setHandleAudioBecomingNoisy(true)
+            current.addListener(object : Player.Listener {
+                override fun onRenderedFirstFrame() = measure(current.videoSize, true)
+                override fun onVideoSizeChanged(videoSize: VideoSize) = measure(videoSize, false)
+
+                private fun measure(size: VideoSize, first: Boolean) {
+                    if (engine.observeFrame(size.width, size.height, first)) {
+                        showUntil = elapsedRealtime() + 5_000
+                        Log.i("CINEBARMIX", "FIRST_FRAME titleKey=${title.key} width=${size.width} " +
+                            "height=${size.height} codec=${current.codec()} dropped=${current.dropped()}")
+                    }
+                }
+            })
+            Log.i("CINEBARMIX", "START titleKey=${title.key} attempt=${engine.attempt}")
+            current.setMediaItem(MediaItem.fromUri(source.url), engine.positionMs)
+            current.playWhenReady = autoplay
+            current.prepare()
+            val start = elapsedRealtime()
+            var savedAt = start
+            val initialPosition = engine.positionMs
+            var confirmed = false
+            while (true) {
+                current.playerError?.let { return it.errorCodeName }
+                val now = elapsedRealtime()
+                val ready = current.playbackState == Player.STATE_READY
+                if (ready && !current.currentTracks.isTypeSelected(C.TRACK_TYPE_VIDEO)) return "NO_VIDEO"
+                if (!engine.rendered && now - start > 30_000) return "FIRST_FRAME_TIMEOUT"
+                if (now - savedAt >= 15_000 || current.playbackState == Player.STATE_ENDED) {
+                    savePosition(title, current, engine)
+                    savedAt = now
+                }
+                if (!confirmed && current.isPlaying && engine.dimensions != null &&
+                    current.currentPosition >= initialPosition + 3_000) {
+                    confirmed = true
+                    Log.i("CINEBARMIX", "PLAYING width=${current.videoSize.width} height=${current.videoSize.height} " +
+                        "advancedMs=${current.currentPosition - initialPosition} dropped=${current.dropped()}")
+                }
+                video.keepScreenOn = current.isPlaying
+                if (current.isPlaying && now > showUntil && engine.rendered) panel.visibility = View.GONE
+                else show(status(title, source, current, engine))
+                delay(500)
+            }
+        } finally {
+            savePosition(title, current, engine)
+            autoplay = current.playWhenReady
+            video.keepScreenOn = false
+            video.player = null
+            player = null
+            current.release()
+        }
+    }
+
+    private fun savePosition(title: Title, current: ExoPlayer, engine: PlayerEngine) {
+        engine.remember(current.currentPosition, current.playbackState == Player.STATE_ENDED)
+        if (bookmarks.getLong(title.key, 0) != engine.positionMs) {
+            bookmarks.edit().putLong(title.key, engine.positionMs).apply()
+        }
+    }
+
+    private fun ExoPlayer.codec() = videoFormat?.codecs ?: videoFormat?.sampleMimeType ?: "—"
+
+    private fun ExoPlayer.dropped(): Int? = videoDecoderCounters?.run {
+        ensureUpdated()
+        droppedBufferCount
+    }
+
+    private fun status(title: Title, source: VideoSource, p: ExoPlayer, engine: PlayerEngine): String {
+        val label = when {
+            p.playbackState == Player.STATE_ENDED -> "Завершено"
+            !p.playWhenReady -> "Пауза"
+            !engine.rendered || p.playbackState == Player.STATE_BUFFERING ->
+                if (engine.attempt == 1) "Загрузка…" else "Загрузка другого источника…"
+            else -> "Просмотр"
+        }
+        val dimensions = engine.dimensions
+        val stats = if (dimensions == null) "" else
+            "\n${dimensions.first} × ${dimensions.second}  ·  ${p.codec()}  ·  Пропущено кадров: ${p.dropped() ?: "—"}"
+        fun time(ms: Long) = if (ms < 0) "—" else DateUtils.formatElapsedTime(ms / 1000)
+        return "${title.name}  ·  $label  ·  ${time(p.currentPosition)} / ${time(p.duration)}$stats\n" +
+            "${source.attribution}\nOK  Пуск / пауза     ← →  10 с     ↑ ↓  Сведения     Назад  Выход"
+    }
+
+    private fun show(message: String) {
+        panel.text = message
+        panel.visibility = View.VISIBLE
+    }
+
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        val current = player ?: return super.dispatchKeyEvent(event)
+        val down = event.action == KeyEvent.ACTION_DOWN
+        val press = down && event.repeatCount == 0
+        when (event.keyCode) {
+            KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE,
+            KeyEvent.KEYCODE_MEDIA_PLAY -> if (press) {
+                if (current.playbackState == Player.STATE_ENDED) {
+                    current.seekTo(0)
+                    current.play()
+                } else if (!current.playWhenReady || event.keyCode == KeyEvent.KEYCODE_MEDIA_PLAY) {
+                    current.play()
+                } else current.pause()
+            }
+            KeyEvent.KEYCODE_MEDIA_PAUSE -> if (press) current.pause()
+            KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_MEDIA_REWIND ->
+                if (down && current.isCurrentMediaItemSeekable) current.seekTo((current.currentPosition - 10_000).coerceAtLeast(0))
+            KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_MEDIA_FAST_FORWARD ->
+                if (down && current.isCurrentMediaItemSeekable) current.seekTo(current.currentPosition + 10_000)
+            KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_INFO -> Unit
+            else -> return super.dispatchKeyEvent(event)
+        }
+        showUntil = elapsedRealtime() + 5_000
+        return true
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        outState.putBoolean("autoplay", player?.playWhenReady ?: autoplay)
+        super.onSaveInstanceState(outState)
+    }
+
+    override fun onStop() {
+        session?.cancel()
+        session = null
+        super.onStop()
+    }
+}

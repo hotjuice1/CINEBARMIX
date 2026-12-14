@@ -1,8 +1,15 @@
 name: Android
 on:
   push:
-    branches: [feature/ratings, develop]
-    paths: ['app/**', 'gradle/**', '*.gradle.kts', '.github/workflows/android.yml']
+    branches: [feature/ratings, feature/playback, develop]
+    paths:
+      - 'app/**'
+      - 'gradle/**'
+      - '*.gradle.kts'
+      - 'gradle.properties'
+      - 'gradlew'
+      - 'tools/tv-smoke.py'
+      - '.github/workflows/android.yml'
   workflow_dispatch:
 permissions:
   contents: read
@@ -20,13 +27,74 @@ jobs:
           distribution: temurin
           java-version: '17'
       - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: false
       - run: ./gradlew testDebugUnitTest assembleDebug lintDebug --stacktrace
-        env:
-          CINEBARMIX_LIVE: "1"
-      - run: cd app/build/outputs/apk/debug && sha256sum app-debug.apk | tee SHA256SUMS
+      - working-directory: app/build/outputs/apk/debug
+        run: |
+          sha256sum app-debug.apk > SHA256SUMS
+          cat SHA256SUMS
       - uses: actions/upload-artifact@v4
         with:
           name: CINEBARMIX-debug
+          if-no-files-found: error
+          retention-days: 30
           path: |
             app/build/outputs/apk/debug/*.apk
             app/build/outputs/apk/debug/SHA256SUMS
+  tv:
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: CINEBARMIX-debug
+          path: app/build/outputs/apk/debug
+      - working-directory: app/build/outputs/apk/debug
+        run: sha256sum -c SHA256SUMS
+      - name: Run Android TV on KVM and test the debug APK
+        shell: bash
+        timeout-minutes: 12
+        env:
+          ANDROID_SERIAL: emulator-5554
+        run: |
+          mkdir -p tv-results
+          sudo chgrp "$(id -gn)" /dev/kvm
+          sudo chmod g+rw /dev/kvm
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/emulator:$PATH"
+          sdkmanager --list --channel=0 > "$RUNNER_TEMP/sdk-list.txt"
+          image=$(awk '$1 ~ /^system-images;android-(36|35|34|33|31);android-tv;x86(_64)?$/ {print $1}' \
+            "$RUNNER_TEMP/sdk-list.txt" | sort -Vru | sed -n '1p')
+          if [[ -z "$image" ]]; then
+            echo "::error::No stable Android TV x86 system image available"
+            exit 1
+          fi
+          echo "$image" | tee tv-results/image.txt
+          sdkmanager --install --channel=0 "emulator" "$image"
+          avdmanager create avd -n cinebar -k "$image" -d tv_1080p <<< no
+          finish() {
+            if [[ $? != 0 ]]; then
+              tail -30 tv-results/emulator.log || true
+              timeout 10 adb shell dumpsys window | grep -E "mCurrentFocus|mFocusedApp" || true
+              timeout 10 adb exec-out screencap -p > tv-results/failure.png || true
+              timeout 10 adb logcat -d -t 500 > tv-results/logcat.txt || true
+            fi
+            timeout 10 adb logcat -d CINEBARMIX:I AndroidRuntime:E '*:S' | tee tv-results/player.log || true
+            timeout 10 adb emu kill || true
+          }
+          trap finish EXIT
+          emulator @cinebar -port 5554 -accel on -no-window -no-snapshot -no-audio \
+            -no-boot-anim -gpu swiftshader > tv-results/emulator.log 2>&1 &
+          timeout 300 bash -c 'adb wait-for-device; until [[ $(adb shell getprop sys.boot_completed) == 1 ]]; do sleep 2; done'
+          adb shell input keyevent KEYCODE_WAKEUP
+          adb shell wm dismiss-keyguard
+          python3 -u tools/tv-smoke.py
+      - uses: actions/upload-artifact@v4
+        if: always() && hashFiles('tv-results/image.txt') != ''
+        with:
+          name: Android-TV-smoke
+          path: tv-results/
+          overwrite: true
+          retention-days: 3

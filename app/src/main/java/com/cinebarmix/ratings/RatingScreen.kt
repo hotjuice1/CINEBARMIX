@@ -24,6 +24,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -68,7 +69,7 @@ private fun Title.caption() = listOfNotNull(
 ).joinToString("  ·  ")
 
 @Composable
-fun RatingScreen(items: List<RatedTitle>, orderedIds: List<String>, onPlay: (Title) -> Unit) {
+fun RatingScreen(items: List<RatedTitle>, orderedIds: List<String>, supports: (Title) -> Boolean, onPlay: (Title) -> Unit) {
     var kind by rememberSaveable { mutableStateOf<Kind?>(null) }
     var shelf by rememberSaveable { mutableStateOf(Shelf.CATALOG) }
     var query by rememberSaveable { mutableStateOf("") }
@@ -79,6 +80,8 @@ fun RatingScreen(items: List<RatedTitle>, orderedIds: List<String>, onPlay: (Tit
     val first = remember { FocusRequester() }
     LaunchedEffect(Unit) { first.requestFocus() }
 
+    val catalogTab = remember { FocusRequester() }
+    val firstCard = remember { FocusRequester() }
     val hasTop = orderedIds.any { it.isNotBlank() }
     val active = if (!hasTop && shelf == Shelf.IMDB) Shelf.CATALOG else shelf
     // Build the curated list before narrowing it, preserving its order until a sort is chosen.
@@ -109,14 +112,17 @@ fun RatingScreen(items: List<RatedTitle>, orderedIds: List<String>, onPlay: (Tit
             ) {
                 Text("CINEBARMIX", Modifier.padding(end = 20.dp), color = Gold, fontSize = 22.sp,
                     fontWeight = FontWeight.Black, letterSpacing = 2.sp)
-                Choice("Все", kind == null, Modifier.focusRequester(first)) { kind = null }
+                Choice("Все", kind == null, Modifier.focusRequester(first).focusProperties { down = catalogTab }) { kind = null }
                 Choice("Фильмы", kind == Kind.MOVIE) { kind = Kind.MOVIE }
                 Choice("Сериалы", kind == Kind.SERIES) { kind = Kind.SERIES }
                 Choice("Поиск", query.isNotEmpty()) { searching = true }
                 Choice("Фильтры и сортировка", filters != Filters()) { filtering = true }
             }
             Options {
-                Choice("Каталог", active == Shelf.CATALOG) { shelf = Shelf.CATALOG }
+                Choice("Каталог", active == Shelf.CATALOG, Modifier.focusRequester(catalogTab).focusProperties {
+                    up = first
+                    if (results.isNotEmpty()) down = firstCard
+                }) { shelf = Shelf.CATALOG }
                 Choice("Лучшее на Кинопоиске", active == Shelf.KINOPOISK) { shelf = Shelf.KINOPOISK }
                 if (hasTop) {
                     Choice("IMDb Top 250", active == Shelf.IMDB) { shelf = Shelf.IMDB }
@@ -144,7 +150,9 @@ fun RatingScreen(items: List<RatedTitle>, orderedIds: List<String>, onPlay: (Tit
                         verticalArrangement = Arrangement.spacedBy(18.dp)
                     ) {
                         items(results, key = { it.title.key }) { item ->
-                            CatalogCard(item) { detailKey = item.title.key }
+                            CatalogCard(item, if (item == results.first()) Modifier.focusRequester(firstCard) else Modifier) {
+                                detailKey = item.title.key
+                            }
                         }
                     }
                 }
@@ -160,7 +168,7 @@ fun RatingScreen(items: List<RatedTitle>, orderedIds: List<String>, onPlay: (Tit
         }
         detailKey?.let { key ->
             items.firstOrNull { it.title.key == key }?.let { item ->
-                Details(item, { detailKey = null }) { onPlay(item.title) }
+                Details(item, supports(item.title), { detailKey = null }) { onPlay(item.title) }
             }
         }
     }
@@ -195,10 +203,10 @@ private fun Choice(label: String, active: Boolean = false, modifier: Modifier = 
 }
 
 @Composable
-private fun CatalogCard(item: RatedTitle, open: () -> Unit) {
+private fun CatalogCard(item: RatedTitle, modifier: Modifier, open: () -> Unit) {
     var focused by remember { mutableStateOf(false) }
     Column(
-        Modifier.clip(Tile).onFocusChanged { focused = it.isFocused }
+        modifier.clip(Tile).onFocusChanged { focused = it.isFocused }
             .clickable(role = Role.Button, onClick = open)
     ) {
         Box(Modifier.fillMaxWidth().aspectRatio(2f / 3).clip(Tile)) {
@@ -326,9 +334,9 @@ private fun FiltersDialog(current: Filters, close: () -> Unit, apply: (Filters) 
 }
 
 @Composable
-private fun Details(item: RatedTitle, close: () -> Unit, play: () -> Unit) {
+private fun Details(item: RatedTitle, playable: Boolean, close: () -> Unit, play: () -> Unit) {
     val title = item.title
-    val playable = title.key == "Q282456"
+
     val first = remember { FocusRequester() }
     val numbers = remember { NumberFormat.getIntegerInstance(Locale("ru")) }
     Modal(close) {
@@ -361,8 +369,9 @@ private fun Details(item: RatedTitle, close: () -> Unit, play: () -> Unit) {
                 Text("Данные Wikidata · CC0", fontSize = 14.sp, color = Muted)
             }
         }
+        if (!playable) Text("Нет подтверждённых источников для просмотра", color = Muted)
         if (playable) {
-            Text("© 2008 Blender Foundation / www.bigbuckbunny.org · CC BY 3.0", fontSize = 14.sp, color = Muted)
+            Text("Big Buck Bunny © 2008 Blender Foundation · Sunflower © 2013 Janus B. Kristensen · CC BY 3.0", fontSize = 14.sp, color = Muted)
         }
         Options {
             if (playable) Choice("Смотреть", true, Modifier.focusRequester(first), play)
