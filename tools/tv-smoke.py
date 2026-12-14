@@ -10,7 +10,11 @@ RESULTS = Path("tv-results")
 
 
 def adb(*args, timeout=20):
-    return subprocess.check_output(["adb", *args], timeout=timeout).decode("utf-8")
+    result = subprocess.run(["adb", *args], stdout=subprocess.PIPE, timeout=timeout)
+    if result.returncode:
+        print(result.stdout.decode("utf-8", errors="replace"))
+        result.check_returncode()
+    return result.stdout.decode("utf-8")
 
 
 def focused_labels(xml):
@@ -67,8 +71,18 @@ def main():
         raise RuntimeError("Expected an Android TV emulator")
     adb("logcat", "-c")
     print(adb("install", "-r", "app/build/outputs/apk/debug/app-debug.apk", timeout=90))
-    print(adb("shell", "am", "start", "-W", "-S", "-a", "android.intent.action.MAIN",
-              "-c", "android.intent.category.LEANBACK_LAUNCHER", "-p", APP))
+    launcher = ("-a", "android.intent.action.MAIN", "-c", "android.intent.category.LEANBACK_LAUNCHER")
+    resolved = adb("shell", "cmd", "package", "resolve-activity", "--brief", "--user", "0",
+                   *launcher, "-p", APP).strip()
+    print("Leanback resolver:", resolved)
+    component = resolved.splitlines()[-1] if resolved else ""
+    if not component.startswith(APP + "/") or not component.endswith(".MainActivity"):
+        print(adb("shell", "pm", "list", "packages", "--user", "0", APP))
+        raise RuntimeError("No matching TV launcher activity")
+    launch = adb("shell", "am", "start", "-W", "--user", "0", *launcher, "-n", component, timeout=60)
+    print(launch)
+    if "Status: ok" not in launch:
+        raise RuntimeError("Android did not start the resolved Leanback activity")
     expect_focus("home", "Все")
     press("DPAD_DOWN")
     expect_focus("shelf", "Каталог")
