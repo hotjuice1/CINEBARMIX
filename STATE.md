@@ -3,6 +3,8 @@
 14.12.2026 · [Решение №003](https://github.com/hotjuice1/CINEBARMIX/blob/7afe840552b73c09a0d647289bdbaca5b3144e2c/docs/team/COORDINATOR.md) · OWNER_APPROVAL APPROVED · feature/playback. P0 не принят, P1 закрыт. PR №1 остаётся черновиком, без слияния в develop.
 
 
+[78fd5b2](https://github.com/hotjuice1/CINEBARMIX/actions/runs/49367772085) — строгая проверка остановила сборку до тестов. Нет SHA-256 трёх новых файлов SLF4J 1.7.36. Проверить транзитивные файлы отдельно и повторить строгий CI.
+
 ## Промежуточный PR №1
 
 [7ceb021](https://github.com/hotjuice1/CINEBARMIX/actions/runs/49364756675) merge 067a6465c20d85013c7d53f5c21f4852588cf29f. verify PASS, JVM 43 прошли + 1 пропущен. Функциональный UHD прошёл, старт 4744 мс, первый кадр 1930 мс, за 32673 мс позиция +20112, rendered +156, dropped +402. UPDATE 1040 → 1041, закладка 23868 мс. Смена источника после остановки чтения на 8115 мс и имитации замершего счётчика на 30191 мс подтверждена. TV FAIL — сетевой сценарий преждевременно считал суффикс NETWORK_CONNECTION_FAILED вторым отказом. Считать только события FAILED titleKey.
