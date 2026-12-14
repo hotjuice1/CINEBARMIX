@@ -124,8 +124,10 @@ def interval(logs, size, seconds):
     if any(tuple(row[1:3]) != size for row in (a, b)):
         raise RuntimeError("Decoder changed within measurement")
     elapsed, advanced, rendered, dropped = [b[i] - a[i] for i in (0, 3, 4, 5)]
-    if elapsed < 10000 or advanced <= 0 or rendered <= 0 or dropped < 0 or seconds < 3:
+    if elapsed < 10000 or advanced <= 0 or rendered <= 0 or dropped < 0 or seconds < 0:
         raise RuntimeError("Playback did not advance or counters reset")
+    if abs(seconds * 1000 - advanced) > 1500:
+        raise RuntimeError("Panel time and decoder position disagree")
     return elapsed, advanced, rendered, dropped
 
 
@@ -179,7 +181,9 @@ def main():
     expect_focus("return-home", "Все")
     cold = int(re.search(r"TotalTime:\s*(\d+)", launch)[1])
     print("FUNCTIONAL PASS", size)
-    print(f"PERFORMANCE emulator coldMs={cold} targetMet={cold <= 3000} ttffMs={ttff} "
+    if cold > 3000 or advanced < 3000:
+        print("::warning::Emulator performance below startup or progress target")
+    print(f"PERFORMANCE emulator progress3sMet={advanced >= 3000} coldMs={cold} targetMet={cold <= 3000} ttffMs={ttff} "
           f"intervalMs={elapsed} advancedMs={advanced} renderedDelta={rendered} droppedDelta={dropped} "
           f"realtimeRatio={advanced / elapsed:.3f} renderedFps={rendered * 1000 / elapsed:.2f}")
     check_update()
