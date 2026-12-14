@@ -10,7 +10,10 @@
 - Проверенный SHA: `1d81b93d3383f1edf75334a360f1a4a58c07e290`.
 - Вердикт: CONDITIONAL PASS.
 - Готовность к стабильному релизу: FAIL.
-- Условие публикации: явное согласование владельцем данной версии.
+- OWNER_APPROVAL: APPROVED.
+- OWNER_APPROVAL_AT: 2026-12-14T20:39:50+03:00.
+- OWNER_APPROVED_VERSION: 1.0.
+- OWNER_APPROVED_DEVELOPMENT_SHA: `1d81b93d3383f1edf75334a360f1a4a58c07e290`.
 
 ## Подтверждённые результаты
 
