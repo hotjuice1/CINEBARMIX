@@ -19,13 +19,33 @@ jobs:
           java-version: '17'
       - run: |
           echo "d3b261c2820e9e3d8d639ed084900f11f4a86050a8f83342ade7b6bc9b0d2bdd  gradle/wrapper/gradle-wrapper.jar" | sha256sum -c -
-          for file in slf4j-api-1.7.36.jar slf4j-api-1.7.36.pom slf4j-parent-1.7.36.pom; do
-            curl -fsS --retry 2 "https://repo.maven.apache.org/maven2/org/slf4j/${file%-1.7.36*}/1.7.36/$file" -o "$file"
-            sha256sum "$file"
-          done
-          echo "d3ef575e3e4979678dc01bf1dcce51021493b4d11fb7f1be8ad982877c16a1c0  slf4j-api-1.7.36.jar" | sha256sum -c -
-          sed -i '/add("org.apache.httpcomponents:httpclient/a\                add("commons-io:commons-io:2.16.1")\n                add("org.apache.commons:commons-compress:1.26.2")\n                add("com.google.protobuf:protobuf-java:3.25.8")' settings.gradle.kts
-          sed -i '/"org.jdom:jdom2:/a\            "commons-io:commons-io:2.16.1",\n            "org.apache.commons:commons-compress:1.26.2",\n            "com.google.protobuf:protobuf-java:3.25.8",' settings.gradle.kts
+          sed -i '/add("commons-io:/a\                add("org.apache.commons:commons-lang3:3.18.0")' settings.gradle.kts
+          sed -i '/^            "commons-io:/a\            "org.apache.commons:commons-lang3:3.18.0",' settings.gradle.kts
+          cat >> settings.gradle.kts <<'KOTLIN'
+          // Only the four Android tooling modules observed to request legacy BC artifacts.
+          fun org.gradle.api.artifacts.dsl.ComponentMetadataHandler.patchAndroidCrypto() {
+              listOf("com.android.tools.build:gradle", "com.android.tools.build:builder",
+                     "com.android.tools.build:apkzlib", "com.android.tools:sdk-common").forEach { module ->
+                  withModule(module) {
+                      allVariants {
+                          withDependencies {
+                              val old = filter { it.group == "org.bouncycastle" &&
+                                  it.name in listOf("bcprov-jdk15on", "bcpkix-jdk15on") &&
+                                  it.versionConstraint.requiredVersion == "1.67" }
+                              old.forEach { dep ->
+                                  remove(dep)
+                                  add("org.bouncycastle:" + dep.name.replace("jdk15on", "jdk18on") + ":1.85")
+                              }
+                          }
+                      }
+                  }
+              }
+          }
+          dependencyResolutionManagement.components.patchAndroidCrypto()
+          gradle.beforeProject {
+              if (path == ":app") buildscript.dependencies.components.patchAndroidCrypto()
+          }
+          KOTLIN
           ./gradlew --no-build-cache -I gradle/scopes.init.gradle --write-verification-metadata sha256 :app:reportDebugRuntime testDebugUnitTest assembleDebug lintDebug
           cp app/build/reports/debug-runtime.txt dependency-evidence/
           sha256sum gradle/verification-metadata.xml
