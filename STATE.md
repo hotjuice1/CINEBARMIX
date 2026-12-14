@@ -1,15 +1,19 @@
 # Статус · 14 декабря 2026
 
-## P0 · APK установлен и запущен на Android TV
+## P0 — AWAITING TCL VALIDATION
+
+Решение №001. feature/playback от 1d81b93. P0 не принят. develop без защиты (rulesets 403, тариф), только PR с проверкой merge и diff. AUD-003/004/008 — закреплены Actions и Gradle, CI собирает исходные хеши для проверки, срок новых smoke 30 дней.
+
+### Базовая сборка 0ca06a8beff078534ab04da37416402ff007e4cf · smoke истекает 17.12.2026
 
 [Скачать CINEBARMIX-debug](https://github.com/hotjuice1/CINEBARMIX/actions/runs/49329797947/artifacts/16775273946) · [Установка и пульт](docs/TV_CHECK.md) · [Успешная сборка 0ca06a8](https://github.com/hotjuice1/CINEBARMIX/actions/runs/49329797947).
 
 В архиве находятся app-debug.apk версии 0.1.0-dev и SHA256SUMS. SHA-256 APK — `bd2a104936814539777b55f95ad5405ae1df0aef751d90ee69b2ffeced1af899`. Сборка отладочная. Для загрузки нужен доступ к репозиторию, срок хранения архива — 30 дней.
 
 - Ветка `feature/playback`. Локально пройдены 35 тестов JVM. В CI успешно завершены testDebugUnitTest, assembleDebug, lintDebug и проверка контрольной суммы.
-- [Эмулятор Android TV 16, API 36, x86_64](https://github.com/hotjuice1/CINEBARMIX/actions/runs/49329797947/job/151797725944) установил APK. По категории LEANBACK_LAUNCHER система нашла и запустила MainActivity. Холодный старт занял 4293 мс.
+- [Эмулятор Android TV 16, API 36, x86_64](https://github.com/hotjuice1/CINEBARMIX/actions/runs/49329797947/job/151797725944) установил APK. По категории LEANBACK_LAUNCHER система нашла и запустила MainActivity. Холодный старт занял 4293 мс при цели ≤3000 мс.
 - Пульт прошёл путь «Все» → «Каталог» → «Большой Бак» → «Смотреть». Проверены пауза по ОК, возврат к кнопке, постеру и исходному фокусу.
-- SmartSourceEngine, ProviderAdapter и PlayerEngine работают вместе. Из семи карточек только у Big Buck Bunny есть разрешённое видео. Выбрана первая ссылка FAU 2160p. Media3 вывел первый кадр 3840 × 2160, кодек avc1.640033. При продвижении позиции на 3116 мс счётчик показал 31 пропущенных кадров. Это подтверждает запуск UHD, но не плавность, звук или режим панели физического TCL.
+- SmartSourceEngine, ProviderAdapter и PlayerEngine работают вместе. Из семи карточек только у Big Buck Bunny есть разрешённое видео. Выбрана первая ссылка FAU 2160p. Media3 вывел первый кадр 3840 × 2160, кодек avc1.640033. При продвижении позиции на 3116 мс счётчик показал 31 пропущенный кадров. Это подтверждает запуск UHD, но не плавность, звук или режим панели физического TCL.
 - [Источники и лицензии](docs/VIDEO_SOURCES.md) · [Версии, Manifest и выбор Material3](docs/BUILD.md). Изменений в main нет.
 
 ### Исправления CI
