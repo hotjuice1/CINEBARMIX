@@ -4,6 +4,7 @@
 
 Решение №001. Ветка feature/playback от 1d81b93. P0 не принят. develop без защиты (rulesets 403, тариф), только PR с проверкой merge и diff.
 
+- aa2d0a4 — временная проверка Guava завершила assembleDebug, тайм-аут до экспорта хешей. Повторить только сборку APK. На 6518e26 TV зафиксировал +724 мс и +5 кадров за 12281 мс. Порог 3 с ошибочно прерывал функциональный тест. Теперь порог отражается отдельно в PERFORMANCE, нулевой прогресс или сброс счётчиков по-прежнему ошибка.
 - [6518e26](https://github.com/hotjuice1/CINEBARMIX/actions/runs/49342821208) verify прошёл, 38 + 1 пропуск. reportDebugRuntime дал 112 модулей. Только Guava 32.1.3-android совпала с OSV в runtime (GHSA-xxph-c9ww-hj94). Проверить 33.7.2-android отдельно без изменения эталона основной проверки.
 - [420fc84](https://github.com/hotjuice1/CINEBARMIX/actions/runs/49340782730) — строгая проверка Gradle, JVM 38 прошли, 1 пропущен, ошибок 0. assembleDebug и lintDebug прошли. [APK](https://github.com/hotjuice1/CINEBARMIX/actions/runs/49340782730/artifacts/16782887461) SHA-256 `e8e6dd81e1ad6719e0f5a2a889854d8121b06a81a36cdc1b365280f59269de83`. Общий CI красный.
 - [security](https://github.com/hotjuice1/CINEBARMIX/actions/runs/49340782730/job/151835368205) — Gitleaks чисто. OSV 64 совпадения на 379 компонентах (18 версий модулей, 61 различный GHSA), включая инструменты сборки. Сравнить с reportDebugRuntime. Не сливать до устранения рисков.

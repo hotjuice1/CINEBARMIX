@@ -8,7 +8,7 @@ permissions:
 jobs:
   checksums:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
@@ -20,7 +20,7 @@ jobs:
       - run: |
           echo "d3b261c2820e9e3d8d639ed084900f11f4a86050a8f83342ade7b6bc9b0d2bdd  gradle/wrapper/gradle-wrapper.jar" | sha256sum -c -
           sed -i '/^dependencies {/a\    constraints { implementation("com.google.guava:guava:33.7.2-android") }' app/build.gradle.kts
-          ./gradlew --write-verification-metadata sha256 :app:reportDebugRuntime testDebugUnitTest assembleDebug lintDebug
+          ./gradlew --write-verification-metadata sha256 :app:reportDebugRuntime assembleDebug
           grep guava app/build/reports/debug-runtime.txt
           sha256sum gradle/verification-metadata.xml
           gzip -nc gradle/verification-metadata.xml | base64 -w 3000 | sed 's/^/METADATA /'
