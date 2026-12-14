@@ -105,13 +105,43 @@ def check_controls(size):
     forward = paused_position("forward", size, initial + 10)
     press("DPAD_LEFT")
     rewound = paused_position("rewind", size, forward - 10)
-    press("DPAD_CENTER")
-    time.sleep(12)
-    press("DPAD_CENTER")
-    final = paused_position("resumed", size)
-    logs = adb("logcat", "-d", "-v", "raw", "CINEBARMIX:I", "*:S")
-    print(logs)
-    return interval(logs, size, final - rewound)
+    for _ in range(3):
+        before = player_log().count("START titleKey=")
+        press("DPAD_CENTER")
+        # Give the 20 s watchdog time to fire before pausing the player.
+        time.sleep(32)
+        logs = player_log()
+        if logs.count("START titleKey=") == before:
+            press("DPAD_CENTER")
+            final = paused_position("resumed", size)
+            logs = player_log()
+            print(logs)
+            return size, interval(logs, size, final - rewound)
+
+        # A fresh decoder has fresh counters. Confirm progress, then start a new interval.
+        size, _ = expect_frame()
+        verify_fallback(player_log(), before)
+        press("DPAD_CENTER")
+        rewound = paused_position("fallback", size)
+    raise RuntimeError("No stable source after recovery")
+
+
+def player_log():
+    return adb("logcat", "-d", "-v", "raw", "CINEBARMIX:I", "*:S")
+
+
+def verify_fallback(logs, before):
+    attempts = logs.split("START titleKey=")[1:]
+    if not 1 <= before < len(attempts) <= 3:
+        raise RuntimeError("Unexpected attempt count")
+    for index in range(before, len(attempts)):
+        failed = re.search(r"FAILED titleKey=Q282456 attempt=(\d+) reason=(\S+) positionMs=(\d+)",
+                           attempts[index - 1])
+        new = re.match(r"Q282456 attempt=(\d+) height=1080 resumeMs=(\d+)\b", attempts[index])
+        if (not failed or not new or int(failed[1]) != index or int(new[1]) != index + 1
+                or failed[3] != new[2] or int(new[2]) <= 0):
+            raise RuntimeError("Fallback lost the bookmark or violated order")
+        print(f"FALLBACK reason={failed[2]} resumeMs={new[2]} attempt={new[1]}")
 
 
 def interval(logs, size, seconds):
@@ -124,7 +154,7 @@ def interval(logs, size, seconds):
     if any(tuple(row[1:3]) != size for row in (a, b)):
         raise RuntimeError("Decoder changed within measurement")
     elapsed, advanced, rendered, dropped = [b[i] - a[i] for i in (0, 3, 4, 5)]
-    if elapsed < 10000 or advanced <= 0 or rendered <= 0 or dropped < 0 or seconds < 0:
+    if elapsed < 30000 or advanced <= 0 or rendered <= 0 or dropped < 0 or seconds < 0:
         raise RuntimeError("Playback did not advance or counters reset")
     if abs(seconds * 1000 - advanced) > 1500:
         raise RuntimeError("Panel time and decoder position disagree")
@@ -170,7 +200,7 @@ def main():
     expect_focus("details", "Смотреть")
     press("DPAD_CENTER")
     size, ttff = expect_frame()
-    elapsed, advanced, rendered, dropped = check_controls(size)
+    measured_size, (elapsed, advanced, rendered, dropped) = check_controls(size)
     press("BACK")
     expect_focus("after-player", "Смотреть")
     press("BACK")
@@ -180,7 +210,7 @@ def main():
     press("DPAD_UP")
     expect_focus("return-home", "Все")
     cold = int(re.search(r"TotalTime:\s*(\d+)", launch)[1])
-    print("FUNCTIONAL PASS", size)
+    print("FUNCTIONAL PASS", size, "measured", measured_size)
     if cold > 3000 or advanced < 3000:
         print("::warning::Emulator performance below startup or progress target")
     print(f"PERFORMANCE emulator progress3sMet={advanced >= 3000} coldMs={cold} targetMet={cold <= 3000} ttffMs={ttff} "

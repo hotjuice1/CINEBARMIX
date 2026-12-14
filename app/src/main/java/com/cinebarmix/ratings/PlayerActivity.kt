@@ -85,7 +85,7 @@ class PlayerActivity : ComponentActivity() {
             while (true) {
                 val source = engine.next() ?: break
                 val failure = play(title, source, engine)
-                Log.w("CINEBARMIX", "FAILED titleKey=${title.key} attempt=${engine.attempt} reason=$failure")
+                Log.w("CINEBARMIX", "FAILED titleKey=${title.key} attempt=${engine.attempt} reason=$failure positionMs=${engine.positionMs}")
             }
             show(if (engine.attempt == 0) "Для этого фильма нет доступных видеоисточников. Нажмите «Назад»."
                  else "Не удалось воспроизвести видео. Проверьте сеть или повторите попытку позже. Нажмите «Назад».")

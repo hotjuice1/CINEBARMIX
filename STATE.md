@@ -2,6 +2,10 @@
 
 14.12.2026 · решение №001 · feature/playback · P0 не принят, P1 закрыт до согласования. main не изменён.
 
+## Проверка PR №1
+
+[Первый merge 25022cb](https://github.com/hotjuice1/CINEBARMIX/actions/runs/49348212566) от 4ef9584. verify прошёл. OSV 63 вне runtime. TV остановился после перемотки на 6756 мс (за 12471 мс 0 кадров). Интервал увеличен до 32 с для наблюдения watchdog. При переходе сравнивать FAILED positionMs с START resumeMs и измерять дельты заново. Дождаться CI нового merge. PR не сливать.
+
 ## Контрольная точка c48468231a3eaec733ffa4413ed7e059dd8e7dff
 
 [CI](https://github.com/hotjuice1/CINEBARMIX/actions/runs/49346212175) красный из-за security. [Тестовый APK](https://github.com/hotjuice1/CINEBARMIX/actions/runs/49346212175/artifacts/16786143116) SHA-256 `50f86398602beaa03a57c0086a33df76c091af2080f17d5a0b0af88ac89a275e`. Не релиз.
