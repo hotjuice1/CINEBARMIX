@@ -58,3 +58,8 @@ tasks.register("reportDebugRuntime") {
         println("Debug runtime modules: ${modules.size}")
     }
 }
+
+// Room annotation processing only. Never force JRE Guava onto Android runtime.
+configurations.matching { it.name.contains("kapt", ignoreCase = true) }.configureEach {
+    resolutionStrategy.force("com.google.guava:guava:33.7.2-jre")
+}
