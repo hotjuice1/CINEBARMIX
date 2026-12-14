@@ -41,7 +41,7 @@ def main():
         while time.monotonic() < deadline:
             log = logs()
             if log.count("START titleKey=") >= 2 and ("PLAYING " in log.rsplit("START titleKey=", 1)[1]
-                                                      or log.count("FAILED ") >= 2):
+                                                      or log.count("FAILED titleKey=") >= 2):
                 break
             time.sleep(2)
         Path(f"tv-results/{fault}.log").write_text(log)
