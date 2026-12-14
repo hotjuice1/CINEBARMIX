@@ -53,3 +53,18 @@ class PlayerEngineTest {
         assertNull(engine.next())
     }
 }
+
+class WatchdogTest {
+    @Test fun progressSeekAndInactivePeriodsResetDeadline() {
+        val watch = PlaybackWatchdog(100)
+        assertFalse(watch.stalled(0, 5, true))
+        assertFalse(watch.stalled(99, 6, true))
+        assertFalse(watch.stalled(150, 6, true))
+        assertFalse(watch.stalled(200, 6, false))
+        assertFalse(watch.stalled(2000, 6, true))
+        watch.reset()
+        assertFalse(watch.stalled(2200, 6, true))
+        assertFalse(watch.stalled(2299, 6, true))
+        assertTrue(watch.stalled(2300, 6, true))
+    }
+}

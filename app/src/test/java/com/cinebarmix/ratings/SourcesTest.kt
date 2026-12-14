@@ -83,4 +83,34 @@ class SourcesTest {
         val cancelled = SmartSourceEngine(listOf(adapter { throw CancellationException() }))
         assertThrows(CancellationException::class.java) { runBlocking { cancelled.resolve(film) } }
     }
+
+    @Test fun qualityPolicyAndStrictFilter() = runBlocking {
+        suspend fun heights(uhd: Boolean?, hd: Boolean?, strict: Boolean = false) =
+            SmartSourceEngine(capabilities = AvcSupport(uhd, hd), only4k = strict)
+                .resolve(film).map { it.height }
+        assertEquals(listOf(2160, 1080, 1080), heights(true, true))
+        assertEquals(listOf(1080, 1080), heights(false, true))
+        assertEquals(listOf(1080, 1080), heights(null, null))
+        assertEquals(listOf(2160), heights(true, true, true))
+        assertTrue(heights(false, true, true).isEmpty())
+        assertTrue(heights(null, true, true).isEmpty())
+        assertTrue(heights(false, false).isEmpty())
+    }
+
+    @Test fun frozenStreamResumesOnApprovedMirrorsAndStops() = runBlocking {
+        val queue = PlayerEngine(engine.resolve(film), 0)
+        val heights = mutableListOf<Int>()
+        while (true) {
+            val source = queue.next() ?: break
+            heights.add(source.height)
+            assertTrue(queue.attempt <= 3)
+            if (queue.attempt > 1) assertEquals(42000L, queue.positionMs)
+            queue.observeFrame(1920, source.height, true)
+            val watch = PlaybackWatchdog()
+            assertFalse(watch.stalled(0, 42000, queue.rendered))
+            assertTrue(watch.stalled(20000, 42000, queue.rendered))
+            queue.remember(42000, false)
+        }
+        assertEquals(listOf(2160, 1080, 1080), heights)
+    }
 }

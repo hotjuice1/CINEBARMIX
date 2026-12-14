@@ -70,7 +70,12 @@ class PlayerActivity : ComponentActivity() {
         show("Ищем доступные источники для «${title.name}»…")
         session = lifecycleScope.launch {
             val sources = try {
-                withContext(Dispatchers.IO) { SmartSourceEngine().resolve(title) }
+                withContext(Dispatchers.IO) {
+                    val support = detectAvc()
+                    val strict = intent.getBooleanExtra("only4k", false)
+                    Log.i("CINEBARMIX", "AVC hardwareUhd=${support.hardwareUhd} fullHd=${support.fullHd} only4k=$strict")
+                    SmartSourceEngine(capabilities = support, only4k = strict).resolve(title)
+                }
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
@@ -95,15 +100,22 @@ class PlayerActivity : ComponentActivity() {
             video.player = current
             current.setAudioAttributes(AudioAttributes.DEFAULT, true)
             current.setHandleAudioBecomingNoisy(true)
+            val watchdog = PlaybackWatchdog()
+            val start = elapsedRealtime()
             current.addListener(object : Player.Listener {
                 override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
-                    if (playWhenReady || !engine.rendered) return
+                    watchdog.reset()
+                    if (!engine.rendered) return
                     val counters = current.videoDecoderCounters ?: return
                     counters.ensureUpdated()
-                    Log.i("CINEBARMIX", "PAUSED width=${current.videoSize.width} height=${current.videoSize.height} " +
+                    Log.i("CINEBARMIX", "${if (playWhenReady) "RESUME" else "PAUSED"} atMs=${elapsedRealtime()} width=${current.videoSize.width} height=${current.videoSize.height} " +
                         "positionMs=${current.currentPosition} rendered=${counters.renderedOutputBufferCount} " +
                         "dropped=${counters.droppedBufferCount}")
                 }
+
+                override fun onPositionDiscontinuity(
+                    oldPosition: Player.PositionInfo, newPosition: Player.PositionInfo, reason: Int
+                ) { watchdog.reset() }
 
                 override fun onRenderedFirstFrame() = measure(current.videoSize, true)
                 override fun onVideoSizeChanged(videoSize: VideoSize) = measure(videoSize, false)
@@ -112,15 +124,14 @@ class PlayerActivity : ComponentActivity() {
                     if (engine.observeFrame(size.width, size.height, first)) {
                         showUntil = elapsedRealtime() + 5_000
                         Log.i("CINEBARMIX", "FIRST_FRAME titleKey=${title.key} width=${size.width} " +
-                            "height=${size.height} codec=${current.codec()} dropped=${current.dropped()}")
+                            "height=${size.height} codec=${current.codec()} dropped=${current.dropped()} ttffMs=${elapsedRealtime() - start}")
                     }
                 }
             })
-            Log.i("CINEBARMIX", "START titleKey=${title.key} attempt=${engine.attempt}")
+            Log.i("CINEBARMIX", "START titleKey=${title.key} attempt=${engine.attempt} height=${source.height} resumeMs=${engine.positionMs}")
             current.setMediaItem(MediaItem.fromUri(source.url), engine.positionMs)
             current.playWhenReady = autoplay
             current.prepare()
-            val start = elapsedRealtime()
             var savedAt = start
             val initialPosition = engine.positionMs
             var confirmed = false
@@ -128,6 +139,10 @@ class PlayerActivity : ComponentActivity() {
                 current.playerError?.let { return it.errorCodeName }
                 val now = elapsedRealtime()
                 val ready = current.playbackState == Player.STATE_READY
+                val active = engine.rendered && current.playWhenReady &&
+                    current.playbackSuppressionReason == Player.PLAYBACK_SUPPRESSION_REASON_NONE &&
+                    (ready || current.playbackState == Player.STATE_BUFFERING)
+                if (watchdog.stalled(now, current.currentPosition, active)) return "POSITION_STALLED"
                 if (ready && !current.currentTracks.isTypeSelected(C.TRACK_TYPE_VIDEO)) return "NO_VIDEO"
                 if (!engine.rendered && now - start > 30_000) return "FIRST_FRAME_TIMEOUT"
                 if (now - savedAt >= 15_000 || current.playbackState == Player.STATE_ENDED) {

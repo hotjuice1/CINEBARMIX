@@ -7,7 +7,8 @@
 | MainActivity.kt | Демокаталог, обновление при активном экране, запуск плеера по ключу фильма |
 | Sources.kt | SmartSourceEngine, ProviderAdapter, список разрешённых потоков, отбор по ID и качеству |
 | PlayerActivity.kt | Media3, D-pad, фиксация первого кадра и прогресса, сохранение позиции |
-| PlayerEngine.kt | Проверка URL, порядок перехода на запасные источники, подтверждение размеров кадра |
+| DeviceCapabilities.kt | MediaCodecList, AVC High, размер при 30 кадрах/с, аппаратный UHD |
+| PlayerEngine.kt | Проверка URL, порядок перехода на запасные источники, размеры кадра и PlaybackWatchdog |
 | Models.kt | Title, Source, Rating, Filters, RatingProvider и RatingStore |
 | RatingEngine.kt | Сначала сохранённые значения, затем пакетные обновления, разрешение совпадений, сортировки и подборки |
 | RoomStore.kt | Room и SQLite, ключ titleKey + source, запросы по 900 ключей |

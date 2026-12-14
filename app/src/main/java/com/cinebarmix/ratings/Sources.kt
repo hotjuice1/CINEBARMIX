@@ -47,12 +47,23 @@ private object KodiDemoFiles : ProviderAdapter {
     override suspend fun resolvePlayback(title: Title) = if (supports(title)) sunflower else emptyList()
 }
 
+data class AvcSupport(val hardwareUhd: Boolean?, val fullHd: Boolean?)
+
 class SmartSourceEngine(
     private val providers: List<ProviderAdapter> = listOf(KodiDemoFiles),
-    private val maxHeight: Int = Int.MAX_VALUE
+    private val maxHeight: Int = Int.MAX_VALUE,
+    private val capabilities: AvcSupport? = null,
+    private val only4k: Boolean = false
 ) {
+    // Catalog queries without a decoder probe describe availability only.
+    private fun eligible(source: VideoSource): Boolean {
+        if (source.height > maxHeight || (only4k && source.height != 2160)) return false
+        val support = capabilities ?: return true
+        return if (source.height == 2160) support.hardwareUhd == true else support.fullHd != false
+    }
+
     fun supports(title: Title): Boolean = title.isBigBuckBunny() &&
-        sunflower.any { it.height <= maxHeight } && providers.any { it.supports(title) }
+        sunflower.any(::eligible) && providers.any { it.supports(title) }
 
     /** Return approved alternatives in playback order. The player handles actual network failures. */
     suspend fun resolve(title: Title): List<VideoSource> = coroutineScope {
@@ -69,7 +80,7 @@ class SmartSourceEngine(
                 }
             }
         }.awaitAll().flatten()
-            .filter { it in sunflower && it.height <= maxHeight }
+            .filter { it in sunflower && eligible(it) }
             .distinctBy { it.url }
             .sortedByDescending { it.height }
     }

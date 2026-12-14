@@ -38,3 +38,25 @@ internal class PlayerEngine(sources: List<VideoSource>, resumeMs: Long) {
         if (ended) positionMs = 0 else if (rendered) positionMs = position.coerceAtLeast(0)
     }
 }
+
+/** One monotonic clock per source. Buffering after a frame can itself be the stall. */
+internal class PlaybackWatchdog(private val timeoutMs: Long = 20_000) {
+    private var since: Long? = null
+    private var lastPosition = 0L
+
+    fun reset() { since = null }
+
+    fun stalled(now: Long, position: Long, active: Boolean): Boolean {
+        if (!active) {
+            reset()
+            return false
+        }
+        val start = since
+        if (start == null || position != lastPosition) {
+            since = now
+            lastPosition = position
+            return false
+        }
+        return now - start >= timeoutMs
+    }
+}

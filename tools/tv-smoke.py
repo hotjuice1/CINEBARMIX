@@ -60,12 +60,22 @@ def expect_frame():
             r"FIRST_FRAME titleKey=Q282456 width=[1-9]\d* height=[1-9]\d*\b", logs
         ) and re.search(r"PLAYING width=[1-9]\d* height=[1-9]\d* advancedMs=\d+", logs):
             print(logs)
-            return
+            attempt = logs.rsplit("START titleKey=", 1)[-1]
+            frame = re.search(r"FIRST_FRAME .*?width=(\d+) height=(\d+) .*?ttffMs=(\d+)", attempt)
+            if frame and "PLAYING " in attempt:
+                size = tuple(map(int, frame.group(1, 2)))
+                first = re.search(r"START titleKey=Q282456 attempt=1 height=(\d+)", logs)
+                expected = 2160 if "hardwareUhd=true" in logs else 1080
+                if not first or int(first[1]) != expected or size not in [(3840, 2160), (1920, 1080)]:
+                    raise RuntimeError("Unexpected decoder selection")
+                if f"height={size[1]} resumeMs=" not in attempt:
+                    raise RuntimeError("Selected stream and measured video differ")
+                return size, int(frame[3])
         time.sleep(2)
     raise RuntimeError("No confirmed first video frame for Big Buck Bunny in 75s")
 
 
-def paused_position(step, expected=None):
+def paused_position(step, size, expected=None):
     deadline = time.monotonic() + 25
     remote = "/sdcard/paused.xml"
     while time.monotonic() < deadline:
@@ -78,32 +88,57 @@ def paused_position(step, expected=None):
         for node in root.iter("node"):
             label = node.get("text", "")
             match = re.search(r"Пауза\s*·\s*(\d+):(\d{2})\s*/", label)
-            if node.get("package") != APP or not match or "3840 × 2160" not in label:
+            if node.get("package") != APP or not match or f"{size[0]} × {size[1]}" not in label:
                 continue
             seconds = int(match[1]) * 60 + int(match[2])
-            print(f"{step}: paused at {seconds}s, UHD")
+            print(f"{step}: paused at {seconds}s, {size}")
             if expected is None or abs(seconds - expected) <= 1:
                 return seconds
         time.sleep(1)
-    raise RuntimeError(f"{step}: expected paused UHD panel at {expected}s")
+    raise RuntimeError(f"{step}: expected paused video panel at {expected}s")
 
 
-def check_controls():
+def check_controls(size):
     press("DPAD_CENTER")
-    initial = paused_position("paused")
+    initial = paused_position("paused", size)
     press("DPAD_RIGHT")
-    forward = paused_position("forward", initial + 10)
+    forward = paused_position("forward", size, initial + 10)
     press("DPAD_LEFT")
-    rewound = paused_position("rewind", forward - 10)
+    rewound = paused_position("rewind", size, forward - 10)
     press("DPAD_CENTER")
     time.sleep(12)
     press("DPAD_CENTER")
-    final = paused_position("resumed")
+    final = paused_position("resumed", size)
     logs = adb("logcat", "-d", "-v", "raw", "CINEBARMIX:I", "*:S")
     print(logs)
-    samples = re.findall(r"PAUSED width=3840 height=2160 positionMs=\d+ rendered=(\d+)", logs)
-    if len(samples) < 2 or int(samples[-1]) <= int(samples[0]) or final < rewound + 3:
-        raise RuntimeError("Resume did not advance UHD frames and playback time")
+    return interval(logs, size, final - rewound)
+
+
+def interval(logs, size, seconds):
+    samples = re.findall(
+        r"(PAUSED|RESUME) atMs=(\d+) width=(\d+) height=(\d+) positionMs=(\d+) rendered=(\d+) dropped=(\d+)",
+        logs.rsplit("START titleKey=", 1)[-1])
+    if len(samples) < 2 or [row[0] for row in samples[-2:]] != ["RESUME", "PAUSED"]:
+        raise RuntimeError("Missing uninterrupted resume/pause pair")
+    a, b = [list(map(int, row[1:])) for row in samples[-2:]]
+    if any(tuple(row[1:3]) != size for row in (a, b)):
+        raise RuntimeError("Decoder changed within measurement")
+    elapsed, advanced, rendered, dropped = [b[i] - a[i] for i in (0, 3, 4, 5)]
+    if elapsed < 10000 or advanced <= 0 or rendered <= 0 or dropped < 0 or seconds < 3:
+        raise RuntimeError("Playback did not advance or counters reset")
+    return elapsed, advanced, rendered, dropped
+
+
+def check_update():
+    adb("shell", "am", "force-stop", APP)
+    def bookmark():
+        xml = adb("exec-out", "run-as", APP, "cat", "shared_prefs/playback.xml")
+        return int(ET.fromstring(xml).find("./long[@name='Q282456']").attrib["value"])
+    before = bookmark()
+    print(adb("install", "-r", "upgrade/app-debug.apk", timeout=90))
+    if before <= 0 or bookmark() != before or "versionCode=2 " not in adb("shell", "dumpsys", "package", APP):
+        raise RuntimeError("Update lost playback data or version did not advance")
+    print(f"UPDATE PASS 1 -> 2 bookmarkMs={before}")
 
 
 def main():
@@ -132,8 +167,8 @@ def main():
     press("DPAD_CENTER")
     expect_focus("details", "Смотреть")
     press("DPAD_CENTER")
-    expect_frame()
-    check_controls()
+    size, ttff = expect_frame()
+    elapsed, advanced, rendered, dropped = check_controls(size)
     press("BACK")
     expect_focus("after-player", "Смотреть")
     press("BACK")
@@ -142,6 +177,12 @@ def main():
     expect_focus("return-shelf", "Каталог")
     press("DPAD_UP")
     expect_focus("return-home", "Все")
+    cold = int(re.search(r"TotalTime:\s*(\d+)", launch)[1])
+    print("FUNCTIONAL PASS", size)
+    print(f"PERFORMANCE emulator coldMs={cold} targetMet={cold <= 3000} ttffMs={ttff} "
+          f"intervalMs={elapsed} advancedMs={advanced} renderedDelta={rendered} droppedDelta={dropped} "
+          f"realtimeRatio={advanced / elapsed:.3f} renderedFps={rendered * 1000 / elapsed:.2f}")
+    check_update()
 
 
 if __name__ == "__main__":

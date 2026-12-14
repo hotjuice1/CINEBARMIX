@@ -8,7 +8,7 @@ on:
       - '*.gradle.kts'
       - 'gradle.properties'
       - 'gradlew'
-      - 'tools/tv-smoke.py'
+      - 'tools/*.py'
       - '.github/workflows/android.yml'
   pull_request:
     branches: [develop]
@@ -19,6 +19,21 @@ concurrency:
   group: android-${{ github.ref }}
   cancel-in-progress: true
 jobs:
+  security:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Scan tracked history for secrets
+        run: |
+          go install github.com/zricethezav/gitleaks/v8@v8.24.3
+          "$(go env GOPATH)/bin/gitleaks" git --redact --no-banner --log-opts="HEAD" .
+      - name: Check resolved Maven dependencies against OSV
+        if: success() || failure()
+        run: python3 tools/check-dependencies.py
   verify:
     runs-on: ubuntu-latest
     timeout-minutes: 18
@@ -26,6 +41,8 @@ jobs:
       apk: ${{ steps.apk.outputs.artifact-id }}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
       - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
         with:
           distribution: temurin
@@ -33,14 +50,33 @@ jobs:
       - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
         with:
           cache-read-only: true
+          validate-wrappers: true
       - name: Verify Gradle 8.5 wrapper
         run: echo "d3b261c2820e9e3d8d639ed084900f11f4a86050a8f83342ade7b6bc9b0d2bdd  gradle/wrapper/gradle-wrapper.jar" | sha256sum -c -
-      - name: Collect initial verification metadata for review
+      - name: Verify dependencies, run JVM suite and build
         run: |
-          ./gradlew --write-verification-metadata sha256 testDebugUnitTest assembleDebug lintDebug
-          sha256sum gradle/verification-metadata.xml
-          gzip -nc gradle/verification-metadata.xml | base64 -w 3000 | sed 's/^/METADATA /'
-      - run: ./gradlew --dependency-verification strict testDebugUnitTest assembleDebug
+          echo "Testing $(git rev-parse HEAD)"
+          ./gradlew --dependency-verification strict testDebugUnitTest assembleDebug
+          python3 - <<'PYTHON'
+          import glob, xml.etree.ElementTree as ET
+          suites = [ET.parse(p).getroot() for p in glob.glob("app/build/test-results/testDebugUnitTest/*.xml")]
+          assert suites
+          print({k:sum(int(s.get(k)) for s in suites) for k in ("tests","skipped","failures","errors")})
+          PYTHON
+      - name: Build higher version with same test certificate
+        run: |
+          mkdir -p upgrade
+          apk=app/build/outputs/apk/debug/app-debug.apk
+          cp "$apk" "$RUNNER_TEMP/base.apk"
+          ./gradlew --dependency-verification strict -PtestVersionCode=2 assembleDebug
+          cp "$apk" upgrade/
+          cp "$RUNNER_TEMP/base.apk" "$apk"
+          (cd upgrade && sha256sum app-debug.apk > SHA256SUMS)
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: upgrade-fixture
+          path: upgrade/
+          retention-days: 1
       - working-directory: app/build/outputs/apk/debug
         run: |
           sha256sum app-debug.apk > SHA256SUMS
@@ -67,12 +103,19 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           name: CINEBARMIX-debug
           path: app/build/outputs/apk/debug
       - working-directory: app/build/outputs/apk/debug
         run: sha256sum -c SHA256SUMS
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: upgrade-fixture
+          path: upgrade
+      - run: cd upgrade && sha256sum -c SHA256SUMS
       - name: Run Android TV on KVM and test the debug APK
         shell: bash
         timeout-minutes: 12
