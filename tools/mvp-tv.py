@@ -30,6 +30,9 @@ def play(key, title, size, resume=False):
         if frame and "PLAYING " in logs:
             assert tuple(map(int,frame.groups())) in size, logs
             if resume: assert re.search(r"START titleKey="+key+r" .*resumeMs=[1-9]",logs),logs
+            press("DPAD_UP")
+            time.sleep(1)
+            capture("player")
             print("STREAM PASS",title,frame.group(), "resume",resume)
             break
         if "FAILED " in logs and key!="Q282456": break
@@ -49,7 +52,9 @@ adb("logcat","-c")
 adb("shell","cmd","connectivity","airplane-mode","enable")
 adb("shell","svc","wifi","disable")
 adb("shell","svc","data","disable")
-print(adb("shell","dumpsys","connectivity").split("Active default network:")[-1][:80])
+network=adb("shell","dumpsys","connectivity")
+(out/"network.txt").write_text("\n".join(line for line in network.splitlines() if "Active default network" in line))
+print("VISUAL", (out/"network.txt").read_text())
 print(adb("shell","am","start","-W","-n",package+"/com.cinebarmix.ratings.MainActivity",timeout=60))
 focus("home","Главная")
 time.sleep(3)
@@ -80,6 +85,7 @@ capture("search")
 adb("shell","input","text","stele")
 time.sleep(1)
 capture("typo")
+if "mInputShown=true" in adb("shell","dumpsys","input_method"): press("BACK")
 move("DPAD_DOWN","result","Слёзы стали")
 assert "Большой Бак" not in (out/"result.xml").read_text()
 print("VISUAL offline controls PASS")

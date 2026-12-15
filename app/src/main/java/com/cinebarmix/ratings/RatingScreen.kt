@@ -393,6 +393,7 @@ private fun Symbol(section: Section) {
     }
 }
 
+@Composable
 private fun GlassButton(label: String, modifier: Modifier = Modifier, primary: Boolean = false,
                         icon: String = "", compact: Boolean = false, click: () -> Unit) {
     var focus by remember { mutableStateOf<Boolean>(false) }
