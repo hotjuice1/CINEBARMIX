@@ -4,7 +4,7 @@ import os, time, unicodedata, sqlite3, json, re, urllib.request, urllib.error, u
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from pathlib import Path
 from functools import partial
-import threading, webbrowser
+import threading, webbrowser, argparse, socket, ipaddress
 
 ROOT = Path(__file__).resolve().parent
 LIMIT = 4 * 1024 * 1024
@@ -39,7 +39,7 @@ def upstream(url):
 
 ART_LOCK = threading.Lock()
 ART_CACHE = {}
-ART_DB = ROOT / '.artwork-cache.sqlite3'
+ART_DB = Path(os.environ.get('LOCALAPPDATA') or Path.home()) / 'CINEBARMIX' / 'artwork-cache.sqlite3'
 ART_DB.parent.mkdir(parents=True, exist_ok=True)
 def art_disk_get(key):
     with sqlite3.connect(ART_DB) as db:
@@ -164,6 +164,12 @@ class Handler(SimpleHTTPRequestHandler):
         self.wfile.write(raw)
     def do_GET(self):
         p=urllib.parse.urlsplit(self.path)
+        if p.path not in ('/', '/index.html', '/_catalog/health', '/_catalog/artwork', '/_catalog/rutube'):
+            return self.reply(404,{'error':'Not found'})
+        host=self.headers.get('Host','').split(':')[0]
+        try: trusted=host=='localhost' or ipaddress.ip_address(host).is_loopback or ipaddress.ip_address(host).is_private
+        except ValueError: trusted=False
+        if not trusted: return self.reply(403,{'error':'Untrusted host'})
         if p.path=="/_catalog/health":
             return self.reply(200,{"ok":True})
         if p.path=="/_catalog/artwork":
@@ -197,8 +203,19 @@ class Handler(SimpleHTTPRequestHandler):
             SLOTS.release()
 
 if __name__=="__main__":
-    server=ThreadingHTTPServer(("127.0.0.1",8765),partial(Handler,directory=str(ROOT)))
+    parser=argparse.ArgumentParser(description="CINEBARMIX local cinema")
+    parser.add_argument("--tv",action="store_true",help="Allow access from your trusted local network")
+    args=parser.parse_args()
+    server=ThreadingHTTPServer(("0.0.0.0" if args.tv else "127.0.0.1",8765),partial(Handler,directory=str(ROOT)))
     print("CINEBARMIX: http://127.0.0.1:8765/index.html",flush=True)
+    if args.tv:
+        print("TV mode: private home network only. Do not forward port 8765 on your router.",flush=True)
+        try:
+            with socket.socket(socket.AF_INET,socket.SOCK_DGRAM) as sock:
+                sock.connect(("192.0.2.1",80))
+                print("Open on TV: http://"+sock.getsockname()[0]+":8765/index.html",flush=True)
+        except OSError:
+            print("Use ipconfig to find your PC's local IPv4 address.",flush=True)
     webbrowser.open("http://127.0.0.1:8765/index.html")
     try: server.serve_forever()
     except KeyboardInterrupt: pass
