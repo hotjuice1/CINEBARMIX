@@ -13,7 +13,15 @@
 | Compose Material3 | Версию задаёт BOM | [1.5.0](https://developer.android.com/jetpack/androidx/releases/compose-material3) |
 | Compose for TV | Не подключён | [tv-material 1.1.0 и tv-foundation 1.0.0](https://developer.android.com/jetpack/androidx/releases/tv) |
 
-Для P0 сохраняем текущие версии. [AGP 8.3](https://developer.android.com/build/releases/agp-8-3-0-release-notes) поддерживает API 34 и требует Gradle 8.4 или новее и JDK 17. [Wrapper](../gradle/wrapper/gradle-wrapper.properties) использует Gradle 8.5. Для AGP 9.5 нужен Gradle 9.6.0 или новее. [Compose Compiler 1.5.14 соответствует Kotlin 1.9.24](https://developer.android.com/jetpack/androidx/releases/compose-kotlin). Переход на Kotlin 2.x требует настройки плагина Compose Compiler. Обновления сборки, интерфейса и плеера стоит проверять по отдельности, чтобы установить причину возможных сбоев фокуса или воспроизведения.
+Это исходная сборка b507824 до миграции по решению №004. [AGP 8.3](https://developer.android.com/build/releases/agp-8-3-0-release-notes) поддерживает API 34 и требует Gradle 8.4 или новее и JDK 17. [Wrapper](../gradle/wrapper/gradle-wrapper.properties) использует Gradle 8.5. Для AGP 9.5 нужен Gradle 9.6.0 или новее. [Compose Compiler 1.5.14 соответствует Kotlin 1.9.24](https://developer.android.com/jetpack/androidx/releases/compose-kotlin). Переход на Kotlin 2.x требует настройки плагина Compose Compiler. Обновления сборки, интерфейса и плеера стоит проверять по отдельности, чтобы установить причину возможных сбоев фокуса или воспроизведения.
+
+## DEC-004-R01 · изолированная проверка
+
+[Эксперимент 8ed29c6](https://github.com/hotjuice1/CINEBARMIX/tree/8ed29c63200d0742a6568b0c74b4bd6c81e3b354) остановлен на kapt. Проверялись встроенный Kotlin с KGP и Compose Compiler 2.4.21, AGP и legacy-kapt 9.1.1, Build Tools 36.0.0, JDK 17. Цель — устранить [GHSA-r937-wjx7-w2jp](https://github.com/advisories/GHSA-r937-wjx7-w2jp). Room 2.6.1, Media3, Compose BOM, applicationId и minSdk 26 сохраняются.
+
+Gradle 9.3.1 исключён до сборки. Его затрагивают [пропуск проверки транзитивных snapshot-зависимостей](https://github.com/gradle/gradle/security/advisories/GHSA-7f7r-77ff-fr6f) и [гонка при создании реестра демонов](https://github.com/gradle/gradle/security/advisories/GHSA-35pj-rg5r-8rpv). Эксплуатация в проекте не установлена. Выбран [9.9.4](https://docs.gradle.org/9.9.4/release-notes.html) с декабрьскими исправлениями. Для Kotlin 2.4.21 [полная поддержка](https://kotlinlang.org/docs/gradle-configure-project.html) заканчивается на Gradle 9.7.0. Совместимость требует фактических проверок.
+
+[Предварительная проверка](https://github.com/hotjuice1/CINEBARMIX/actions/runs/49480896453) охватывает семь прямых координат. Для принятия сборки требуются полный OSV и строгий Gradle. [Эталонные суммы](https://gradle.org/release-checksums/) для 9.9.4 — bin ZIP `b2e9488498a2495d12f499d55c9a16fc48b1961ef051d384e13276e333de9f9b`, wrapper JAR `621008afc4f5d59357fcf06ffa644dd5aade5e091bdc363742710445f73cdaf8`. Промежуточный XML из одноразовой среды нельзя использовать без сверки с репозиториями издателей. Не распространять сборки из этой среды.
 
 ## Управление с пульта
 

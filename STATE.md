@@ -1,21 +1,26 @@
-# P0 BLOCKER RESOLUTION · DEC-003-R01
+# P0 SECURITY CLOSURE & FINAL ACCEPTANCE · DEC-004-R01
 
-[Решение №003](https://github.com/hotjuice1/CINEBARMIX/blob/34e313be67521b65800669e9fde55898ab86e6f4/docs/team/COORDINATOR.md) · OWNER_APPROVAL APPROVED · feature/playback → [Draft PR №1](https://github.com/hotjuice1/CINEBARMIX/pull/1). P0 не принят. Не сливать. P1 закрыт.
+[Решение №004](https://github.com/hotjuice1/CINEBARMIX/blob/team/knowledge/docs/team/COORDINATOR.md) · OWNER_APPROVAL APPROVED · 15.12.2026 МСК. DEC-003-R01 замещено без завершения. [Draft PR №1](https://github.com/hotjuice1/CINEBARMIX/pull/1) feature/playback → develop. Не сливать. P0 не принят, P1 заблокирован.
 
-## 15.12.2026 МСК · последняя проверенная реализация
+## Контрольная точка до миграции
 
-[HEAD bde7fb3cca0305b9e7a9c4a4c76e55550748c758](https://github.com/hotjuice1/CINEBARMIX/actions/runs/49391544373) и [PR merge cd0d6ca082f6accd203305506bcb524bcce7a602](https://github.com/hotjuice1/CINEBARMIX/actions/runs/49391561954). Обе проверки завершены. verify и tv PASS, security FAIL. Следующий коммит фиксирует только доказательства. Текущий merge и его CI смотреть в PR №1.
+HEAD b5078245809544234f5ef5440eec5e8a0f6d5a0c, merge b885ece45b0475f4fa34ee6810d506808d99a72d. [CI](https://github.com/hotjuice1/CINEBARMIX/actions/runs/49394953872) verify и tv PASS, security FAIL. Строгий Gradle, Lint, сборка, 43 JVM PASS и один пропуск. OSV 63 → 1, 401 координата, 104 только в метаданных, runtime 113 без совпадений, ошибок охвата 0. GHSA-r937-wjx7-w2jp в Kotlin Gradle Plugin 1.9.24. Исключений нет. Риск не принят.
 
-- Строгий Gradle, Gitleaks, Lint, assembleDebug прошли. JVM 43 прошли, один пропуск. AUD-011 устранён, три SHA-256 SLF4J 1.7.36 сверены с Maven Central. [Тестовый APK PR](https://github.com/hotjuice1/CINEBARMIX/actions/runs/49391561954/artifacts/16808397863) 0.1.0-dev, код 1054, SHA-256 скачанного APK f71b88814c638a186e0d70fe162df64ca1e67731ee2fe2bfb173c47f8957c3ad. Не допущен к финальному испытанию.
-- [OSV](https://github.com/hotjuice1/CINEBARMIX/actions/runs/49391561954/job/152021707620) 63 → 9 → 1. Из 401 координаты 104 только в метаданных. Области с пересечениями — runtime 113, plugin 152, test 139, build 184. Ошибок охвата 0. Остался только GHSA-r937-wjx7-w2jp в Kotlin Gradle Plugin 1.9.24 через kapt. [Пути и применимость](docs/OSV_P0.md). Исключений нет. Кеш сборки отключён. Риск не принят.
-- [TV PR](https://github.com/hotjuice1/CINEBARMIX/actions/runs/49391561954/job/152021707648) — UHD 3840 × 2160. Запуск 8164 мс при цели ≤3000, TTFF 2967 мс. За 33516 мс позиция +14184, rendered +92, dropped +281, 2,74 FPS, отношение 0,423. Плавность не подтверждена. Пульт, пауза, перемотка и фокус прошли.
-- [TV push](https://github.com/hotjuice1/CINEBARMIX/actions/runs/49391544373/job/152021924885) — в обычном APK первый кадр UHD, POSITION_STALLED на 8393 мс, второй источник 1080p с 8393 мс, кадр и продвижение подтверждены. Замер Full HD за 32728 мс — позиция +27808, rendered +203, dropped +672. Отдельно в com.cinebarmix.probe на PR прошли три перехода на второе зеркало после остановки чтения, имитации замершего счётчика при движущейся позиции и сетевого отказа. Позиции 8172, 29468, 36492 мс.
-- UPDATE PASS 1054 → 1055 в одном CI, закладка 18516 мс. На [b08bc09](https://github.com/hotjuice1/CINEBARMIX/actions/runs/49388744682) SHA-256 сертификатов APK v2 двух независимых сборок различались. Push 3bb78abb734131899b9a63f809ceb10b88ad0eea36d4745e9591788f4c3c3358, PR 3fc225166443e7f42c9e5b55c7083f40ce4c6efefb888824346bd13594fdd983.
-- Далее согласовать миграцию Kotlin/AGP/Compose либо оценку риска с координатором и владельцем. Нужна [подпись владельца](docs/BUILD.md) и проверка двух независимых сборок без потери данных. Старую установку не удалять. После технического допуска — [TCL Q7D](docs/TV_CHECK.md) и независимая инкрементальная приёмка. До устранения блокеров сигнал завершения не выдавать.
+[APK 1056](https://github.com/hotjuice1/CINEBARMIX/actions/runs/49394953872/artifacts/16810686682) SHA-256 по CI c00e0e0d698fec86c5f7c3bf13b41258d5978deec32bca7d63c24e49322ac322. Только для диагностики. Внутри одного CI 1056 → 1057 сохранило закладку 18132 мс. Разные сборки подписываются разными debug-ключами. Нужна [подпись владельца](docs/BUILD.md) и проверка данных.
 
-## Историческая база 0ca06a8beff078534ab04da37416402ff007e4cf
+Эмулятор 3840 × 2160, старт 4671 мс при цели ≤3000, TTFF 3358 мс. За 33417 мс позиция +12570, показано 77 кадров, пропущено 258, 2,30 FPS. Плавность не подтверждена. Пульт, фокус и три контролируемых отказа прошли. [Переход UHD → Full HD](https://github.com/hotjuice1/CINEBARMIX/actions/runs/49391544373/job/152021924885) на 8393 мс в обычном APK.
 
-[CI и APK](https://github.com/hotjuice1/CINEBARMIX/actions/runs/49329797947/artifacts/16775273946) SHA-256 `bd2a104936814539777b55f95ad5405ae1df0aef751d90ee69b2ffeced1af899`. Smoke истекает 17.12.2026. JVM, Lint, APK и TV прошли. Старт 4293 мс, UHD AVC avc1.640033, 4 → 14 → 4 с. Паузы 4164/8328 мс, rendered 37/63, dropped 35/59, между ними перемотка. Плавность не подтверждена.
+## Изолированная проверка
+
+Ветка spike/dec-004. [Предварительная проверка](https://github.com/hotjuice1/CINEBARMIX/actions/runs/49480896453) семи координат прошла. Gradle 9.3.1 исключён по [причинам безопасности](docs/BUILD.md). Wrapper 9.9.4 проверен в одноразовой среде. Build Tools 36.0.0 содержат aapt и apksigner.jar на Linux. Подпись на Windows не проверена.
+
+Обе попытки на KGP/Compose 2.4.21, AGP/legacy-kapt 9.1.1 и Room 2.6.1 остановлены на `:app:kaptDebugKotlin`. Метаданные 2.4.0 при максимуме 2.0.0. [Вариант 1, 9d1d7a4](https://github.com/hotjuice1/CINEBARMIX/actions/runs/49481148278/job/152324691028) — стандартный язык. [Вариант 2, 8ed29c6](https://github.com/hotjuice1/CINEBARMIX/actions/runs/49481909812/job/152327217881) — languageVersion 2.0 принят с предупреждением об устаревании, ошибка прежняя. В debug kapt единственный прямой процессор — room-compiler 2.6.1. Схема ratings.db v1, minSdk 26 и applicationId сохранены в исходниках. Совместимость данных не испытана.
+
+[Диагностический OSV](https://github.com/hotjuice1/CINEBARMIX/actions/runs/49482664412) по [графам](https://github.com/hotjuice1/CINEBARMIX/actions/runs/49481909812/artifacts/16851509746) — 508 координат, 104 только в метаданных, coverageErrors пуст. 89 уникальных пар модуль/версия и advisory. Все видны в дополнительных конфигурациях Unified Test Platform, одна также в plugin (Guava 33.3.1-jre, GHSA-xxph-c9ww-hj94). Runtime 113 без совпадений. Исходная GHSA Kotlin не обнаружена. Режим сбора метаданных расширяет граф. Сравнивать с обычным CI напрямую нельзя. Строгий CI, тесты, Lint, Gitleaks и APK на новом стеке не подтверждены. Миграция в feature/playback не перенесена.
+
+[Сверка контрольных сумм](https://github.com/hotjuice1/CINEBARMIX/actions/runs/49482801748) остановлена при перенаправлении kotlin-compiler-embeddable 2.4.0 из kotlinAbiValidationCompatClasspath на release-assets.githubusercontent.com. Это не доказательство подмены. 413 прежних хешей совпали, для 466 новых записей полная проверка не завершена. Рабочий компилятор в kotlinCompilerClasspath — 2.4.21. Эталон не изменён. Проверочные конфигурации оставлены в истории spike. В контрольной точке восстановлены прежние настройки и убран временный workflow.
+
+Два варианта исчерпаны. До следующей попытки согласовать с координатором точечную проверку [Room 2.8.4](https://developer.android.com/jetpack/androidx/releases/room#2.8.4) с legacy-kapt на совместимость с метаданными 2.4. Сохранить схему и проверить чтение существующей БД. Совместимость пока неизвестна. Пересмотреть Guava и пути UTP по фактическим конфигурациям без исключений. Не переходить автоматически на KSP.
 
 ## Ограничения
 
