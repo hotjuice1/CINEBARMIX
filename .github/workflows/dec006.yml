@@ -1,8 +1,8 @@
-name: DEC-006 bookmark UI regression (baseline 49535254309)
+name: DEC-006 web reference and offline TV (baseline 49535254309)
 on:
   push:
     branches: [spike/dec-006-ui]
-    paths: ['app/src/main/java/com/cinebarmix/ratings/RatingScreen.kt', 'tools/mvp-tv.py', '.github/workflows/dec006.yml']
+    paths: ['app/**', 'tools/mvp-tv.py', '.github/workflows/dec006.yml']
 permissions:
   contents: read
 jobs:
@@ -58,7 +58,7 @@ jobs:
         run: |
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;35.0.0" "platforms;android-35"
           echo "Testing $(git rev-parse HEAD)"
-          ./gradlew --no-build-cache -I gradle/scopes.init.gradle --dependency-verification strict assembleDebug
+          ./gradlew --no-build-cache -I gradle/scopes.init.gradle --dependency-verification strict testDebugUnitTest --tests com.cinebarmix.ratings.TitleSearchTest assembleDebug
       - run: python3 tools/check-clean-apk.py app/build/outputs/apk/debug/app-debug.apk
       - working-directory: app/build/outputs/apk/debug
         run: |

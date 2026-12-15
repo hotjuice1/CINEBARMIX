@@ -1,6 +1,16 @@
 package com.cinebarmix.ratings
 
 import android.content.SharedPreferences
+import androidx.activity.compose.BackHandler
+import androidx.compose.ui.draw.blur
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.shape.CircleShape
 import android.media.AudioManager
 import android.provider.Settings
 import androidx.compose.animation.core.Animatable
@@ -30,7 +40,6 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
@@ -60,11 +69,10 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import coil.compose.AsyncImage
-import java.text.NumberFormat
 import java.util.Locale
 
-private val Gold = Color(0xFFE5B85C)
-private val Ink = Color(0xFF0B0C10)
+private val Gold = Color(0xFFFFC04A)
+private val Ink = Color(0xFF101010)
 private val Panel = Color(0xFF17191F)
 private val Muted = Color(0xFFBBC0CD)
 private val Tile = RoundedCornerShape(10.dp)
@@ -76,17 +84,12 @@ private val Source.label get() = when (this) {
     Source.IMDB -> "IMDb"
     Source.TMDB -> "TMDB"
 }
-private val Source.badge get() = if (this == Source.KINOPOISK) "КП" else label
 private val Source.tint get() = when (this) {
     Source.KINOPOISK -> Color(0xFFFF580A)
     Source.IMDB -> Gold
     Source.TMDB -> Color(0xFFD0D5E0)
 }
 private fun Double.scoreText() = String.format(Locale.ROOT, "%.1f", this)
-private fun Title.caption() = listOfNotNull(
-    if (kind == Kind.MOVIE) "Фильм" else "Сериал",
-    year.takeIf { it > 0 }
-).joinToString("  ·  ")
 
 @Composable
 fun RatingScreen(items: List<RatedTitle>, orderedIds: List<String>, supports: (Title) -> Boolean, onPlay: (Title) -> Unit) {
@@ -95,7 +98,16 @@ fun RatingScreen(items: List<RatedTitle>, orderedIds: List<String>, supports: (T
     var query by rememberSaveable { mutableStateOf<String>("") }
     var filters by remember { mutableStateOf<Filters>(Filters()) }
     var years by remember { mutableStateOf<Years>(Years()) }
-    var searching by remember { mutableStateOf<Boolean>(false) }
+    val prefs = LocalContext.current.getSharedPreferences("favorites", 0)
+    var revision by remember { mutableIntStateOf(0) }
+    val favorites = remember(revision) { prefs.all.keys.toSet() }
+    fun toggle(title: Title) {
+        val key = title.key
+        if (key in favorites) prefs.edit().remove(key).apply() else prefs.edit().putBoolean(key, true).apply()
+        revision++
+    }
+    val field = remember { FocusRequester() }
+    var banner by rememberSaveable { mutableIntStateOf(0) }
     var filtering by remember { mutableStateOf<Boolean>(false) }
     var detailKey by rememberSaveable { mutableStateOf<String?>(null) }
     var splash by remember { mutableStateOf<Boolean>(coldStart.compareAndSet(true, false)) }
@@ -113,119 +125,142 @@ fun RatingScreen(items: List<RatedTitle>, orderedIds: List<String>, supports: (T
             Shelf.IMDB -> imdbTop250(items, orderedIds)
         }
     }
-    val results = remember(collection, section, query, filters, years, bookmarks) {
+    val results = remember(collection, section, query, filters, years, bookmarks, favorites) {
         val matches = collection.filter { (title) ->
             when (section) {
                 Section.HOME -> true
-                Section.MOVIES -> title.kind == Kind.MOVIE
-                Section.SERIES -> title.kind == Kind.SERIES
-                Section.SEARCH -> title.name.contains(query, true) || title.original?.contains(query, true) == true
+                Section.MOVIES, Section.SEARCH -> true
+                Section.FAVORITES -> title.key in favorites
                 Section.HISTORY -> title.key in bookmarks
                 else -> false
             } && (years.from?.let { title.year >= it } ?: true) &&
                 (years.to?.let { title.year in 1..it } ?: true)
         }
         val ordered = selectTitles(matches, filters)
-        if (years.latest) ordered.sortedByDescending { it.title.year } else ordered
+        val sorted = if (years.latest) ordered.sortedByDescending { it.title.year } else ordered
+        if (section == Section.SEARCH) searchTitles(sorted, query) else sorted
     }
-    val continued = if (section == Section.HOME) results.filter { it.title.key in bookmarks } else emptyList()
-    var featuredKey by rememberSaveable { mutableStateOf<String?>(null) }
-    val featured = results.find { it.title.key == featuredKey } ?: results.firstOrNull()
-    LaunchedEffect(Unit) { menu.getValue(section).requestFocus() }
-    LaunchedEffect(section, query, filters, years, active) { scroll.scrollTo(0) }
-
-    MaterialTheme(colorScheme = Colors) {
-        BoxWithConstraints(Modifier.fillMaxSize().background(Ink).onPreviewKeyEvent {
+    val home = section == Section.HOME
+    val search = section == Section.SEARCH
+    val featured = results.filter { supports(it.title) }.sortedByDescending { it.title.year }.take(4)
+    val lead = if (home && featured.isNotEmpty()) hero else if (search) field else catalogTab
+    val nav = menu.getValue(section)
+    val scrollKey = remember(section, query, filters, years, active) { Any() }
+    LaunchedEffect(scrollKey) { scroll.scrollTo(0) }
+    LaunchedEffect(Unit) {
+        nav.requestFocus()
+        if (splash) {
+            val start = withFrameNanos { it }
+            delay(1200)
             splash = false
-            false
-        }) {
-            val rail = maxWidth * .16f
-            val start = maxWidth * .198f
-            val poster = (maxWidth - start - 65.dp) / 6
-            val banner = maxHeight * .398f
-            val menuTarget = menu.getValue(section)
-            Column(Modifier.fillMaxSize().verticalScroll(scroll)) {
-                if (featured != null) {
-                    Hero(featured, supports(featured.title), start, banner, hero, menuTarget, catalogTab,
-                        results.indexOf(featured), results.size,
-                        { detailKey = featured.title.key }, { onPlay(featured.title) })
-                } else {
-                    Box(Modifier.fillMaxWidth().height(banner).padding(start = start),
-                        contentAlignment = Alignment.CenterStart) {
-                        Column {
-                            Text(section.label, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 29.sp)
-                            Text(section.empty ?: when {
-                                items.isEmpty() -> "Каталог пуст"
-                                section == Section.HISTORY && bookmarks.isEmpty() -> "Нет сохранённых позиций"
-                                else -> "Ничего не найдено. Измените запрос или фильтры."
-                            }, color = Muted)
+            val end = withFrameNanos { it }
+            android.util.Log.i("CINEBARMIX", "SPLASH ms=" + (end - start) / 1_000_000)
+        }
+    }
+    fun go(page: Section) {
+        query = ""
+        section = page
+        filters = Filters()
+        years = Years()
+        shelf = Shelf.CATALOG
+        banner = 0
+    }
+    BackHandler(!home && detailKey == null && !filtering) {
+        go(Section.HOME)
+        menu.getValue(Section.HOME).requestFocus()
+    }
+    MaterialTheme(colorScheme = Colors) {
+        BoxWithConstraints(Modifier.fillMaxSize().background(Ink)) {
+            val scale = constraints.maxWidth / 1920f
+            // Use the reference viewport as logical units, independent of TV pixel density.
+            CompositionLocalProvider(LocalDensity provides Density(scale, LocalDensity.current.fontScale)) {
+                Box(Modifier.fillMaxSize().onPreviewKeyEvent {
+                    if (splash) splash = false
+                    false
+                }) {
+                    Box(Modifier.fillMaxSize().then(if (detailKey != null) Modifier.blur(10.dp) else Modifier)) {
+                        if (search) Box(Modifier.fillMaxSize().background(Brush.radialGradient(
+                            listOf(Color(0xFF55301F), Ink), Offset(1560 * scale, 0f), 1050 * scale)))
+                        Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(start = 372.dp, end = 31.dp)) {
+                            if (home && featured.isNotEmpty()) {
+                                val index = banner.coerceIn(featured.indices)
+                                val film = featured[index].title
+                                Hero(film, hero, nav, catalogTab, index, featured.size,
+                                    { banner = it }, { detailKey = film.key }, { onPlay(film) },
+                                    film.key in favorites, { toggle(film) })
+                            }
+                            if (!home) {
+                                Spacer(Modifier.height(24.dp))
+                                Txt(section.label, 46, FontWeight.Bold)
+                                if (search) Txt("Найди то, что хочется посмотреть", 20, color = Muted)
+                            }
+                            val heading = when {
+                                home && (filters != Filters() || years != Years()) -> "Результаты фильтра · " + results.size
+                                home -> "Остальная коллекция"
+                                search && query.isNotBlank() -> "Результаты поиска · " + results.size
+                                search -> "Рекомендуем посмотреть"
+                                else -> ""
+                            }
+                            Spacer(Modifier.height(if (home) 12.dp else 30.dp))
+                            Row(Modifier.fillMaxWidth().height(if (search) 78.dp else 68.dp),
+                                verticalAlignment = Alignment.CenterVertically) {
+                                if (search) {
+                                    SearchDialog(query, field, nav, catalogTab) { query = it }
+                                    Spacer(Modifier.width(20.dp))
+                                } else {
+                                    Txt(heading, 35, FontWeight.SemiBold)
+                                    Spacer(Modifier.weight(1f))
+                                }
+                                GlassButton("Фильтры", Modifier.size(212.dp,68.dp).focusRequester(catalogTab)
+                                    .focusProperties {
+                                        left = if (search) field else nav
+                                        if (home && featured.isNotEmpty()) up = hero
+                                    }, icon = "☷") { filtering = true }
+                            }
+                            if (search) {
+                                Spacer(Modifier.height(26.dp))
+                                Txt(heading, 29, FontWeight.SemiBold)
+                            }
+                            key(scrollKey) {
+                                if (results.isEmpty()) Txt(section.empty ?: if (query.isBlank()) "Пока здесь ничего нет."
+                                    else "Ничего не найдено в загруженном каталоге. Попробуйте другое название или меньше слов.", 24)
+                                else ShelfRow(results, section == Section.HISTORY, nav,
+                                    if (search) field else catalogTab, favorites, ::toggle, supports) { detailKey = it.key }
+                                val continued = results.filter { it.title.key in bookmarks }
+                                if (home && continued.isNotEmpty()) {
+                                    Txt("Продолжить просмотр", 35, FontWeight.SemiBold)
+                                    ShelfRow(continued, true, nav, null, favorites, ::toggle, supports) { detailKey = it.key }
+                                }
+                            }
+                            Spacer(Modifier.height(60.dp))
+                        }
+                        Sidebar(section, menu, lead, ::go)
+                    }
+                    if (splash) Splash()
+                    detailKey?.let { id ->
+                        items.firstOrNull { it.title.key == id }?.let { item ->
+                            Details(item, supports(item.title), item.title.key in favorites,
+                                { toggle(item.title) }, { detailKey = null }) { onPlay(item.title) }
                         }
                     }
                 }
-                Column(Modifier.padding(start = start, end = 12.dp)) {
-                    Row(Modifier.fillMaxWidth().height(36.dp), verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Pill("Каталог", active == Shelf.CATALOG, Modifier.focusRequester(catalogTab).focusProperties {
-                            left = menuTarget
-                            if (featured != null) up = hero
-                        }) { shelf = Shelf.CATALOG }
-                        Pill("Лучшее на Кинопоиске", active == Shelf.KINOPOISK) { shelf = Shelf.KINOPOISK }
-                        if (hasTop) Pill("IMDb Top 250", active == Shelf.IMDB) { shelf = Shelf.IMDB }
-                        Text(if (query.isBlank()) "Найдено ${results.size}" else "«$query» · ${results.size}",
-                            Modifier.weight(1f), color = Muted, fontSize = 13.sp, maxLines = 1,
-                            overflow = TextOverflow.Ellipsis)
-                        Pill("Фильтры", filters != Filters() || years != Years()) { filtering = true }
-                    }
-                    key(section, query, filters, years, active) {
-                        fun show(title: Title) { detailKey = title.key }
-                        fun preview(title: Title) { featuredKey = title.key }
-                        if (results.isNotEmpty()) ShelfRow(results, poster, menuTarget, catalogTab, ::preview, ::show)
-                        if (continued.isNotEmpty()) {
-                            Text("Продолжить просмотр", Modifier.padding(vertical = 8.dp), color = Color.White,
-                                fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                            ShelfRow(continued, poster, menuTarget, null, ::preview, ::show)
-                        }
-                    }
-                    Spacer(Modifier.height(20.dp))
-                }
             }
-            Sidebar(section, rail, menu, catalogTab) {
-                if (it == Section.SEARCH) searching = true
-                else {
-                    query = ""
-                    section = it
-                    featuredKey = null
-                    shelf = Shelf.CATALOG
-                }
-            }
-            if (splash) Splash { splash = false }
         }
-        if (searching) SearchDialog(query, { searching = false }) {
-            query = it.trim()
-            section = Section.SEARCH
-            shelf = Shelf.CATALOG
-            featuredKey = null
-            searching = false
-        }
-        if (filtering) FiltersDialog(filters, years, { filtering = false }) { rating, period ->
+        if (filtering) FiltersDialog(filters, years, active, hasTop, { filtering = false }) { rating, period, tab ->
             filters = rating
             years = period
+            shelf = tab
             filtering = false
-        }
-        detailKey?.let { key ->
-            items.firstOrNull { it.title.key == key }?.let { item ->
-                Details(item, supports(item.title), { detailKey = null }) { onPlay(item.title) }
-            }
         }
     }
 }
 
 private data class Years(val from: Int? = null, val to: Int? = null, val latest: Boolean = false)
 private enum class Section(val label: String, val empty: String? = null) {
-    HOME("Главная"), SEARCH("Поиск"), MOVIES("Фильмы"), SERIES("Сериалы"),
-    NEW("Новинки", "Нет подтверждённых данных о премьерах"),
-    POPULAR("Популярное", "Нет данных о популярности"),
-    FAVORITES("Избранное", "Сохранение в избранное пока недоступно"),
+    HOME("Главная"), SEARCH("Поиск"), MOVIES("Фильмы"),
+    POPULAR("Популярное", "Нет данных о популярности"), NEW("Новинки", "Нет подтверждённых данных о премьерах"),
+    FAVORITES("Избранное"), RUTUBE("RUTUBE", "Нет подтверждённых источников для просмотра"),
+    ANIME("AniLiberty", "Нет подтверждённых источников для просмотра"),
     HISTORY("История"), SETTINGS("Настройки", "Дополнительных настроек пока нет")
 }
 
@@ -246,10 +281,10 @@ private fun playbackKeys(): Set<String> {
 private val coldStart = AtomicBoolean(true)
 
 @Composable
-private fun Splash(done: () -> Unit) {
+private fun Splash() {
     val context = LocalContext.current
     val fade = remember { Animatable(0f) }
-    LaunchedEffect(Unit) { delay(1250); done() }
+
     LaunchedEffect(Unit) {
         delay(300)
         fade.animateTo(1f, tween(580))
@@ -260,7 +295,7 @@ private fun Splash(done: () -> Unit) {
         ) audio.playSoundEffect(AudioManager.FX_KEY_CLICK, .15f)
     }
     Box(Modifier.fillMaxSize().background(Color.Black), contentAlignment = Alignment.Center) {
-        Brand(48, fade.value)
+        Brand(72, fade.value)
     }
 }
 
@@ -275,34 +310,52 @@ private fun Brand(size: Int, alpha: Float = 1f) {
 }
 
 @Composable
-private fun Sidebar(active: Section, width: androidx.compose.ui.unit.Dp, menu: Map<Section, FocusRequester>,
-                    catalog: FocusRequester, select: (Section) -> Unit) {
-    val shape = RoundedCornerShape(22.dp)
-    Column(Modifier.padding(10.dp).width(width).fillMaxHeight().clip(shape)
-        .background(Brush.linearGradient(listOf(Color(0xB34D403D), Color(0xD02A292C), Color(0xBF46342A))))
-        .border(1.dp, Color.White.copy(alpha = .24f), shape).padding(horizontal = 7.dp),
+private fun Txt(label: String, size: Int, weight: FontWeight = FontWeight.Normal,
+                color: Color = Color(0xFFF5F5F7), lines: Int = 1) {
+    Text(label, color = color, fontSize = size.sp, fontWeight = weight,
+        lineHeight = (size * 1.25f).sp, maxLines = lines, overflow = TextOverflow.Ellipsis)
+}
+
+@Composable
+private fun Sidebar(active: Section, menu: Map<Section, FocusRequester>, lead: FocusRequester, select: (Section) -> Unit) {
+    val rail = RoundedCornerShape(39.dp)
+    val d = LocalDensity.current.density
+    Column(Modifier.padding(start = 21.dp, top = 13.dp, bottom = 13.dp).width(311.dp).fillMaxHeight()
+        .clip(rail).background(Brush.linearGradient(listOf(Color(0xFF49382F), Color(0xFF252526),Color(0xFF352C27))))
+        .background(Brush.radialGradient(listOf(Color(0xCCD38B47),Color(0x664D3021),Color.Transparent),
+            Offset(122*d,980*d), 141*d)).border(1.dp,Color(0x33FFFFFF),rail).padding(horizontal = 15.dp),
         horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(Modifier.weight(1.35f), contentAlignment = Alignment.Center) { Brand(19) }
+        Spacer(Modifier.height(41.dp))
+        Text(buildAnnotatedString {
+            append("CINE")
+            withStyle(SpanStyle(color = Gold)) { append("BAR") }
+            append("MIX")
+        },color = Color.White,fontWeight = FontWeight.ExtraBold,fontSize = 38.sp,
+            lineHeight = 46.sp,maxLines = 1)
+        Spacer(Modifier.height(49.dp))
         for (entry in Section.values()) {
+            if (entry == Section.RUTUBE || entry == Section.HISTORY) Spacer(Modifier.height(10.dp))
             val current = entry == active
             var focused by remember { mutableStateOf<Boolean>(false) }
-            Row(Modifier.weight(1f).fillMaxWidth().padding(vertical = 2.dp)
-                .focusRequester(menu.getValue(entry)).focusProperties { right = catalog }
-                .glass(focused, current).onFocusChanged { focused = it.isFocused }
+            val lens = if (current || focused) Modifier.clip(CircleShape)
+                .background(Brush.horizontalGradient(listOf(Color(0xD6EF910F),Color(0x80503919),Color(0x70483017))))
+                .border(if (focused) 3.dp else 1.dp,if (focused) Gold else Color(0x7AFFC763),CircleShape) else Modifier
+            Row(Modifier.fillMaxWidth().height(76.dp).focusRequester(menu.getValue(entry))
+                .focusProperties { right = lead }.then(lens).onFocusChanged { focused = it.isFocused }
                 .semantics { selected = current }.clickable(role = Role.Button) { select(entry) }
-                .padding(start = 13.dp), verticalAlignment = Alignment.CenterVertically) {
+                .padding(start = 31.dp), verticalAlignment = Alignment.CenterVertically) {
                 Symbol(entry)
-                Text(entry.label, Modifier.padding(start = 12.dp), color = Color.White,
-                    fontWeight = FontWeight.SemiBold, fontSize = 13.sp, maxLines = 1)
+                Spacer(Modifier.width(28.dp))
+                Txt(entry.label,25,if (current || entry in listOf(Section.RUTUBE,Section.ANIME)) FontWeight.Bold else FontWeight.Medium)
             }
+            Spacer(Modifier.height(5.dp))
         }
-        Spacer(Modifier.weight(2.1f))
     }
 }
 
 @Composable
 private fun Symbol(section: Section) {
-    Canvas(Modifier.size(18.dp)) {
+    Canvas(Modifier.size(32.dp)) {
         val u = size.width / 24f
         val pen = Stroke(1.65f * u)
         fun p(x: Int, y: Int) = Offset(x * u, y * u)
@@ -322,7 +375,8 @@ private fun Symbol(section: Section) {
                 for (i in 7..17 step 5) { line(2,i,6,i); line(18,i,22,i) }
                 line(6,12,18,12)
             }
-            Section.SERIES -> { line(2,7,22,7,22,21,2,21,2,7); line(7,2,12,7,17,2); ring(1,18,11) }
+            Section.RUTUBE -> line(4,2,21,12,4,22,4,2)
+            Section.ANIME -> { line(4,20,12,4,20,20); line(8,13,16,13); line(17,4,17,10); line(14,7,20,7) }
             Section.NEW -> line(12,1,15,9,23,12,15,15,12,23,9,15,1,12,9,9,12,1)
             Section.POPULAR -> line(12,1,17,12,20,8,21,15,18,20,12,22,6,20,3,15,5,8,8,12,12,1)
             Section.FAVORITES -> line(12,21,2,11,2,7,5,4,9,4,12,7,15,4,19,4,22,7,22,11,12,21)
@@ -339,115 +393,155 @@ private fun Symbol(section: Section) {
     }
 }
 
-private fun Modifier.glass(focused: Boolean, active: Boolean, primary: Boolean = false): Modifier {
-    val shape = RoundedCornerShape(50)
-    val fill = when {
-        primary -> listOf(Color(0xFFFFECC0), Color(0xFFFFC060))
-        active || focused -> listOf(Color(0xCEBD751E), Color(0x924F381B))
-        else -> listOf(Color(0x383B393D), Color(0x4DA89E9A))
+private fun GlassButton(label: String, modifier: Modifier = Modifier, primary: Boolean = false,
+                        icon: String = "", compact: Boolean = false, click: () -> Unit) {
+    var focus by remember { mutableStateOf<Boolean>(false) }
+    val shape = CircleShape
+    val gradient = if (primary) listOf(Color(0xFFFFF5DC), Color(0xFFFFCB77)) else
+        listOf(Color(0x22FFFFFF),Color(0x13D9AA80))
+    Box(modifier.onFocusChanged { focus = it.isFocused }.glow(focus || primary, shape)
+        .clip(shape).background(Brush.linearGradient(gradient))
+        .border(if (focus) 4.dp else 1.dp, if (focus) Gold else if (primary) Color.White else Color(0x57F6D5BD),shape)
+        .semantics { contentDescription = label }
+        .clickable(role = Role.Button, onClick = click), contentAlignment = Alignment.Center) {
+        Txt(if (compact) icon else if (icon.isBlank()) label else "$icon  $label",
+            if (compact) 35 else 22, if (primary) FontWeight.ExtraBold else FontWeight.Medium,
+            if (primary) Color(0xFF171009) else Color.White)
     }
-    return glow(focused, shape).clip(shape).background(Brush.linearGradient(fill))
-        .border(if (focused) 2.dp else 1.dp,
-            if (focused) Color.White else if (active) Gold else Color.White.copy(alpha = .25f), shape)
 }
 
 private fun Modifier.glow(focused: Boolean, shape: RoundedCornerShape) =
-    if (focused) shadow(9.dp, shape, clip = false, ambientColor = Gold, spotColor = Gold) else this
+    if (focused) shadow(12.dp, shape, clip = false, ambientColor = Gold, spotColor = Gold) else this
 
-@Composable
-private fun Pill(label: String, active: Boolean, modifier: Modifier = Modifier,
-                 primary: Boolean = false, click: () -> Unit) {
-    var focused by remember { mutableStateOf<Boolean>(false) }
-    Box(modifier.glass(focused, active, primary).onFocusChanged { focused = it.isFocused }
-        .semantics { selected = active }.clickable(role = Role.Button, onClick = click)
-        .padding(horizontal = if (primary) 18.dp else 11.dp, vertical = if (primary) 7.dp else 4.dp)) {
-        Text(label, color = if (primary) Ink else Color.White, fontWeight = FontWeight.Bold,
-            fontSize = if (primary) 15.sp else 13.sp, lineHeight = 19.sp, maxLines = 1)
-    }
+private fun Title.genre() = when (key) {
+    "Q1173161" -> "Фантастика"
+    "Q825197", "Q282456" -> "Анимация"
+    else -> if (kind == Kind.MOVIE) "Фильм" else "Сериал"
+}
+
+private fun Title.quality() = when (key) {
+    "Q282456" -> "4K*"
+    "Q1173161" -> "1280×534"
+    "Q825197" -> "1024×576"
+    else -> ""
 }
 
 @Composable
-private fun Hero(item: RatedTitle, playable: Boolean, start: androidx.compose.ui.unit.Dp,
-                 height: androidx.compose.ui.unit.Dp, first: FocusRequester, menu: FocusRequester,
-                 tab: FocusRequester, index: Int, count: Int, details: () -> Unit, play: () -> Unit) {
-    val title = item.title
-    Box(Modifier.fillMaxWidth().height(height)
-        .background(Brush.horizontalGradient(listOf(Ink, Color(0xFF402925), Color(0xFFA3562A))))) {
-        (title.backdropUrl ?: title.posterUrl)?.let {
-            AsyncImage(it, null, modifier = Modifier.fillMaxHeight().fillMaxWidth(.7f).align(Alignment.CenterEnd),
-                contentScale = ContentScale.Crop)
+private fun BoxScope.Art(title: Title, detail: Boolean = false) {
+    AsyncImage(title.backdropUrl ?: title.posterUrl, null, contentScale = ContentScale.Crop,
+        modifier = Modifier.align(Alignment.CenterEnd).fillMaxHeight().fillMaxWidth(if (detail) 1f else .72f))
+    Box(Modifier.matchParentSize().background(Brush.horizontalGradient(
+        0f to Ink, (if (detail) .15f else .28f) to Ink, .46f to Ink.copy(alpha = .7f), .73f to Color.Transparent))
+        .background(Brush.verticalGradient(0f to Color.Transparent, .54f to Color.Transparent,
+            1f to if (detail) Ink.copy(alpha = .93f) else Ink)))
+}
+
+@Composable
+private fun Hero(title: Title, first: FocusRequester, nav: FocusRequester, filters: FocusRequester,
+                 index: Int, count: Int, choose: (Int) -> Unit, details: () -> Unit, play: () -> Unit,
+                 favorite: Boolean, toggle: () -> Unit) {
+    Box(Modifier.fillMaxWidth().height(497.dp)) {
+        Art(title)
+        Column(Modifier.padding(top = 67.dp).width(641.dp)) {
+            Txt(title.name,57,FontWeight.SemiBold)
+            Txt("${title.year}  •  ${title.genre()}",22,color = Color(0xFFD8CCBD))
+            Spacer(Modifier.height(16.dp))
+            Box(Modifier.clip(Tile).background(Color(0x13FFFFFF)).border(1.dp,Color(0x44FFFFFF),Tile)
+                .padding(horizontal = 13.dp, vertical = 6.dp)) {
+                Txt(title.quality()+"  •  OPEN",22,FontWeight.SemiBold,Color(0xFFFFD18B))
+            }
+            Spacer(Modifier.height(9.dp))
+            Txt(title.description,24,lines = 2)
         }
-        Box(Modifier.matchParentSize().background(Brush.horizontalGradient(
-            0f to Color(0xFF211918), .30f to Ink, .53f to Color(0xAC120F0D), .83f to Color.Transparent))
-            .background(Brush.verticalGradient(0f to Color.Transparent, .68f to Color.Transparent, 1f to Ink)))
-        Column(Modifier.padding(start = start + 5.dp).fillMaxHeight().fillMaxWidth(.56f),
-            verticalArrangement = Arrangement.Center) {
-            Text(title.name, color = Color.White, fontSize = 31.sp, lineHeight = 37.sp,
-                fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(title.caption(), color = Muted, fontSize = 14.sp, lineHeight = 20.sp)
-            Badges(item, false)
-            Text(title.description.ifBlank { title.original.orEmpty() }, Modifier.padding(vertical = 6.dp),
-                color = Color.White, fontSize = 14.sp, lineHeight = 16.sp, maxLines = 2,
-                overflow = TextOverflow.Ellipsis)
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                val lead = Modifier.focusRequester(first).focusProperties { left = menu; down = tab }
-                if (playable) Pill("▶  Смотреть", true, lead, true, play)
-                Pill("Подробнее", !playable, if (playable) Modifier else lead, !playable, details)
+        Row(Modifier.offset(y = 322.dp),horizontalArrangement = Arrangement.spacedBy(22.dp)) {
+            GlassButton("Смотреть", Modifier.size(227.dp,79.dp).focusRequester(first)
+                .focusProperties { left = nav; down = filters }, true,"▶",click = play)
+            GlassButton("Подробнее", Modifier.size(77.dp), icon = "ⓘ", compact = true, click = details)
+            GlassButton("Избранное", Modifier.size(77.dp), icon = if (favorite) "♥" else "♡", compact = true, click = toggle)
+        }
+        Row(Modifier.align(Alignment.BottomCenter).padding(bottom = 7.dp)) {
+            repeat(count) { i ->
+                var focus by remember { mutableStateOf<Boolean>(false) }
+                Box(Modifier.size(32.dp,38.dp).onFocusChanged { focus = it.isFocused }
+                    .semantics { contentDescription = "Баннер " + (i+1) }.clickable { choose(i) },
+                    contentAlignment = Alignment.Center) {
+                    Box(Modifier.size(14.dp).background(if (focus) Gold else if (index == i) Color.White else
+                        Color.White.copy(alpha = .4f),CircleShape))
+                }
             }
         }
-        Row(Modifier.align(Alignment.BottomCenter).offset(x = start / 2).padding(bottom = 4.dp),
-            horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            repeat(minOf(5, count)) {
-                Box(Modifier.size(6.dp).background(Color.White.copy(alpha = if (index % 5 == it) 1f else .3f),
-                    RoundedCornerShape(50)))
-            }
-        }
     }
 }
 
 @Composable
-private fun Badges(item: RatedTitle, compact: Boolean) {
-    Row(horizontalArrangement = Arrangement.spacedBy(if (compact) 3.dp else 7.dp),
-        verticalAlignment = Alignment.CenterVertically) {
-        for (source in listOf(Source.KINOPOISK, Source.IMDB)) {
-            val value = item.ratings[source]?.score ?: continue
-            Text(source.badge, Modifier.background(source.tint, RoundedCornerShape(4.dp)).padding(horizontal = 3.dp),
-                color = if (source == Source.IMDB) Ink else Color.White, fontWeight = FontWeight.Bold,
-                fontSize = if (compact) 10.sp else 13.sp, lineHeight = if (compact) 15.sp else 21.sp)
-            Text(value.scoreText(), color = Color.White, fontWeight = FontWeight.Bold,
-                fontSize = if (compact) 11.sp else 16.sp, lineHeight = if (compact) 15.sp else 21.sp)
-        }
-    }
-}
-
-@Composable
-private fun ShelfRow(entries: List<RatedTitle>, width: androidx.compose.ui.unit.Dp, menu: FocusRequester,
-                     upTarget: FocusRequester?, preview: (Title) -> Unit, open: (Title) -> Unit) {
-    LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(vertical = 5.dp)) {
+private fun ShelfRow(entries: List<RatedTitle>, wide: Boolean, menu: FocusRequester, upTarget: FocusRequester?,
+                     favorites: Set<String>, toggle: (Title) -> Unit, supports: (Title) -> Boolean, open: (Title) -> Unit) {
+    LazyRow(horizontalArrangement = Arrangement.spacedBy(27.dp), contentPadding = PaddingValues(
+        horizontal = if (wide) 0.dp else 24.dp, vertical = 24.dp)) {
         itemsIndexed(entries, key = { _, item -> item.title.key }) { index, item ->
-            CatalogCard(item, Modifier.width(width).focusProperties {
-                if (index == 0) left = menu
-                if (upTarget != null) up = upTarget
-            }.onFocusChanged { if (it.isFocused) preview(item.title) }) { open(item.title) }
+            CatalogCard(item.title, wide, supports(item.title), item.title.key in favorites,
+                Modifier.width(if (wide) 487.dp else 272.dp).focusProperties {
+                    if (index == 0) left = menu
+                    if (upTarget != null) up = upTarget
+                }, { toggle(item.title) }) { open(item.title) }
         }
     }
 }
 
 @Composable
-private fun CatalogCard(item: RatedTitle, modifier: Modifier, open: () -> Unit) {
+private fun CatalogCard(title: Title, wide: Boolean, available: Boolean, favorite: Boolean,
+                        modifier: Modifier, toggle: () -> Unit, open: () -> Unit) {
     var focused by remember { mutableStateOf<Boolean>(false) }
-    Box(modifier.aspectRatio(2f / 3).glow(focused, Tile).clip(Tile)
-        .border(if (focused) 2.dp else 1.dp, if (focused) Gold else Color.White.copy(alpha = .27f), Tile)
-        .onFocusChanged { focused = it.isFocused }.clickable(role = Role.Button, onClick = open)) {
-        Poster(item.title)
-        Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth()
-            .background(Brush.verticalGradient(listOf(Color.Transparent, Ink.copy(alpha = .85f), Ink)))
-            .padding(start = 7.dp, end = 7.dp, top = 28.dp, bottom = 8.dp)) {
-            Text(item.title.name, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp,
-                lineHeight = 15.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            if (item.title.year > 0) Text(item.title.year.toString(), color = Muted, fontSize = 12.sp, lineHeight = 19.sp)
-            Badges(item, true)
+    val shape = RoundedCornerShape(26.dp)
+    val scale by animateFloatAsState(if (focused) 1.025f else 1f, tween(180), label = "poster")
+    Box(modifier.aspectRatio(if (wide) 16f / 9 else 2f / 3).scale(scale).glow(focused,shape).clip(shape)
+        .onFocusChanged { focused = it.hasFocus }.background(Brush.linearGradient(listOf(Panel, Ink)))
+        .border(if (focused) 4.dp else 1.dp,if (focused) Gold else Color(0x48FFFFFF),shape)
+        .onPreviewKeyEvent {
+            if (it.key != Key.Menu) false else {
+                if (it.type == KeyEventType.KeyUp) toggle()
+                true
+            }
+        }.semantics { contentDescription = title.name }.clickable(role = Role.Button, onClick = open)) {
+        AsyncImage(if (wide) title.backdropUrl else title.posterUrl, null, Modifier.matchParentSize(),
+            contentScale = ContentScale.Crop)
+        Box(Modifier.matchParentSize().background(Brush.verticalGradient(0f to Color.Transparent,
+            .4f to Color.Transparent, 1f to Color(0xF5101010))))
+        Column(Modifier.align(Alignment.BottomStart).padding(18.dp),verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Txt(title.name,24,FontWeight.SemiBold,lines = 2)
+            Txt(title.year.toString(),17)
+            Box(Modifier.background(Color(0x18FFFFFF),CircleShape).border(1.dp,Color(0x33FFE0A3),CircleShape)
+                .padding(horizontal = 8.dp,vertical = 3.dp)) {
+                Txt(if (available) "OPEN" else "КАТАЛОГ",15,FontWeight.Bold,Color(0xFFFFE0B0))
+            }
         }
+        if (available && title.quality() == "4K*") Box(Modifier.align(Alignment.TopEnd).padding(9.dp)
+            .background(Color(0xBB000000),CircleShape).padding(horizontal = 9.dp,vertical = 4.dp)) {
+            Txt("4K*",16,FontWeight.ExtraBold,Gold)
+        }
+        if (favorite || focused) Box(Modifier.padding(10.dp).size(52.dp).background(Color(0x88000000),CircleShape),
+            contentAlignment = Alignment.Center) { Txt(if (favorite) "♥" else "♡",32) }
+    }
+}
+
+@Composable
+private fun RowScope.SearchDialog(query: String, field: FocusRequester, nav: FocusRequester,
+                                  filters: FocusRequester, change: (String) -> Unit) {
+    var focused by remember { mutableStateOf<Boolean>(false) }
+    Row(Modifier.weight(1f).fillMaxHeight().background(Color(0x12FFFFFF),CircleShape)
+        .border(if (focused) 3.dp else 1.dp,if (focused) Gold else Color(0x44FFFFFF),CircleShape)
+        .padding(horizontal = 24.dp), verticalAlignment = Alignment.CenterVertically) {
+        Symbol(Section.SEARCH)
+        Spacer(Modifier.width(14.dp))
+        BasicTextField(query, { change(it.take(160)) },
+            Modifier.weight(1f).focusRequester(field).focusProperties { left = nav; right = filters }
+                .onFocusChanged { focused = it.isFocused }.semantics { contentDescription = "Поиск по названию" },
+            singleLine = true, textStyle = androidx.compose.ui.text.TextStyle(color = Color.White,fontSize = 24.sp),
+            cursorBrush = SolidColor(Gold),keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+            decorationBox = { input ->
+                Box { if (query.isEmpty()) Txt("Фильм, сериал или аниме",24,color = Muted); input() }
+            })
+        if (query.isNotBlank()) GlassButton("Очистить поиск",Modifier.size(54.dp),icon = "×",compact = true) { change("") }
     }
 }
 
@@ -480,23 +574,6 @@ private fun Choice(label: String, active: Boolean = false, modifier: Modifier = 
 }
 
 @Composable
-private fun BoxScope.Poster(title: Title) {
-    val palette = listOf(Color(0xFF705044), Color(0xFF425772), Color(0xFF514969), Color(0xFF386058))
-    val shade = palette[title.key.hashCode() and 3]
-    Box(Modifier.matchParentSize().background(Brush.linearGradient(listOf(shade, Panel))),
-        contentAlignment = Alignment.TopCenter) {
-        Text(title.name.take(1), Modifier.padding(top = 14.dp), color = Color.White.copy(alpha = .26f),
-            fontSize = 58.sp, lineHeight = 68.sp, fontWeight = FontWeight.Black)
-    }
-    (title.posterUrl ?: title.backdropUrl)?.let { url ->
-        var loading by remember(url) { mutableStateOf<Boolean>(true) }
-        AsyncImage(model = url, contentDescription = null, contentScale = ContentScale.Crop,
-            modifier = Modifier.matchParentSize(), onSuccess = { loading = false }, onError = { loading = false })
-        if (loading) Text("•••", Modifier.align(Alignment.TopCenter), color = Gold, fontSize = 12.sp)
-    }
-}
-
-@Composable
 private fun Modal(close: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
     Dialog(onDismissRequest = close, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Column(
@@ -512,39 +589,19 @@ private fun Modal(close: () -> Unit, content: @Composable ColumnScope.() -> Unit
 }
 
 @Composable
-private fun SearchDialog(query: String, close: () -> Unit, apply: (String) -> Unit) {
-    var value by rememberSaveable { mutableStateOf<String>(query) }
-    val input = remember { FocusRequester() }
-    Modal(close) {
-        OutlinedTextField(
-            value = value, onValueChange = { value = it },
-            modifier = Modifier.fillMaxWidth().focusRequester(input).onPreviewKeyEvent {
-                if (it.key != Key.Enter) false else {
-                    if (it.type == KeyEventType.KeyUp) apply(value)
-                    true
-                }
-            },
-            label = { Text("Русское или оригинальное название") }, singleLine = true,
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-            keyboardActions = KeyboardActions(onSearch = { apply(value) })
-        )
-        Options {
-            Choice("Найти", active = true) { apply(value) }
-            Choice("Очистить") { apply("") }
-            Choice("Отмена", click = close)
-        }
-        LaunchedEffect(Unit) { input.requestFocus() }
-    }
-}
-
-@Composable
-private fun FiltersDialog(current: Filters, years: Years, close: () -> Unit, apply: (Filters, Years) -> Unit) {
+private fun FiltersDialog(current: Filters, years: Years, activeShelf: Shelf, hasTop: Boolean, close: () -> Unit, apply: (Filters, Years, Shelf) -> Unit) {
+    var tab by remember { mutableStateOf<Shelf>(activeShelf) }
     var from by remember { mutableStateOf<String>(years.from?.toString().orEmpty()) }
     var to by remember { mutableStateOf<String>(years.to?.toString().orEmpty()) }
     var latest by remember { mutableStateOf<Boolean>(years.latest) }
     var draft by remember { mutableStateOf<Filters>(current) }
     val first = remember { FocusRequester() }
     Modal(close) {
+        Options {
+            Choice("Каталог", tab == Shelf.CATALOG) { tab = Shelf.CATALOG }
+            Choice("Лучшее на Кинопоиске", tab == Shelf.KINOPOISK) { tab = Shelf.KINOPOISK }
+            if (hasTop) Choice("IMDb Top 250", tab == Shelf.IMDB) { tab = Shelf.IMDB }
+        }
         Text("Минимальный рейтинг", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
         Text("Должны выполняться все выбранные условия.", fontSize = 16.sp, color = Muted)
         for (source in Source.values()) {
@@ -590,8 +647,8 @@ private fun FiltersDialog(current: Filters, years: Years, close: () -> Unit, app
         val valid = (period.from ?: 1) <= (period.to ?: 9999)
         if (!valid) Text("Проверьте диапазон годов", color = Gold)
         Options {
-            if (valid) Choice("Применить", active = true) { apply(draft, period) }
-            Choice("Сбросить") { apply(Filters(), Years()) }
+            if (valid) Choice("Применить", active = true) { apply(draft, period, tab) }
+            Choice("Сбросить") { apply(Filters(), Years(), Shelf.CATALOG) }
             Choice("Отмена", click = close)
         }
         LaunchedEffect(Unit) { first.requestFocus() }
@@ -599,48 +656,38 @@ private fun FiltersDialog(current: Filters, years: Years, close: () -> Unit, app
 }
 
 @Composable
-private fun Details(item: RatedTitle, playable: Boolean, close: () -> Unit, play: () -> Unit) {
+private fun Details(item: RatedTitle, playable: Boolean, favorite: Boolean, toggle: () -> Unit,
+                    close: () -> Unit, play: () -> Unit) {
     val title = item.title
-
     val first = remember { FocusRequester() }
-    val numbers = remember { NumberFormat.getIntegerInstance(Locale("ru")) }
-    Modal(close) {
-        Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-            Box(Modifier.width(170.dp).aspectRatio(2f / 3).clip(Tile)) { Poster(title) }
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(title.caption(), color = Gold, fontSize = 16.sp)
-                Text(title.name, color = Color.White, fontSize = 26.sp, lineHeight = 30.sp,
-                    fontWeight = FontWeight.Bold)
-                title.original?.takeIf { it.isNotBlank() && it != title.name }?.let {
-                    Text(it, color = Muted, fontSize = 16.sp)
-                }
-                Spacer(Modifier.height(4.dp))
-                for (source in Source.values()) {
-                    val rating = item.ratings[source]
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Text(source.label, Modifier.width(110.dp), color = source.tint,
-                            fontSize = 17.sp, fontWeight = FontWeight.Bold)
-                        Text(rating?.score?.scoreText() ?: "—", Modifier.width(58.dp),
-                            fontSize = 20.sp, color = Color.White, fontWeight = FontWeight.Bold)
-                        Column {
-                            Text("Голосов  " + (rating?.votes?.let { numbers.format(it) } ?: "—"),
-                                fontSize = 15.sp, lineHeight = 18.sp, color = Muted)
-                            rating?.asOf?.let {
-                                Text("На $it", fontSize = 14.sp, lineHeight = 18.sp, color = Muted)
-                            }
-                        }
+    BackHandler(onBack = close)
+    Dialog(onDismissRequest = close, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        Box(Modifier.fillMaxSize().background(Color(0x66000000)), contentAlignment = Alignment.Center) {
+            val shape = RoundedCornerShape(30.dp)
+            Box(Modifier.size(1798.dp,756.dp).clip(shape).background(Ink).border(1.dp,Color(0x44FFFFFF),shape)) {
+                Art(title,true)
+                GlassButton("Закрыть",Modifier.align(Alignment.TopEnd).padding(22.dp).size(54.dp),icon = "×",compact = true,click = close)
+                Column(Modifier.align(Alignment.BottomStart).padding(start = 95.dp,bottom = 94.dp).width(820.dp),
+                    verticalArrangement = Arrangement.spacedBy(17.dp)) {
+                    Txt(title.name,72,FontWeight.Bold)
+                    Txt("${title.year}  ·  ${title.genre()}",23,color = Color(0xFFE0CEBB))
+                    if (title.description.isNotBlank()) Txt(title.description,26,lines = 3)
+                    if (!playable) Txt("Нет подтверждённых источников для просмотра",23)
+                    if (item.ratings.isNotEmpty()) Txt(item.ratings.values.joinToString("    ") {
+                        it.source.label + " " + it.score.scoreText() + (it.votes?.let { n -> " ($n)" } ?: "") +
+                            (it.asOf?.let { date -> " · $date" } ?: "")
+                    } + " · Wikidata CC0",20,lines = 2)
+                    Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                        if (playable) GlassButton("Смотреть",Modifier.size(200.dp,77.dp).focusRequester(first),true,"▶",click = play)
+                        GlassButton(if (favorite) "В избранном" else "В избранное", Modifier.size(236.dp,77.dp)
+                            .then(if (!playable) Modifier.focusRequester(first) else Modifier),
+                            icon = if (favorite) "♥" else "♡",click = toggle)
                     }
                 }
-                Text("Данные Wikidata · CC0", fontSize = 14.sp, color = Muted)
+                if (title.credit.isNotBlank()) Box(Modifier.align(Alignment.BottomStart).padding(horizontal = 95.dp,vertical = 14.dp)) {
+                    Txt(title.credit,17,color = Muted,lines = 3)
+                }
             }
-        }
-        if (!playable) Text("Нет подтверждённых источников для просмотра", color = Muted)
-        if (title.description.isNotBlank()) Text(title.description, fontSize = 15.sp, color = Color.White)
-        if (title.credit.isNotBlank()) Text(title.credit, fontSize = 14.sp, color = Muted)
-        else if (title.key == "Q282456") Text("Big Buck Bunny © 2008 Blender Foundation · Sunflower © 2013 Janus B. Kristensen · CC BY 3.0", fontSize = 14.sp, color = Muted)
-        Options {
-            if (playable) Choice("Смотреть", true, Modifier.focusRequester(first), play)
-            Choice("Назад", modifier = if (playable) Modifier else Modifier.focusRequester(first), click = close)
         }
         LaunchedEffect(Unit) { first.requestFocus() }
     }
