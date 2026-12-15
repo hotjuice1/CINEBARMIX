@@ -1,0 +1,55 @@
+name: DEC-006 evidence
+on:
+  push:
+    branches: [spike/dec-006-evidence]
+    paths: ['.github/workflows/dec006.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  media:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: |
+          if ! command -v ffprobe; then sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg; fi
+          status=0
+          for url in https://download.blender.org/demo/movies/ToS/tears_of_steel_720p.mov https://download.blender.org/ED/elephantsdream-720-h264-st-aac.mov; do
+            echo "$url"
+            curl --fail --silent --show-error --range 0-4095 --max-filesize 4096 --max-time 25 -D headers "$url" -o sample || { status=1; continue; }
+            grep -Ei '^HTTP|^Content-(Type|Range)' headers
+            grep -qi '^content-range: bytes 0-4095/' headers || { status=1; continue; }
+            timeout 45 ffprobe -v error -show_entries stream=codec_name,profile,width,height,channels:format=duration -of compact "$url" || status=1
+          done
+          exit "$status"
+  pair:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: CINEBARMIX-debug
+          run-id: 49492193645
+          github-token: ${{ github.token }}
+          path: pair/1162
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: CINEBARMIX-debug
+          run-id: 49492201849
+          github-token: ${{ github.token }}
+          path: pair/1164
+      - run: |
+          cd pair
+          echo "2db93cd80c88466d4eff31072ac798a0c35f7f5f82c1addb8a2e2dc9353b2289  1162/app-debug.apk" | sha256sum -c -
+          echo "31def00043300a31deb8379c5217e36f19486f2a685366408aac8db9d062c048  1164/app-debug.apk" | sha256sum -c -
+          cp ../tools/owner-sign.py ../tools/sign-pair.cmd .
+          sed -i 's/$/\r/' sign-pair.cmd
+          sha256sum owner-sign.py sign-pair.cmd
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: CINEBARMIX-owner-1162-1164
+          path: pair/
+          retention-days: 30
