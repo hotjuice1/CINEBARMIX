@@ -188,6 +188,17 @@ aside #nav button.active,body.remote aside #nav button.active,aside #nav button.
 .hero .dots button:focus,.hero .dots button:focus-visible,body.remote .hero .dots button:focus{background:transparent;box-shadow:none;outline:none!important}
 .hero .dots button:focus:after,.hero .dots button:hover:after{background:#fff8e9;box-shadow:0 0 0 2px #ffc66b88,0 0 10px #ec9f2377}
 
+
+/* 0.6.6 — restrained translucent amber lens, retaining reference geometry. */
+aside #nav button.active,body.remote aside #nav button.active,aside #nav button.active:focus,body.remote aside #nav button.active:focus{
+ border-color:rgba(255,209,127,.36);
+ background:radial-gradient(ellipse at 2% 54%,rgba(245,159,27,.56),transparent 66%),radial-gradient(ellipse at 85% 115%,rgba(244,174,55,.24),transparent 65%),linear-gradient(155deg,rgba(255,224,174,.17),rgba(255,255,255,.025) 46%,rgba(204,145,63,.12));
+ box-shadow:inset 0 1px 2px rgba(255,241,207,.32),inset 0 -2px 9px rgba(255,184,63,.23),inset 2px 0 12px rgba(255,187,69,.20),0 0 10px rgba(241,158,35,.30),0 0 20px rgba(233,148,30,.12)
+}
+aside #nav button.active::after{content:'';position:absolute;inset:1px;border-radius:inherit;pointer-events:none;background:linear-gradient(180deg,rgba(255,247,226,.065),transparent 38%);z-index:0}
+aside #nav button.active .menu-icon,aside #nav button.active .menu-label{position:relative;z-index:1}
+aside #nav button.active:focus-visible,body.remote aside #nav button.active:focus{border-color:rgba(255,227,170,.65);box-shadow:inset 0 1px 3px rgba(255,241,207,.42),inset 0 -2px 9px rgba(255,184,63,.29),0 0 10px rgba(241,158,35,.38),0 0 20px rgba(233,148,30,.17)}
+
 </style></head><body><aside><div class="logo">CINE<b>BAR</b>MIX</div><nav id="nav"></nav></aside><main><header><span class="muted">Твой личный кинотеатр</span><input id="search" type="search" placeholder="Поиск фильмов и сериалов" aria-label="Поиск"></header><div id="content"></div></main><dialog id="modal"><button class="close" id="close" aria-label="Закрыть">✕</button><div id="details"></div><div id="rutubePanel" hidden><p class="muted">Экспериментальный источник RUTUBE: возможна реклама. Качество и региональная доступность не проверены.</p><label>Версия <select id="episode"></select></label><div class="player-tools"><button id="rutubeFull">⛶ На весь экран</button></div><div id="embedSlot"></div><p><a id="external" target="_blank" rel="noopener noreferrer">Открыть на RUTUBE ↗</a></p></div><div id="playback" hidden><label>Источник <select id="source"></select></label><video id="video" controls playsinline preload="none"></video><div class="player-tools"><button id="rewind">−10 сек</button><button id="togglePlay">▶ / II</button><button id="forward">+10 сек</button><button id="videoFull">⛶ На весь экран</button></div><p id="status" role="status"></p><small class="muted">Big Buck Bunny © 2008 Blender Foundation · Sunflower © 2013 Janus B. Kristensen · <a href="https://bbb3d.renderfarming.net/" target="_blank" rel="noopener noreferrer">Sunflower</a> · <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener noreferrer">CC BY 3.0</a></small></div></dialog><script>
 'use strict';const icons={
 'Главная':'<path d="m3 10 9-7 9 7v10H3z M9 20v-7h6v7"/>',
