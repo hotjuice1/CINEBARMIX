@@ -25,7 +25,7 @@ jobs:
           curl -fsSL https://raw.githubusercontent.com/gradle/gradle/v9.9.4/gradle/wrapper/gradle-wrapper.jar -o gradle/wrapper/gradle-wrapper.jar
           echo "621008afc4f5d59357fcf06ffa644dd5aade5e091bdc363742710445f73cdaf8  gradle/wrapper/gradle-wrapper.jar" | sha256sum -c -
           cp gradle/wrapper/gradle-wrapper.jar "$GITHUB_WORKSPACE/evidence/"
-          sdkmanager 'build-tools;36.0.0'
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'build-tools;36.0.0'
           test -f "$ANDROID_HOME/build-tools/36.0.0/lib/apksigner.jar"
           test -x "$ANDROID_HOME/build-tools/36.0.0/aapt"
       - name: Collect untrusted candidate metadata only in the disposable workspace
