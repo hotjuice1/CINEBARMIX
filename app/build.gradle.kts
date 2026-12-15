@@ -1,12 +1,19 @@
+buildscript {
+    dependencies {
+        classpath("org.jetbrains.kotlin:kotlin-gradle-plugin:2.4.21")
+    }
+}
+
 plugins {
-    id("com.android.application") version "8.3.2"
-    kotlin("android") version "1.9.24"
-    kotlin("kapt") version "1.9.24"
+    id("com.android.application") version "9.1.1"
+    id("com.android.legacy-kapt") version "9.1.1"
+    id("org.jetbrains.kotlin.plugin.compose") version "2.4.21"
 }
 
 android {
     namespace = "com.cinebarmix.ratings"
     compileSdk = 34
+    buildToolsVersion = "36.0.0"
     defaultConfig {
         applicationId = "com.cinebarmix"
         minSdk = 26
@@ -18,9 +25,7 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
-    kotlinOptions { jvmTarget = "17" }
     buildFeatures { compose = true }
-    composeOptions { kotlinCompilerExtensionVersion = "1.5.14" }
 }
 
 dependencies {
@@ -32,7 +37,7 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1")
     implementation("androidx.room:room-runtime:2.6.1")
     implementation("androidx.room:room-ktx:2.6.1")
-    kapt("androidx.room:room-compiler:2.6.1")
+    add("kapt", "androidx.room:room-compiler:2.6.1")
     implementation("io.coil-kt:coil-compose:2.6.0")
     implementation("com.google.code.gson:gson:2.11.0")
     implementation("androidx.media3:media3-exoplayer:1.3.1")
