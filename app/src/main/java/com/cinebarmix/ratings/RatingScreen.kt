@@ -232,14 +232,15 @@ private enum class Section(val label: String, val empty: String? = null) {
 @Composable
 private fun playbackKeys(): Set<String> {
     val prefs = LocalContext.current.getSharedPreferences("playback", 0)
-    fun currentKeys(): Set<String> = prefs.all.filterValues { it is Long && it > 0L }.keys.toSet()
-    val saved by produceState(initialValue = emptySet<String>(), key1 = prefs) {
-        val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, _ -> value = currentKeys() }
+    var revision by remember(prefs) { mutableIntStateOf(0) }
+    DisposableEffect(prefs) {
+        val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, _ -> revision++ }
         prefs.registerOnSharedPreferenceChangeListener(listener)
-        value = currentKeys()
-        awaitDispose { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
+        onDispose { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
     }
-    return saved
+    return remember(prefs, revision) {
+        prefs.all.filterValues { it is Long && it > 0L }.keys.toSet()
+    }
 }
 
 private val coldStart = AtomicBoolean(true)
