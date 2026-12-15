@@ -15,16 +15,14 @@ interface ProviderAdapter {
     suspend fun resolvePlayback(title: Title): List<VideoSource>
 }
 
-private const val SUNFLOWER_CREDIT = "Big Buck Bunny © 2008 Blender Foundation · " +
+internal const val SUNFLOWER_CREDIT = "Big Buck Bunny © 2008 Blender Foundation | www.bigbuckbunny.org · " +
     "Sunflower © 2013 Janus B. Kristensen · https://bbb3d.renderfarming.net/ · " +
     "CC BY 3.0 https://creativecommons.org/licenses/by/3.0/"
 
-private val bunnyIds = mapOf(
-    Source.IMDB to "tt1254207", Source.KINOPOISK to "420145", Source.TMDB to "10378"
-)
-
-private fun Title.isBigBuckBunny() = key == "Q282456" && kind == Kind.MOVIE && year == 2008 &&
-    ids.all { (source, id) -> id.trim() == bunnyIds[source] }
+internal const val MANGO_CREDIT = "Tears of Steel (CC) Blender Foundation | mango.blender.org · " +
+    "CC BY 3.0 https://creativecommons.org/licenses/by/3.0/"
+internal const val ORANGE_CREDIT = "Elephants Dream © 2006 Blender Foundation / " +
+    "Netherlands Media Art Institute / www.elephantsdream.org · CC BY 2.5 https://creativecommons.org/licenses/by/2.5/"
 
 // Approval is specific to the film, exact URL, edition, resolution and credit.
 private val sunflower = listOf(
@@ -42,15 +40,41 @@ private val sunflower = listOf(
     )
 )
 
-private object KodiDemoFiles : ProviderAdapter {
-    override fun supports(title: Title) = title.isBigBuckBunny()
-    override suspend fun resolvePlayback(title: Title) = if (supports(title)) sunflower else emptyList()
+private val tears = listOf(VideoSource(
+    "https://download.blender.org/demo/movies/ToS/tears_of_steel_720p.mov", 534, MANGO_CREDIT
+))
+private val elephants = listOf(VideoSource(
+    "https://download.blender.org/ED/elephantsdream-720-h264-st-aac.mov", 405, ORANGE_CREDIT
+))
+
+// Keep the identity check independent of the display catalog, including missing external IDs.
+private fun Title.approvedSources(): List<VideoSource> {
+    if (kind != Kind.MOVIE) return emptyList()
+    fun matches(expectedYear: Int, imdb: String, kinopoisk: String, tmdb: String) =
+        year == expectedYear && ids.all { (source, id) ->
+            id.trim() == when (source) {
+                Source.IMDB -> imdb
+                Source.KINOPOISK -> kinopoisk
+                Source.TMDB -> tmdb
+            }
+        }
+    return when {
+        key == "Q282456" && matches(2008, "tt1254207", "420145", "10378") -> sunflower
+        key == "Q1173161" && matches(2012, "tt2285752", "694072", "133701") -> tears
+        key == "Q825197" && matches(2006, "tt0807840", "313444", "9761") -> elephants
+        else -> emptyList()
+    }
+}
+
+private object BlenderOpenFilms : ProviderAdapter {
+    override fun supports(title: Title) = title.approvedSources().isNotEmpty()
+    override suspend fun resolvePlayback(title: Title) = title.approvedSources()
 }
 
 data class AvcSupport(val hardwareUhd: Boolean?, val fullHd: Boolean?)
 
 class SmartSourceEngine(
-    private val providers: List<ProviderAdapter> = listOf(KodiDemoFiles),
+    private val providers: List<ProviderAdapter> = listOf(BlenderOpenFilms),
     private val maxHeight: Int = Int.MAX_VALUE,
     private val capabilities: AvcSupport? = null,
     private val only4k: Boolean = false
@@ -59,15 +83,20 @@ class SmartSourceEngine(
     private fun eligible(source: VideoSource): Boolean {
         if (source.height > maxHeight || (only4k && source.height != 2160)) return false
         val support = capabilities ?: return true
-        return if (source.height == 2160) support.hardwareUhd == true else support.fullHd != false
+        return when (source.height) {
+            2160 -> support.hardwareUhd == true
+            1080 -> support.fullHd != false
+            else -> true // A failed 1080p High probe does not rule out smaller AVC Main streams.
+        }
     }
 
-    fun supports(title: Title): Boolean = title.isBigBuckBunny() &&
-        sunflower.any(::eligible) && providers.any { it.supports(title) }
+    fun supports(title: Title): Boolean =
+        title.approvedSources().any(::eligible) && providers.any { it.supports(title) }
 
     /** Return approved alternatives in playback order. The player handles actual network failures. */
     suspend fun resolve(title: Title): List<VideoSource> = coroutineScope {
-        if (!title.isBigBuckBunny()) return@coroutineScope emptyList()
+        val approved = title.approvedSources()
+        if (approved.isEmpty()) return@coroutineScope emptyList()
         providers.map { provider ->
             async {
                 try {
@@ -80,7 +109,7 @@ class SmartSourceEngine(
                 }
             }
         }.awaitAll().flatten()
-            .filter { it in sunflower && eligible(it) }
+            .filter { it in approved && eligible(it) }
             .distinctBy { it.url }
             .sortedByDescending { it.height }
     }

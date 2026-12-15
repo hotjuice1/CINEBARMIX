@@ -10,7 +10,10 @@ data class Title(
     val year: Int,
     val kind: Kind,
     val ids: Map<Source, String> = emptyMap(),
-    val posterUrl: String? = null
+    val posterUrl: String? = null,
+    val description: String = "",
+    val backdropUrl: String? = null,
+    val credit: String = ""
 )
 
 data class Candidate(val title: Title, val score: Double, val votes: Long?, val asOf: String? = null)
