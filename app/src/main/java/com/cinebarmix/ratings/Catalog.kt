@@ -1,27 +1,27 @@
 package com.cinebarmix.ratings
 
-private const val COMMONS = "https://upload.wikimedia.org/wikipedia/commons/"
+private const val ART = "file:///android_asset/catalog/"
 
 internal val catalog: List<Title> = listOf(
     Title("Q282456", "Большой Бак", "Big Buck Bunny", 2008, Kind.MOVIE,
         mapOf(Source.IMDB to "tt1254207", Source.KINOPOISK to "420145", Source.TMDB to "10378"),
-        posterUrl = COMMONS + "thumb/c/c5/Big_buck_bunny_poster_big.jpg/500px-Big_buck_bunny_poster_big.jpg",
+        posterUrl = ART + "500px-Big_buck_bunny_poster_big.jpg",
         description = "Лесные хулиганы обижают бабочек. Обычно миролюбивый кролик Бак решает проучить обидчиков.",
-        backdropUrl = COMMONS + "3/31/Big.Buck.Bunny.-.Frank.Bunny.png",
+        backdropUrl = ART + "Big.Buck.Bunny.-.Frank.Bunny.png",
         credit = SUNFLOWER_CREDIT),
     Title("Q1173161", "Слёзы стали", "Tears of Steel", 2012, Kind.MOVIE,
         mapOf(Source.IMDB to "tt2285752", Source.KINOPOISK to "694072", Source.TMDB to "133701"),
-        posterUrl = COMMONS + "thumb/7/70/Tos-poster.png/500px-Tos-poster.png",
+        posterUrl = ART + "500px-Tos-poster.png",
         description = "В Амстердаме будущего учёные и военные пытаются воссоздать разговор двух влюблённых, " +
             "чтобы остановить войну с роботами.",
-        backdropUrl = COMMONS + "9/92/Blendertof3.jpg",
+        backdropUrl = ART + "Blendertof3.jpg",
         credit = MANGO_CREDIT + " · Иллюстрация Michael Williamson"),
     Title("Q825197", "Мечта слонов", "Elephants Dream", 2006, Kind.MOVIE,
         mapOf(Source.IMDB to "tt0807840", Source.KINOPOISK to "313444", Source.TMDB to "9761"),
-        posterUrl = COMMONS + "thumb/0/0c/ElephantsDreamPoster.jpg/500px-ElephantsDreamPoster.jpg",
+        posterUrl = ART + "500px-ElephantsDreamPoster.jpg",
         description = "Пруг ведёт Эмо по лабиринтам гигантской машины. Чем больше он рассказывает о её устройстве, " +
             "тем сильнее спутник сомневается в его словах.",
-        backdropUrl = COMMONS + "1/12/Elephants_Dream_s7_both.jpg",
+        backdropUrl = ART + "Elephants_Dream_s7_both.jpg",
         credit = ORANGE_CREDIT + " · Кадр Ton Roosendaal и команда · " +
             "Постер Bassam Kurdali, Andy Goralczyk, Blender Foundation · " +
             "CC BY 4.0 https://creativecommons.org/licenses/by/4.0/"),

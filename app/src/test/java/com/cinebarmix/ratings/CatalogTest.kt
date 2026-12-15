@@ -23,8 +23,9 @@ class CatalogTest {
             assertTrue(files.all { title.credit.contains(it.attribution) })
             for (url in listOf(title.posterUrl, title.backdropUrl)) {
                 val uri = URI(requireNotNull(url))
-                assertEquals("https", uri.scheme)
-                assertEquals("upload.wikimedia.org", uri.host)
+                assertEquals("file", uri.scheme)
+                assertTrue(uri.path.startsWith("/android_asset/catalog/"))
+                assertTrue(java.io.File("src/main/assets/catalog", uri.path.substringAfterLast('/')).isFile)
             }
         }
     }
@@ -32,7 +33,7 @@ class CatalogTest {
     @Test fun filenamesDoNotDetermineQuality() = runBlocking {
         val hd = SmartSourceEngine(maxHeight = 720, capabilities = AvcSupport(false, false))
         val strict = SmartSourceEngine(only4k = true)
-        for ((key, height) in mapOf("Q1173161" to 534, "Q825197" to 405)) {
+        for ((key, height) in mapOf("Q1173161" to 534, "Q825197" to 576)) {
             val title = catalog.single { it.key == key }
             val file = hd.resolve(title).single()
             assertEquals(height, file.height)

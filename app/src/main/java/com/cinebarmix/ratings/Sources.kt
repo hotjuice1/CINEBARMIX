@@ -44,7 +44,7 @@ private val tears = listOf(VideoSource(
     "https://download.blender.org/demo/movies/ToS/tears_of_steel_720p.mov", 534, MANGO_CREDIT
 ))
 private val elephants = listOf(VideoSource(
-    "https://download.blender.org/ED/elephantsdream-720-h264-st-aac.mov", 405, ORANGE_CREDIT
+    "https://download.blender.org/ED/elephantsdream-1024-h264-st-aac.mov", 576, ORANGE_CREDIT
 ))
 
 // Keep the identity check independent of the display catalog, including missing external IDs.
