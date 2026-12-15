@@ -84,15 +84,15 @@ def cinemeta_art(name,year,kind,original=""):
             if candidates and year: break
     if len(candidates)!=1: return {}
     (category,imdb),x=next(iter(candidates.items()))
-    if not x.get("poster") or not x.get("background"):
+    if not x.get("poster") or not x.get("background") or not x.get("description"):
         try:
             meta=art_json("v3-cinemeta.strem.io","/meta/"+category+"/"+imdb+".json",{}).get("meta",{})
             if (meta.get("imdb_id") or meta.get("id"))==imdb: x={**x,**meta}
         except (urllib.error.URLError,ValueError): pass
-    return {"poster":x.get("poster") or "","backdrop":x.get("background") or "","source":"Cinemeta","credit":"https://www.imdb.com/title/"+imdb+"/","imdb_id":imdb}
+    return {"poster":x.get("poster") or "","backdrop":x.get("background") or "","source":"Cinemeta","credit":"https://www.imdb.com/title/"+imdb+"/","imdb_id":imdb,"description":str(x.get("description") or "")[:1600],"rating":x.get("imdbRating"),"rating_source":"IMDb","year":str(x.get("releaseInfo") or x.get("year") or "")[:4],"genres":x.get("genres") or []}
 
 def match_art(name,year,kind,original=""):
-    key=('cinemeta-v1',name,year,kind,original,bool(os.environ.get('TMDB_READ_TOKEN','').strip()))
+    key=('cinemeta-v2',name,year,kind,original,bool(os.environ.get('TMDB_READ_TOKEN','').strip()))
     with ART_LOCK:
         hit=ART_CACHE.get(key)
         if hit and time.time()-hit[0]<86400: return hit[1]
@@ -125,13 +125,13 @@ def match_art(name,year,kind,original=""):
                 def image(field,size):
                     p=x.get(field) or ""
                     return "https://image.tmdb.org/t/p/"+size+p if re.fullmatch(r"/[A-Za-z0-9_.-]+",p) else ""
-                result={"poster":image("poster_path","w500"),"backdrop":image("backdrop_path","w1280"),"source":"TMDB","credit":"https://www.themoviedb.org/"+category+"/"+str(x["id"])}
+                result={"poster":image("poster_path","w500"),"backdrop":image("backdrop_path","w1280"),"source":"TMDB","credit":"https://www.themoviedb.org/"+category+"/"+str(x["id"]),"description":str(x.get("overview") or "")[:1600],"rating":x.get("vote_average") if x.get("vote_count",0)>0 else None,"rating_source":"TMDB","year":str(x.get("release_date") or x.get("first_air_date") or "")[:4]}
         if not result.get("poster") and kind in ("Сериалы","Аниме"):
             data=art_json("api.tvmaze.com","/search/shows",{"q":original or name})
             candidates=[x["show"] for x in data if exact(x["show"].get("name")) and (not year or str(x["show"].get("premiered") or "")[:4]==year)]
             if len(candidates)==1:
                 x=candidates[0]
-                result={"poster":(x.get("image") or {}).get("original",""),"source":"TVmaze","credit":x.get("url","")}
+                result={"poster":(x.get("image") or {}).get("original",""),"source":"TVmaze","credit":x.get("url",""),"description":re.sub(r"<[^>]*>","",str(x.get("summary") or ""))[:1600],"rating":(x.get("rating") or {}).get("average"),"rating_source":"TVmaze","year":str(x.get("premiered") or "")[:4],"genres":x.get("genres") or []}
         if not result.get("poster"):
             # Commons only: exact Russian Wikipedia title, no non-free images from other wikis.
             data=art_json("ru.wikipedia.org","/w/api.php",{"action":"query","titles":name,"prop":"pageprops","format":"json","formatversion":"2"})
