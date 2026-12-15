@@ -46,9 +46,12 @@ def main():
         raise SystemExit("Restore the original key before continuing")
     # Require explicit SDK/JDK roots. Do not search an untrusted checkout for tools.
     sdk = Path(os.environ["ANDROID_HOME"]).resolve(strict=True)
-    build = sdk / "build-tools" / "34.0.0"
+    build = sdk / "build-tools" / "35.0.0"
     java = Path(os.environ["JAVA_HOME"]).resolve(strict=True) / "bin"
     signer = [java / "java.exe", "-jar", build / "lib" / "apksigner.jar"]
+    for tool in (build / "aapt.exe", signer[2], signer[0], java / "keytool.exe"):
+        if not tool.is_file():
+            raise SystemExit(f"Required signing tool missing: {tool}")
     if not key.exists():
         subprocess.run([java / "keytool.exe", "-genkeypair", "-storetype", "PKCS12",
                         "-keystore", key, "-alias", "cinebar-test", "-keyalg", "RSA",

@@ -1,4 +1,8 @@
 pluginManagement {
+    buildscript {
+        repositories { google(); mavenCentral() }
+        dependencies { classpath("com.android.tools:r8:9.1.57") }
+    }
     repositories { google(); mavenCentral(); gradlePluginPortal() }
 }
 dependencyResolutionManagement {
@@ -6,6 +10,8 @@ dependencyResolutionManagement {
     components.withModule("com.android.tools.lint:lint-gradle") {
         allVariants {
             withDependencyConstraints {
+                add("org.bouncycastle:bcprov-jdk18on:1.85")
+                add("org.bouncycastle:bcpkix-jdk18on:1.85")
                 add("com.google.guava:guava:33.7.2-jre")
                 add("org.apache.httpcomponents:httpclient:4.5.14")
                 add("commons-io:commons-io:2.16.1")
@@ -28,6 +34,8 @@ gradle.beforeProject {
         listOf(
             "io.netty:netty-codec-http2:4.1.142.Final",
             "io.netty:netty-handler-proxy:4.1.142.Final",
+            "org.bouncycastle:bcpkix-jdk18on:1.85",
+            "org.bouncycastle:bcprov-jdk18on:1.85",
             "org.bitbucket.b_c:jose4j:0.9.6",
             "org.jdom:jdom2:2.0.6.1",
             "commons-io:commons-io:2.16.1",
@@ -37,27 +45,4 @@ gradle.beforeProject {
             "com.google.guava:guava:33.7.2-jre"
         ).forEach { buildscript.dependencies.add("classpath", it) }
     }
-}
-// Only the four Android tooling modules observed to request legacy BC artifacts.
-fun org.gradle.api.artifacts.dsl.ComponentMetadataHandler.patchAndroidCrypto() {
-    listOf("com.android.tools.build:gradle", "com.android.tools.build:builder",
-           "com.android.tools.build:apkzlib", "com.android.tools:sdk-common").forEach { module ->
-        withModule(module) {
-            allVariants {
-                withDependencies {
-                    val old = filter { it.group == "org.bouncycastle" &&
-                        it.name in listOf("bcprov-jdk15on", "bcpkix-jdk15on") &&
-                        it.versionConstraint.requiredVersion == "1.67" }
-                    old.forEach { dep ->
-                        remove(dep)
-                        add("org.bouncycastle:" + dep.name.replace("jdk15on", "jdk18on") + ":1.85")
-                    }
-                }
-            }
-        }
-    }
-}
-dependencyResolutionManagement.components.patchAndroidCrypto()
-gradle.beforeProject {
-    if (path == ":app") buildscript.dependencies.components.patchAndroidCrypto()
 }

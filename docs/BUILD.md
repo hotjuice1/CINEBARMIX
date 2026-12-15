@@ -1,19 +1,29 @@
 # Сборка прототипа Android TV
 
-Нужны JDK 17, Android SDK 34 и доступ к репозиториям зависимостей. В корне проекта выполните `./gradlew testDebugUnitTest assembleDebug lintDebug` (в PowerShell — `.\gradlew.bat testDebugUnitTest assembleDebug lintDebug`). Результат сборки — `app/build/outputs/apk/debug/app-debug.apk`.
+Нужны JDK 17, Android SDK 35, Build Tools 35.0.0 и доступ к репозиториям зависимостей. В корне проекта выполните `./gradlew testDebugUnitTest assembleDebug lintDebug` (в PowerShell — `.\gradlew.bat testDebugUnitTest assembleDebug lintDebug`). Результат сборки — `app/build/outputs/apk/debug/app-debug.apk`.
 
-## Зависимости на 14.12.2026
+## Зависимости на 15.12.2026
 
-| Компонент | [В проекте](../app/build.gradle.kts) | Стабильный выпуск по данным разработчика |
-|---|---|---|
-| Android Gradle Plugin | 8.3.2 | [9.5.3](https://developer.android.com/build/releases/agp-9-5-0-release-notes) |
-| Kotlin (Android и kapt) | 1.9.24 | [2.5.0](https://kotlinlang.org/docs/releases.html#release-history) |
-| Media3 (ExoPlayer и UI) | 1.3.1 | [1.11.1](https://developer.android.com/jetpack/androidx/releases/media3) |
-| Compose BOM | 2024.06.00 | [2026.12.00](https://developer.android.com/develop/ui/compose/bom) |
-| Compose Material3 | Версию задаёт BOM | [1.5.0](https://developer.android.com/jetpack/androidx/releases/compose-material3) |
-| Compose for TV | Не подключён | [tv-material 1.1.0 и tv-foundation 1.0.0](https://developer.android.com/jetpack/androidx/releases/tv) |
+| Компонент | Версия |
+|---|---|
+| Android Gradle Plugin | 8.13.2 |
+| Kotlin, kapt и Compose Compiler | 2.4.21 |
+| Room | 2.8.5 |
+| Media3 | 1.3.1 |
+| Compose BOM | 2024.06.00 |
+| Material3 | Из BOM |
 
-Для P0 сохраняем текущие версии. [AGP 8.3](https://developer.android.com/build/releases/agp-8-3-0-release-notes) поддерживает API 34 и требует Gradle 8.4 или новее и JDK 17. [Wrapper](../gradle/wrapper/gradle-wrapper.properties) использует Gradle 8.5. Для AGP 9.5 нужен Gradle 9.6.0 или новее. [Compose Compiler 1.5.14 соответствует Kotlin 1.9.24](https://developer.android.com/jetpack/androidx/releases/compose-kotlin). Переход на Kotlin 2.x требует настройки плагина Compose Compiler. Обновления сборки, интерфейса и плеера стоит проверять по отдельности, чтобы установить причину возможных сбоев фокуса или воспроизведения.
+## DEC-005-R01 · сборочный стек
+
+Gradle 8.14.9, AGP 8.13.2, Kotlin и Compose Compiler 2.4.21. Для Kotlin 2.4 переопределён D8/R8 через pluginManagement.buildscript на 9.1.57. Для Room 2.8.5 оставлен kapt с kotlin-metadata-jvm 2.4.21 на пути процессора. Имя ratings.db и версия 1 сохранены. compileSdk 35, minSdk 26, targetSdk 34. [Сравнение и доказательства](DEC005.md).
+
+Локальная проверка на JDK 17 с выключенным кешем сборки
+
+```sh
+./gradlew --no-build-cache --dependency-verification strict -I gradle/scopes.init.gradle -I gradle/utp.gradle :app:checkUtp :app:reportDebugRuntime testDebugUnitTest assembleDebug lintDebug
+```
+
+Команда разрешает 12 конфигураций UTP. Проверка зависимостей обязательна также для плагинов, Lint и тестов. Перед запуском с чистого состояния использовать новый checkout, поскольку сборщик графов дописывает результаты. Скрипт tools/check-clean-apk.py проверяет DEX на известные маркеры тестовой сборки до создания отдельного пакета com.cinebarmix.probe.
 
 ## Управление с пульта
 
@@ -25,15 +35,15 @@
 
 ## Проверки P0
 
-Проверить [SHA-256 Gradle 8.5](https://gradle.org/release-checksums/) для wrapper JAR и bin ZIP. Gradle проверяет артефакты по gradle/verification-metadata.xml. При изменении зависимостей сравнить новые хеши с независимым источником до принятия diff. Не регенерировать эталон в обычном CI. Для OSV передаются координаты публичных Maven-компонентов, включая транзитивные и инструменты сборки. При добавлении закрытых компонентов пересмотреть проверку до публикации. Gitleaks сканирует историю HEAD с маскированием.
+Проверить [SHA-256 Gradle 8.14.9](https://gradle.org/release-checksums/) для wrapper JAR и bin ZIP. Gradle проверяет артефакты по gradle/verification-metadata.xml. При изменении зависимостей сравнить новые хеши с независимым источником до принятия diff. Не регенерировать эталон в обычном CI. Для OSV передаются координаты публичных Maven-компонентов, включая транзитивные и инструменты сборки. При добавлении закрытых компонентов пересмотреть проверку до публикации. Gitleaks сканирует историю HEAD с маскированием.
 
 PR в develop запускает Android на временном merge-коммите. Перед слиянием проверить diff и успешные security, verify и tv на актуальной базе. При смене базы повторить проверку. Защита ветки не включена.
 
-Для проверки обновления в одном задании используются versionCode 1000 + 2 × GITHUB_RUN_NUMBER и следующий за ним номер. Эмулятор сравнивает позицию в SharedPreferences после установки второй поверх первой. Для обновлений между запусками владелец должен обеспечить постоянный тестовый ключ в защищённом хранилище. Не давать PR доступ к ключу. Существующую подпись нельзя воспроизвести без исходного ключа. Не удалять данные при несовпадении.
+Для проверки обновления в одном задании используются versionCode 1100 + 2 × GITHUB_RUN_NUMBER и следующий за ним номер. Эмулятор сравнивает позицию в SharedPreferences после установки второй поверх первой. Для обновлений между запусками владелец должен обеспечить постоянный тестовый ключ в защищённом хранилище. Не давать PR доступ к ключу. Существующую подпись нельзя воспроизвести без исходного ключа. Не удалять данные при несовпадении.
 
 ### Постоянная тестовая подпись владельца
 
-На доверенном Windows-ПК с Python 3, JAVA_HOME (JDK 17), ANDROID_HOME и Build Tools 34.0.0 после технического допуска выполнить одну команду для проверенного APK. Работать из проверенной копии, без доступа недоверенных процессов к профилю.
+На доверенном Windows-ПК с Python 3, JAVA_HOME (JDK 17), ANDROID_HOME и Build Tools 35.0.0 после проверки CI и хешей владельцем выполнить одну команду для проверенного APK. Работать из проверенной копии, без доступа недоверенных процессов к профилю.
 
 ```powershell
 python tools/owner-sign.py .\app-debug.apk "SHA256_из_проверенного_CI"
