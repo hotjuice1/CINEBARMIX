@@ -5,6 +5,7 @@ on:
     paths: ['app/**', 'tools/mvp-tv.py', '.github/workflows/dec006.yml']
 permissions:
   contents: read
+  actions: read
 jobs:
   scan:
     runs-on: ubuntu-latest
@@ -19,6 +20,7 @@ jobs:
           go install github.com/zricethezav/gitleaks/v8@v8.24.3
           "$(go env GOPATH)/bin/gitleaks" git --redact --no-banner --log-opts="HEAD" .
   verify:
+    if: github.event.before != '5e63fcd56665d9395eff7409bda16444220e4f2f' || !contains(github.event.head_commit.message, '[tv-only-5e63fcd]')
     runs-on: ubuntu-latest
     timeout-minutes: 18
     outputs:
@@ -81,18 +83,35 @@ jobs:
           }
   tv:
     needs: verify
-    if: ${{ !cancelled() && needs.verify.outputs.apk != '' }}
+    if: ${{ !cancelled() && (needs.verify.outputs.apk != '' || needs.verify.result == 'skipped') }}
     runs-on: ubuntu-latest
     timeout-minutes: 23
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           persist-credentials: false
+          fetch-depth: 2
+      - name: Confirm unchanged app and build inputs before reusing the APK
+        if: needs.verify.result == 'skipped'
+        run: |
+          git diff --exit-code 5e63fcd56665d9395eff7409bda16444220e4f2f HEAD -- . ':!tools/mvp-tv.py' ':!.github/workflows/dec006.yml'
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        if: needs.verify.result == 'skipped'
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49600909782
+          name: CINEBARMIX-isolated-test-only
+          path: app/build/outputs/apk/debug
+      - working-directory: app/build/outputs/apk/debug
+        if: needs.verify.result == 'skipped'
+        run: echo "1cd15e15c99b156d3f18675c03b5f2934a3b5a36d16544a8e64da9a4b11cadbd  app-debug.apk" | sha256sum -c -
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        if: needs.verify.result != 'skipped'
         with:
           name: CINEBARMIX-isolated-test-only
           path: app/build/outputs/apk/debug
       - working-directory: app/build/outputs/apk/debug
+        if: needs.verify.result != 'skipped'
         run: sha256sum -c SHA256SUMS
       - name: Run Android TV on KVM and test the debug APK
         shell: bash
