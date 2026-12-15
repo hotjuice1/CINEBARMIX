@@ -1,0 +1,19 @@
+plugins { id 'com.android.application' version '8.8.2' }
+android {
+    namespace 'com.cinebarmix.personal.tv'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'com.cinebarmix.personal.tv'
+        minSdk 26
+        targetSdk 34
+        versionCode 944
+        versionName '0.9.44-tv-dev'
+    }
+    sourceSets { main { assets.srcDir layout.buildDirectory.dir('generated/cinemaAssets') } }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}
+tasks.register('copyCinema', Copy) {
+    from rootProject.file('../index.html')
+    into layout.buildDirectory.dir('generated/cinemaAssets')
+}
+tasks.named('preBuild').configure { dependsOn tasks.named('copyCinema') }
