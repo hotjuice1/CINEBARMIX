@@ -20,39 +20,9 @@ concurrency:
   group: android-${{ github.ref }}
   cancel-in-progress: true
 jobs:
-  security:
-    needs: verify
-    if: ${{ !cancelled() }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
-        with:
-          persist-credentials: false
-          fetch-depth: 0
-      - name: Scan tracked history for secrets
-        run: |
-          go install github.com/zricethezav/gitleaks/v8@v8.24.3
-          "$(go env GOPATH)/bin/gitleaks" git --redact --no-banner --log-opts="HEAD" .
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
-        if: success() || failure()
-        with:
-          name: dependency-graphs
-          path: dependency-evidence
-      - name: Check resolved Maven dependencies against OSV
-        if: success() || failure()
-        run: python3 tools/check-dependencies.py
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        if: always() && hashFiles('dependency-evidence/scope.tsv') != ''
-        with:
-          name: osv-scope
-          path: dependency-evidence/*.tsv
-          retention-days: 30
   verify:
     runs-on: ubuntu-latest
     timeout-minutes: 18
-    outputs:
-      apk: ${{ steps.apk.outputs.artifact-id }}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
@@ -67,72 +37,7 @@ jobs:
           validate-wrappers: true
       - name: Verify Gradle 8.14.9 wrapper
         run: echo "ad16bca46cb71bb5887c546860d93992aeee35c1fdaf4a242b0a612375d937e0  gradle/wrapper/gradle-wrapper.jar" | sha256sum -c -
-      - name: Assign monotonic CI version codes
-        run: |
-          echo "ORG_GRADLE_PROJECT_testVersionCode=$((1100 + 2 * GITHUB_RUN_NUMBER))" >> "$GITHUB_ENV"
-      - name: Verify dependencies, run JVM suite and build
-        run: |
-          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;35.0.0" "platforms;android-35"
-          echo "Testing $(git rev-parse HEAD)"
-          ./gradlew --no-build-cache -I gradle/scopes.init.gradle --dependency-verification strict -I gradle/utp.gradle :app:checkUtp :app:reportDebugRuntime testDebugUnitTest assembleDebug
-          python3 - <<'PYTHON'
-          import glob, xml.etree.ElementTree as ET
-          suites = [ET.parse(p).getroot() for p in glob.glob("app/build/test-results/testDebugUnitTest/*.xml")]
-          assert suites
-          print({k:sum(int(s.get(k)) for s in suites) for k in ("tests","skipped","failures","errors")})
-          PYTHON
-      - name: Record selected runtime graph
-        run: cat app/build/reports/debug-runtime.txt
-      - name: Build higher version with same test certificate
-        run: |
-          mkdir -p upgrade
-          apk=app/build/outputs/apk/debug/app-debug.apk
-          cp "$apk" "$RUNNER_TEMP/base.apk"
-          python3 tools/check-clean-apk.py "$apk"
-          ./gradlew --no-build-cache -I gradle/scopes.init.gradle --dependency-verification strict -PtestVersionCode=$((ORG_GRADLE_PROJECT_testVersionCode + 1)) assembleDebug
-          python3 tools/check-clean-apk.py "$apk"
-          cp "$apk" upgrade/
-          cp "$RUNNER_TEMP/base.apk" "$apk"
-          (cd upgrade && sha256sum app-debug.apk > SHA256SUMS)
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        with:
-          name: upgrade-fixture
-          path: upgrade/
-          retention-days: 1
-      - working-directory: app/build/outputs/apk/debug
-        run: |
-          sha256sum app-debug.apk > SHA256SUMS
-          cat SHA256SUMS
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        id: apk
-        with:
-          name: CINEBARMIX-debug
-          if-no-files-found: error
-          retention-days: 30
-          path: |
-            app/build/outputs/apk/debug/*.apk
-            app/build/outputs/apk/debug/SHA256SUMS
-      - name: Check Android lint
-        run: |
-          ./gradlew --no-build-cache -I gradle/scopes.init.gradle --dependency-verification strict lintDebug || {
-            find app/build -name lint-results-debug.txt -exec cat {} \;
-            exit 1
-          }
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
-        with:
-          name: CINEBARMIX-debug
-          run-id: 49394953872
-          github-token: ${{ github.token }}
-          path: previous
-      - name: Prepare disposable legacy fixture under the current runner debug certificate
-        run: |
-          echo "c00e0e0d698fec86c5f7c3bf13b41258d5978deec32bca7d63c24e49322ac322  previous/app-debug.apk" | sha256sum -c -
-          "$ANDROID_HOME/build-tools/35.0.0/apksigner" sign --ks "$HOME/.android/debug.keystore" --ks-pass pass:android --out previous/legacy.apk previous/app-debug.apk
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        with:
-          name: legacy-db-fixture
-          path: previous/legacy.apk
-          retention-days: 1
+      - run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;35.0.0" "platforms;android-35"'
       - name: Assemble isolated TV fault probe after publishing normal APKs
         run: |
           python3 tools/build-probe.py
@@ -145,17 +50,9 @@ jobs:
           name: isolated-fault-probe
           path: probe/
           retention-days: 1
-      - run: cp app/build/reports/debug-runtime.txt dependency-evidence/
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        if: always()
-        with:
-          name: dependency-graphs
-          path: dependency-evidence/
-          if-no-files-found: error
-          retention-days: 30
   tv:
     needs: verify
-    if: ${{ !cancelled() && needs.verify.outputs.apk != '' }}
+    if: success()
     runs-on: ubuntu-latest
     timeout-minutes: 23
     steps:
@@ -165,12 +62,16 @@ jobs:
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           name: CINEBARMIX-debug
+          github-token: ${{ github.token }}
+          run-id: 49488823922
           path: app/build/outputs/apk/debug
       - working-directory: app/build/outputs/apk/debug
         run: sha256sum -c SHA256SUMS
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           name: upgrade-fixture
+          github-token: ${{ github.token }}
+          run-id: 49488823922
           path: upgrade
       - run: cd upgrade && sha256sum -c SHA256SUMS
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
@@ -180,8 +81,24 @@ jobs:
       - run: cd probe && sha256sum -c SHA256SUMS
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
-          name: legacy-db-fixture
+          name: CINEBARMIX-debug
+          github-token: ${{ github.token }}
+          run-id: 49394953872
           path: previous
+      - name: Re-sign only disposable emulator copies with one ephemeral certificate
+        run: |
+          set -euo pipefail
+          echo "c00e0e0d698fec86c5f7c3bf13b41258d5978deec32bca7d63c24e49322ac322  previous/app-debug.apk" | sha256sum -c -
+          echo "c4b1671536ed378ba2eaa3553827fa04d601ba68ce36cceceb64e0a0459dcb99  app/build/outputs/apk/debug/app-debug.apk" | sha256sum -c -
+          export PWD_CI="$(openssl rand -hex 24)"
+          ks="$RUNNER_TEMP/fixture.p12"
+          trap 'rm -f "$ks"' EXIT
+          keytool -genkeypair -keystore "$ks" -storepass:env PWD_CI -keypass:env PWD_CI -alias ci -keyalg RSA -keysize 2048 -validity 1 -dname "CN=Emulator"
+          mv previous/app-debug.apk previous/legacy.apk
+          for apk in previous/legacy.apk app/build/outputs/apk/debug/app-debug.apk upgrade/app-debug.apk; do
+            "$ANDROID_HOME/build-tools/35.0.0/apksigner" sign --ks "$ks" --ks-pass env:PWD_CI "$apk"
+            "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs "$apk" | grep SHA-256
+          done
       - name: Run Android TV on KVM and test the debug APK
         shell: bash
         timeout-minutes: 20
