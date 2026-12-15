@@ -208,6 +208,33 @@ aside #nav button.active,body.remote aside #nav button.active,aside #nav button.
 }
 aside #nav button.active:focus-visible,body.remote aside #nav button.active:focus{border-color:rgba(255,224,153,.72);box-shadow:inset 0 1px 3px rgba(255,241,207,.47),inset 0 -2px 9px rgba(255,174,35,.39),inset 2px 0 12px rgba(255,179,38,.32),0 0 10px rgba(247,153,16,.51),0 0 20px rgba(239,145,17,.22)}
 
+
+/* 0.6.9 — liquid amber movement on navigation, no layout changes. */
+aside #nav button.active::after{
+ inset:1px;
+ background:
+ radial-gradient(ellipse at 18% 58%,rgba(255,172,40,.42),transparent 58%),
+ radial-gradient(ellipse at 86% 76%,rgba(255,194,81,.32),transparent 54%),
+ linear-gradient(112deg,transparent 23%,rgba(255,235,182,.16) 46%,transparent 68%);
+ background-size:150% 145%,145% 155%,240% 100%;
+ background-position:0% 50%,100% 65%,100% 50%;
+ animation:amber-liquid 4.8s ease-in-out infinite alternate;
+}
+@keyframes amber-liquid{
+ 0%{background-position:0% 50%,100% 65%,100% 50%;opacity:.72}
+ 45%{background-position:70% 22%,25% 80%,35% 50%;opacity:1}
+ 100%{background-position:100% 76%,0% 26%,0% 50%;opacity:.78}
+}
+aside #nav button.active{animation:amber-arrival .58s cubic-bezier(.2,.7,.25,1) both}
+@keyframes amber-arrival{from{filter:brightness(.91)}55%{filter:brightness(1.13)}to{filter:brightness(1)}}
+aside #nav button:focus:not(.active)::after{
+ content:'';position:absolute;inset:1px;border-radius:inherit;pointer-events:none;z-index:0;
+ background:radial-gradient(ellipse at 15% 50%,rgba(255,190,92,.23),transparent 67%);
+ background-size:160% 100%;animation:amber-focus-flow .65s ease-out both;
+}
+@keyframes amber-focus-flow{from{background-position:100% 50%;opacity:.35}to{background-position:0% 50%;opacity:1}}
+@media(prefers-reduced-motion:reduce){aside #nav button.active,aside #nav button.active::after,aside #nav button:focus:not(.active)::after{animation:none!important}}
+
 </style></head><body><aside><div class="logo">CINE<b>BAR</b>MIX</div><nav id="nav"></nav></aside><main><header><span class="muted">Твой личный кинотеатр</span><input id="search" type="search" placeholder="Поиск фильмов и сериалов" aria-label="Поиск"></header><div id="content"></div></main><dialog id="modal"><button class="close" id="close" aria-label="Закрыть">✕</button><div id="details"></div><div id="rutubePanel" hidden><p class="muted">Экспериментальный источник RUTUBE: возможна реклама. Качество и региональная доступность не проверены.</p><label>Версия <select id="episode"></select></label><div class="player-tools"><button id="rutubeFull">⛶ На весь экран</button></div><div id="embedSlot"></div><p><a id="external" target="_blank" rel="noopener noreferrer">Открыть на RUTUBE ↗</a></p></div><div id="playback" hidden><label>Источник <select id="source"></select></label><video id="video" controls playsinline preload="none"></video><div class="player-tools"><button id="rewind">−10 сек</button><button id="togglePlay">▶ / II</button><button id="forward">+10 сек</button><button id="videoFull">⛶ На весь экран</button></div><p id="status" role="status"></p><small class="muted">Big Buck Bunny © 2008 Blender Foundation · Sunflower © 2013 Janus B. Kristensen · <a href="https://bbb3d.renderfarming.net/" target="_blank" rel="noopener noreferrer">Sunflower</a> · <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener noreferrer">CC BY 3.0</a></small></div></dialog><script>
 'use strict';const icons={
 'Главная':'<path d="m3 10 9-7 9 7v10H3z M9 20v-7h6v7"/>',
