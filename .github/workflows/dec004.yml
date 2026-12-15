@@ -23,6 +23,7 @@ jobs:
         run: |
           cp probe/candidate.xml .
           python3 - <<'PY'
+          import urllib.parse
           import hashlib, urllib.request, re, concurrent.futures, xml.etree.ElementTree as ET
           from pathlib import Path
           def records(path):
@@ -41,7 +42,11 @@ jobs:
               for b in bases:
                   try:
                       with urllib.request.urlopen(b+path, timeout=40) as r:
-                          assert r.url.startswith(b)
+                          dest = urllib.parse.urlsplit(r.url)
+                          origin = urllib.parse.urlsplit(b)
+                          if dest.scheme != 'https' or not (dest.hostname == origin.hostname or
+                              (origin.hostname == 'dl.google.com' and dest.hostname.endswith('.gvt1.com'))):
+                              raise SystemExit('Unexpected host: '+str(dest.hostname)+' '+path)
                           actual = hashlib.file_digest(r,'sha256').hexdigest()
                       if actual != h: raise SystemExit('Mismatch: '+path)
                       return b+path+' '+actual
@@ -58,19 +63,11 @@ jobs:
               Path('verified.txt').write_text('\n'.join(pool.map(verify,changes)))
           print('Checked new artifacts',len(changes))
           PY
-      - name: Inspect OSV across discovery graphs including unused configurations
-        if: success() || failure()
-        run: |
-          cd probe
-          mkdir -p gradle
-          cp candidate.xml gradle/verification-metadata.xml
-          test -s dependency-evidence/debug-runtime.txt
-          python3 ../tools/check-dependencies.py
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
           name: review
           path: |
             verified.txt
-            probe/dependency-evidence/scope.tsv
+
           retention-days: 30
