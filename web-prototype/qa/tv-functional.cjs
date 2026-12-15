@@ -1,0 +1,26 @@
+const { chromium } = require('playwright');
+const assert = require('node:assert/strict');
+const fs=require('node:fs');
+const http=require('node:http');
+const path=require('node:path');
+const html=fs.readFileSync(path.join(__dirname,'../index.html'));
+const evidence=path.join(__dirname,'evidence');fs.mkdirSync(evidence,{recursive:true});
+const server=http.createServer((req,res)=>{if(req.url.startsWith('/_catalog/')){res.setHeader('Content-Type','application/json');res.end('{}')}else{res.setHeader('Content-Type','text/html; charset=utf-8');res.end(html)}});
+(async()=>{await new Promise(r=>server.listen(8765,'127.0.0.1',r));const browser=await chromium.launch({headless:true});let failures=0;const report=[];
+try{for(const viewport of [{width:1920,height:1080},{width:3840,height:2160}]){
+ const page=await browser.newPage({viewport,deviceScaleFactor:1});const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.route('**/*',r=>r.request().url().startsWith('http://127.0.0.1:8765/')?r.continue():r.abort());
+ const check=async(name,fn)=>{try{await fn();report.push({viewport,name,status:'PASS'})}catch(e){failures++;report.push({viewport,name,status:'FAIL',error:String(e)});await page.screenshot({path:path.join(evidence,viewport.width+'-'+report.length+'.png')}).catch(()=>{})}};
+ const nav=label=>page.locator('#nav button[aria-label="'+label+'"]');const active=()=>page.evaluate(()=>document.activeElement?.outerHTML?.slice(0,200));
+ await page.goto('http://127.0.0.1:8765/index.html?tv=1');
+ await check('startup',async()=>{await page.locator('.hero').waitFor();assert.equal(await nav('Главная').getAttribute('aria-current'),'page');assert.deepEqual(errors,[])});
+ await check('remote sidebar',async()=>{await nav('Главная').focus();await page.keyboard.press('ArrowDown');assert.match(await active(),/Поиск/);await page.keyboard.press('Enter');assert.equal(await nav('Поиск').getAttribute('aria-current'),'page')});
+ await check('search exact and typo',async()=>{const search=page.locator('#search');await search.fill('Бриллиантовая рука');await page.waitForTimeout(250);assert.ok(await page.locator('.poster').count()>0);await search.fill('Брилиантовая рука');await page.waitForTimeout(250);assert.ok(await page.locator('.poster').count()>0)});
+ await check('search empty result',async()=>{await page.locator('#search').fill('zzzzqqqqxxxx');await page.waitForTimeout(250);assert.equal(await page.locator('.poster').count(),0)});
+ await check('TV OK details and favorite',async()=>{await nav('Фильмы').click();const card=page.locator('.poster').first();await card.focus();const id=await card.getAttribute('data-film-id');await page.keyboard.press('Enter');await page.locator('#details .detail-heart').waitFor();assert.equal(await page.locator('#modal').evaluate(e=>e.classList.contains('playing')),false);await page.keyboard.press('ArrowRight');assert.match(await active(),/detail-heart/);await page.keyboard.press('Enter');assert.equal(await page.locator('.detail-heart').getAttribute('aria-pressed'),'true');assert.ok(await page.evaluate(id=>JSON.parse(localStorage.getItem('cineweb.fav')).includes(id),id));await page.keyboard.press('Escape');assert.equal(await page.locator('#modal').evaluate(e=>e.open),false);assert.equal(await page.evaluate(()=>document.activeElement.dataset.filmId),id)});
+ await check('favorites persistence',async()=>{await page.reload();await nav('Избранное').click();assert.ok(await page.locator('.poster').count()>0)});
+ await check('remove favorite',async()=>{const card=page.locator('.poster').first();await card.focus();await page.keyboard.press('Enter');await page.locator('.detail-heart').click();await page.keyboard.press('Escape');assert.equal(await page.locator('.poster').count(),0)});
+ await check('filters open close',async()=>{await nav('Фильмы').click();await page.locator('#genreTrigger').focus();await page.keyboard.press('Enter');await page.locator('#genrePanel').waitFor({state:'visible'});await page.keyboard.press('Escape');await page.locator('#genrePanel').waitFor({state:'hidden'});assert.match(await active(),/genreTrigger/)});
+ await check('no horizontal document overflow',async()=>{assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2))});
+ await check('no uncaught exceptions',async()=>assert.deepEqual(errors,[]));
+ await page.screenshot({path:path.join(evidence,viewport.width+'-final.png')});await page.close();
+ }}finally{await browser.close();server.close();fs.writeFileSync(path.join(evidence,'results.json'),JSON.stringify(report,null,2));console.log(JSON.stringify(report,null,2));process.exitCode=failures?1:0}})().catch(e=>{console.error(e);server.close();process.exitCode=1});
