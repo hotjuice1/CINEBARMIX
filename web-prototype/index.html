@@ -179,6 +179,15 @@ aside #nav button.active,body.remote aside #nav button.active,aside #nav button.
  aside #nav button:focus:not(.active),body.remote aside #nav button:focus:not(.active){border-color:#ffe8b69c;background:linear-gradient(145deg,#ffffff29,#ffffff0b 60%,#d7ad6e25);box-shadow:inset 0 1px 3px #fff4,0 0 10px #efb75b45}
 }
 
+
+/* 0.6.5 — reference-aligned, circular hero pagination. */
+.hero .dots{position:absolute;left:50%;right:auto;bottom:clamp(5px,.6vh,14px);transform:translateX(-50%);display:flex;align-items:center;justify-content:center;gap:0;z-index:3}
+.hero .dots button,.hero .dots button.selected{position:relative;display:grid;place-items:center;flex:none;width:clamp(23px,1.65vw,60px);height:clamp(27px,2vw,72px);padding:0;border:0;border-radius:50%;background:transparent;box-shadow:none;outline:none!important;outline-offset:0!important}
+.hero .dots button:after{content:'';position:static;inset:auto;display:block;width:clamp(9px,.72vw,26px);height:clamp(9px,.72vw,26px);border-radius:50%;background:rgba(255,255,255,.32);transition:background .16s,box-shadow .16s}
+.hero .dots button.selected:after{background:#fffaf2}
+.hero .dots button:focus,.hero .dots button:focus-visible,body.remote .hero .dots button:focus{background:transparent;box-shadow:none;outline:none!important}
+.hero .dots button:focus:after,.hero .dots button:hover:after{background:#fff8e9;box-shadow:0 0 0 2px #ffc66b88,0 0 10px #ec9f2377}
+
 </style></head><body><aside><div class="logo">CINE<b>BAR</b>MIX</div><nav id="nav"></nav></aside><main><header><span class="muted">Твой личный кинотеатр</span><input id="search" type="search" placeholder="Поиск фильмов и сериалов" aria-label="Поиск"></header><div id="content"></div></main><dialog id="modal"><button class="close" id="close" aria-label="Закрыть">✕</button><div id="details"></div><div id="rutubePanel" hidden><p class="muted">Экспериментальный источник RUTUBE: возможна реклама. Качество и региональная доступность не проверены.</p><label>Версия <select id="episode"></select></label><div class="player-tools"><button id="rutubeFull">⛶ На весь экран</button></div><div id="embedSlot"></div><p><a id="external" target="_blank" rel="noopener noreferrer">Открыть на RUTUBE ↗</a></p></div><div id="playback" hidden><label>Источник <select id="source"></select></label><video id="video" controls playsinline preload="none"></video><div class="player-tools"><button id="rewind">−10 сек</button><button id="togglePlay">▶ / II</button><button id="forward">+10 сек</button><button id="videoFull">⛶ На весь экран</button></div><p id="status" role="status"></p><small class="muted">Big Buck Bunny © 2008 Blender Foundation · Sunflower © 2013 Janus B. Kristensen · <a href="https://bbb3d.renderfarming.net/" target="_blank" rel="noopener noreferrer">Sunflower</a> · <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener noreferrer">CC BY 3.0</a></small></div></dialog><script>
 'use strict';const icons={
 'Главная':'<path d="m3 10 9-7 9 7v10H3z M9 20v-7h6v7"/>',
