@@ -33,6 +33,28 @@ aside #nav button:hover:not(:focus):not(.active){background:#ffffff0b}
 .genre-panel[hidden]{display:none!important}.genre-option{width:100%;justify-content:space-between;text-align:left;background:transparent;border-radius:15px;padding:12px 15px;white-space:normal}.genre-option[aria-checked=true]{border-color:#e7bd7977;background:linear-gradient(145deg,#a8783c55,#ffffff08);color:#ffe0a6}.genre-option svg{opacity:0}.genre-option[aria-checked=true] svg{opacity:1}
 .genre-picker button:focus,.genre-picker button:focus-visible,body.remote .genre-picker button:focus{outline:none!important;outline-offset:0!important;transform:none!important;border-color:#f5d6a5!important;background:linear-gradient(145deg,#d9b78649,#ffffff12)!important;box-shadow:inset 0 1px 3px #fff4,inset 0 -2px 7px #e6b77833!important}
 @media(max-width:700px){.genre-trigger,.genre-option{gap:7px;padding:10px;min-height:44px}.genre-panel{width:max(100%,190px)}}
+
+/* 0.5.3 — shared corner geometry and clipped-safe poster focus. */
+:root{--glass-radius:clamp(16px,1.3vw,26px);--glass-small-radius:calc(var(--glass-radius)*.5);--focus-gutter:16px}
+aside, .hero, dialog:not(:fullscreen), .settings, #embedSlot iframe, video,
+button:not(.round):not(.dots button), input:not([type=checkbox]), select,
+.genre-trigger, .genre-panel, .genre-option,
+aside #nav button, body.remote aside #nav button{border-radius:var(--glass-radius)}
+.tag,.hero-tags,.quality,.provider{border-radius:var(--glass-small-radius)}
+.round{border-radius:50%!important}
+.grid{padding:var(--focus-gutter);scroll-padding-inline:var(--focus-gutter);scroll-padding-block:var(--focus-gutter)}
+@media(min-width:1000px){body.home .grid{padding:var(--focus-gutter);scroll-padding-inline:var(--focus-gutter);grid-auto-columns:calc((100% - 4 * var(--gap))/5)}}
+.poster, .poster img{border-radius:var(--glass-radius)}
+.poster{outline:none!important;outline-offset:0!important;transform:none!important;overflow:hidden;isolation:isolate;border:1px solid #ffffff48;box-shadow:0 4px 10px #0005;transition:border-color .15s,box-shadow .15s}
+.poster:hover:not(:focus){border-color:#ffffff8a;box-shadow:0 4px 10px #0005}
+.poster:focus,.poster:focus-visible,body.remote button.poster:focus,.tile:first-child .poster:focus,.tile:first-child .poster:hover:focus{outline:none!important;outline-offset:0!important;transform:none!important;border-color:#ffe0a2;box-shadow:0 0 7px 1px #ffba5466,0 4px 10px #0005;z-index:3}
+.tile:first-child .poster:hover:not(:focus){box-shadow:0 4px 10px #0005}
+.poster:focus:before,.poster:focus-visible:before{filter:none}
+.poster.art:focus:before,.poster.art:focus-visible:before{content:'';display:block;position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:4;box-shadow:inset 0 0 0 1px #fff0c8,inset 0 0 8px #ffc66b55;opacity:1;font-size:0}
+.poster:focus:not(.art){box-shadow:inset 0 0 0 1px #fff0c8,inset 0 0 8px #ffc66b55,0 0 7px 1px #ffba5466,0 4px 10px #0005}
+@media(max-width:700px){:root{--glass-radius:16px;--focus-gutter:12px}}
+@media(prefers-reduced-motion:reduce){.poster{transition:none!important}}
+
 </style></head><body><aside><div class="logo">CINE<b>BAR</b>MIX</div><nav id="nav"></nav></aside><main><header><span class="muted">Твой личный кинотеатр</span><input id="search" type="search" placeholder="Поиск фильмов и сериалов" aria-label="Поиск"></header><div id="content"></div></main><dialog id="modal"><button class="close" id="close" aria-label="Закрыть">✕</button><div id="details"></div><div id="rutubePanel" hidden><p class="muted">Экспериментальный источник RUTUBE: возможна реклама. Качество и региональная доступность не проверены.</p><label>Версия <select id="episode"></select></label><div class="player-tools"><button id="rutubeFull">⛶ На весь экран</button></div><div id="embedSlot"></div><p><a id="external" target="_blank" rel="noopener noreferrer">Открыть на RUTUBE ↗</a></p></div><div id="playback" hidden><label>Источник <select id="source"></select></label><video id="video" controls playsinline preload="none"></video><div class="player-tools"><button id="rewind">−10 сек</button><button id="togglePlay">▶ / II</button><button id="forward">+10 сек</button><button id="videoFull">⛶ На весь экран</button></div><p id="status" role="status"></p><small class="muted">Big Buck Bunny © 2008 Blender Foundation · Sunflower © 2013 Janus B. Kristensen · <a href="https://bbb3d.renderfarming.net/" target="_blank" rel="noopener noreferrer">Sunflower</a> · <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener noreferrer">CC BY 3.0</a></small></div></dialog><script>
 'use strict';const icons={
 'Главная':'<path d="m3 10 9-7 9 7v10H3z M9 20v-7h6v7"/>',
