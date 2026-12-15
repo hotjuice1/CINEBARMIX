@@ -7,20 +7,17 @@ permissions:
   contents: read
   actions: read
 jobs:
-  images:
+  alternatives:
     runs-on: ubuntu-latest
-    timeout-minutes: 4
+    timeout-minutes: 5
     steps:
-      - run: |
-          mkdir samples
-          cd samples
-          for p in thumb/c/c5/Big_buck_bunny_poster_big.jpg/500px-Big_buck_bunny_poster_big.jpg 3/31/Big.Buck.Bunny.-.Frank.Bunny.png thumb/0/0c/ElephantsDreamPoster.jpg/500px-ElephantsDreamPoster.jpg 1/12/Elephants_Dream_s7_both.jpg thumb/7/70/Tos-poster.png/500px-Tos-poster.png 9/92/Blendertof3.jpg 0/0c/ElephantsDreamPoster.jpg c/c5/Big_buck_bunny_poster_big.jpg 7/70/Tos-poster.png; do
-            echo "IMAGE $p"
-            curl --fail --silent --show-error --max-filesize 15000000 --max-time 25 -A 'CINEBARMIX/0.1 (https://github.com/hotjuice1/CINEBARMIX; catalog availability)' "https://upload.wikimedia.org/wikipedia/commons/$p" -o "${p##*/}" && file "${p##*/}" || true
-            sleep 1
-          done
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        with:
-          name: reference-check
-          path: samples/
-          retention-days: 1
+      - name: Identify a decoder-compatible Elephants Dream copy on the original host
+        run: |
+          curl -fsS --max-time 20 https://download.blender.org/ED/ -o index
+          grep -Ei 'mov|mp4' index | cut -c1-160
+          if ! command -v ffprobe; then sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg; fi
+          grep -Eo 'href="[a-zA-Z0-9._-]+\.(mov|mp4)"' index | cut -d'"' -f2 | grep -Ei '1080|1920|1280|hd' | grep -Ei '264|mp4' | head -4 > candidates || true
+          while read -r name; do
+            echo "$name"
+            timeout 35 ffprobe -v error -show_entries stream=codec_name,profile,width,height,channels:format=duration -of compact "https://download.blender.org/ED/$name" || echo unavailable
+          done < candidates
