@@ -7,17 +7,10 @@ permissions:
   contents: read
   actions: read
 jobs:
-  alternatives:
+  media:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 4
     steps:
-      - name: Identify a decoder-compatible Elephants Dream copy on the original host
-        run: |
-          curl -fsS --max-time 20 https://download.blender.org/ED/ -o index
-          grep -Ei 'mov|mp4' index | cut -c1-160
+      - run: |
           if ! command -v ffprobe; then sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg; fi
-          grep -Eo 'href="[a-zA-Z0-9._-]+\.(mov|mp4)"' index | cut -d'"' -f2 | grep -Ei '1080|1920|1280|hd' | grep -Ei '264|mp4' | head -4 > candidates || true
-          while read -r name; do
-            echo "$name"
-            timeout 35 ffprobe -v error -show_entries stream=codec_name,profile,width,height,channels:format=duration -of compact "https://download.blender.org/ED/$name" || echo unavailable
-          done < candidates
+          timeout 45 ffprobe -v error -show_entries stream=codec_name,profile,width,height,channels:format=duration -of compact https://download.blender.org/ED/elephantsdream-1024-h264-st-aac.mov
