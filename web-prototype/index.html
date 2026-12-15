@@ -462,8 +462,7 @@ function recentCatalog(list){return [...list].sort((a,b)=>Number(b.year||0)-Numb
 function featuredCatalog(){const ranked=rankedCatalog(playableCatalog().filter(f=>f.backdrop||f.poster&&(!f.id.startsWith('rt:')&&!f.id.startsWith('rtgroup:')&&!f.id.startsWith('rtshow:')||f.artworkVerified)));const pool=ranked.length?ranked:playableCatalog();return pool.slice(0,4)}
 const rutubeFeeds=[['movies','Фильмы'],['serials','Сериалы'],['kids','Мультфильмы'],['anime','Аниме']];
 let rutubeItems=[],rutubeUpdated=0,rutubeLoading=false,rutubeErrors=[];
-const cachedRutube=load('rutubeCatalog',null);
-if(cachedRutube&&Array.isArray(cachedRutube.items)){rutubeItems=cachedRutube.items.filter(f=>f&&Array.isArray(f.rutube)&&f.rutube.length&&f.rutube.every(id=>/^[a-f0-9]{32}$/i.test(id))&&rutubeFeeds.some(x=>x[1]===f.type));rutubeItems=rtMerge(rutubeItems.map(normalizeRt));rutubeUpdated=cachedRutube.genreSchema===2&&cachedRutube.artworkSchema===1?Number(cachedRutube.time)||0:0}
+
 function rutubeApiUrl(path){const u=new URL(path,'https://rutube.ru');if(u.origin!=='https://rutube.ru'||!u.pathname.startsWith('/api/'))throw Error('Недопустимый адрес API');u.searchParams.set('format','json');return u.href}
 async function rutubeJson(path){const url=rutubeApiUrl(path),local=location.origin==='http://127.0.0.1:8765';const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),local?18000:9000);try{const res=await fetch(local?'/_catalog/rutube?url='+encodeURIComponent(url):url,{credentials:'omit',signal:controller.signal});if(!res.ok){const body=local?await res.json().catch(()=>({})):{};throw Error(body.error||'HTTP '+res.status)}return await res.json()}catch(e){throw Error(e.message+(local?'':' (запустите server.py для серверной загрузки каталога)'))}finally{clearTimeout(timer)}}
 /* Normalize source metadata and explicit genre shelf labels, never guess from film titles. */
@@ -598,5 +597,8 @@ document.querySelector('.cinema-bar').addEventListener('click',e=>{const b=e.tar
 $('modal').addEventListener('pointermove',wakeCinema);$('modal').addEventListener('focusin',wakeCinema);
 $('modal').addEventListener('keydown',e=>{if(!cinemaKind)return;wakeCinema();if(e.target===$('cinemaSeek')&&['ArrowLeft','ArrowRight'].includes(e.key)){e.stopPropagation();return}if(e.code==='Space'&&e.target.tagName!=='BUTTON'&&e.target.tagName!=='INPUT'){e.preventDefault();$('cinemaPlay').click()}});
 function uiAnimate(el,cls){if(!el||matchMedia('(prefers-reduced-motion: reduce)').matches)return;el.classList.remove(cls);void el.offsetWidth;el.classList.add(cls);el.addEventListener('animationend',()=>el.classList.remove(cls),{once:true})}
+function restoreRutubeCache(){try{const cachedRutube=load('rutubeCatalog',null);
+if(cachedRutube&&Array.isArray(cachedRutube.items)){rutubeItems=cachedRutube.items.filter(f=>f&&Array.isArray(f.rutube)&&f.rutube.length&&f.rutube.every(id=>/^[a-f0-9]{32}$/i.test(id))&&rutubeFeeds.some(x=>x[1]===f.type));rutubeItems=rtMerge(rutubeItems.filter(f=>typeof f.id==='string'&&typeof f.name==='string').map(normalizeRt));rutubeUpdated=cachedRutube.genreSchema===2&&cachedRutube.artworkSchema===1?Number(cachedRutube.time)||0:0}}catch(e){console.warn('RUTUBE cache recovery:',e);rutubeItems=[];rutubeUpdated=0}}
+restoreRutubeCache();
 render();document.querySelector('nav button.active')?.focus({preventScroll:true});queueMicrotask(refreshCatalogIfDue);setInterval(()=>{if(!$('modal').open)refreshCatalogIfDue()},15*60*1000);
 </script></body></html>
