@@ -1,6 +1,6 @@
 """Local CINEBARMIX server. Only public RUTUBE catalog JSON is fetched.
 Run with Python 3. No dependencies. No video proxy or access-control bypass."""
-import json, re, urllib.request, urllib.error, urllib.parse
+import os, time, unicodedata, json, re, urllib.request, urllib.error, urllib.parse
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from pathlib import Path
 from functools import partial
@@ -37,6 +37,63 @@ def upstream(url):
             raise
     raise ValueError("Too many redirects")
 
+ART_LOCK = threading.Lock()
+ART_CACHE = {}
+def art_key(s):
+    return "".join(c for c in unicodedata.normalize("NFKC",s.casefold().replace("ё","е")) if c.isalnum())
+def art_json(host,path,params,headers=None):
+    url="https://"+host+path+"?"+urllib.parse.urlencode(params)
+    req=urllib.request.Request(url,headers={"Accept":"application/json","User-Agent":"CINEBARMIX/0.9.22 (personal media catalog)",**(headers or {})})
+    with OPENER.open(req,timeout=8) as res:
+        raw=res.read(LIMIT+1)
+        if len(raw)>LIMIT: raise ValueError("Artwork response too large")
+        return json.loads(raw)
+def match_art(name,year,kind,original=""):
+    key=(name,year,kind,original)
+    with ART_LOCK:
+        hit=ART_CACHE.get(key)
+        if hit and time.time()-hit[0]<86400: return hit[1]
+        result={}
+        names={art_key(n) for n in (name,original) if n.strip()}
+        def exact(*values):
+            return any(art_key(str(v or "")) in names for v in values)
+        token=os.environ.get("TMDB_READ_TOKEN","").strip()
+        if token:
+            category="movie" if kind=="Фильмы" else "tv"
+            data=art_json("api.themoviedb.org","/3/search/"+category,{"query":name,"language":"ru-RU","include_adult":"false"},{"Authorization":"Bearer "+token})
+            candidates=[x for x in data.get("results",[]) if exact(x.get("title"),x.get("name"),x.get("original_title"),x.get("original_name")) and (not year or str(x.get("release_date") or x.get("first_air_date") or "")[:4]==year)]
+            if len(candidates)==1:
+                x=candidates[0]
+                def image(field,size):
+                    p=x.get(field) or ""
+                    return "https://image.tmdb.org/t/p/"+size+p if re.fullmatch(r"/[A-Za-z0-9_.-]+",p) else ""
+                result={"poster":image("poster_path","w500"),"backdrop":image("backdrop_path","w1280"),"source":"TMDB","credit":"https://www.themoviedb.org/"+category+"/"+str(x["id"])}
+        if not result.get("poster") and kind in ("Сериалы","Аниме"):
+            data=art_json("api.tvmaze.com","/search/shows",{"q":original or name})
+            candidates=[x["show"] for x in data if exact(x["show"].get("name")) and (not year or str(x["show"].get("premiered") or "")[:4]==year)]
+            if len(candidates)==1:
+                x=candidates[0]
+                result={"poster":(x.get("image") or {}).get("original",""),"source":"TVmaze","credit":x.get("url","")}
+        if not result.get("poster"):
+            # Commons only: exact Russian Wikipedia title, no non-free images from other wikis.
+            data=art_json("ru.wikipedia.org","/w/api.php",{"action":"query","titles":name,"prop":"pageprops","format":"json","formatversion":"2"})
+            pages=data.get("query",{}).get("pages",[])
+            qid=pages[0].get("pageprops",{}).get("wikibase_item","") if len(pages)==1 and exact(pages[0].get("title")) else ""
+            if re.fullmatch(r"Q[0-9]+",qid):
+                entity=art_json("www.wikidata.org","/wiki/Special:EntityData/"+qid+".json",{}).get("entities",{}).get(qid,{})
+                claims=entity.get("claims",{})
+                dates=[str(c.get("mainsnak",{}).get("datavalue",{}).get("value",{}).get("time",""))[1:5] for c in claims.get("P577",[])]
+                posters=[c.get("mainsnak",{}).get("datavalue",{}).get("value","") for c in claims.get("P3383",[])]
+                if posters and year and year in dates:
+                    file=posters[0]
+                    if isinstance(file,str) and file:
+                        info=art_json("commons.wikimedia.org","/w/api.php",{"action":"query","titles":"File:"+file,"prop":"imageinfo","iiprop":"url|extmetadata","iiurlwidth":500,"format":"json","formatversion":"2"})
+                        ii=info.get("query",{}).get("pages",[{}])[0].get("imageinfo",[{}])[0]
+                        result={"poster":ii.get("thumburl",""),"source":"Wikimedia Commons","credit":ii.get("descriptionurl","")}
+        ART_CACHE[key]=(time.time(),result)
+        if len(ART_CACHE)>2000: ART_CACHE.pop(next(iter(ART_CACHE)))
+        return result
+
 class Handler(SimpleHTTPRequestHandler):
     def reply(self, status, data):
         raw=json.dumps(data,ensure_ascii=False).encode("utf-8")
@@ -50,6 +107,18 @@ class Handler(SimpleHTTPRequestHandler):
         p=urllib.parse.urlsplit(self.path)
         if p.path=="/_catalog/health":
             return self.reply(200,{"ok":True})
+        if p.path=="/_catalog/artwork":
+            if self.headers.get("Sec-Fetch-Site")=="cross-site":
+                return self.reply(403,{"error":"Cross-site request rejected"})
+            params=urllib.parse.parse_qs(p.query)
+            name=params.get("name",[""])[0].strip()
+            year=params.get("year",[""])[0]
+            kind=params.get("type",[""])[0]
+            original=params.get("original",[""])[0][:150]
+            if not 1<=len(name)<=150 or (year and not re.fullmatch(r"[0-9]{4}",year)):
+                return self.reply(400,{"error":"Invalid metadata query"})
+            try: return self.reply(200,match_art(name,year,kind,original))
+            except Exception: return self.reply(503,{"error":"Artwork source unavailable"})
         if p.path!="/_catalog/rutube":
             return super().do_GET()
         if self.headers.get("Sec-Fetch-Site")=="cross-site":
