@@ -1,4 +1,4 @@
-"""Local CINEBARMIX server. Only public RUTUBE catalog JSON is fetched.
+"""Local CINEBARMIX server. Public catalog and artwork metadata only.
 Run with Python 3. No dependencies. No video proxy or access-control bypass."""
 import os, time, unicodedata, sqlite3, json, re, urllib.request, urllib.error, urllib.parse
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
@@ -61,8 +61,38 @@ def art_json(host,path,params,headers=None):
         raw=res.read(LIMIT+1)
         if len(raw)>LIMIT: raise ValueError("Artwork response too large")
         return json.loads(raw)
+def cinemeta_art(name,year,kind,original=""):
+    # Public Stremio addon protocol, metadata only, no streams or credentials.
+    names={art_key(n) for n in (name,original) if n.strip()}
+    types=("movie",) if kind=="Фильмы" else ("series",) if kind=="Сериалы" else ("movie","series")
+    candidates={}
+    for category in types:
+        for query in dict.fromkeys(filter(None,(original,name))):
+            path="/catalog/"+category+"/top/search="+urllib.parse.quote(query,safe="")+".json"
+            try:
+                data=art_json("v3-cinemeta.strem.io",path,{})
+            except (urllib.error.URLError,ValueError):
+                continue
+            for x in data.get("metas",[]):
+                imdb=x.get("imdb_id") or x.get("id","")
+                if not re.fullmatch(r"tt[0-9]+",str(imdb)): continue
+                if x.get("type") and x["type"]!=category: continue
+                if art_key(str(x.get("name") or "")) not in names: continue
+                release=re.match(r"\d{4}",str(x.get("releaseInfo") or x.get("year") or ""))
+                if year and (not release or release.group()!=year): continue
+                candidates[(category,imdb)]=x
+            if candidates and year: break
+    if len(candidates)!=1: return {}
+    (category,imdb),x=next(iter(candidates.items()))
+    if not x.get("poster") or not x.get("background"):
+        try:
+            meta=art_json("v3-cinemeta.strem.io","/meta/"+category+"/"+imdb+".json",{}).get("meta",{})
+            if (meta.get("imdb_id") or meta.get("id"))==imdb: x={**x,**meta}
+        except (urllib.error.URLError,ValueError): pass
+    return {"poster":x.get("poster") or "","backdrop":x.get("background") or "","source":"Cinemeta","credit":"https://www.imdb.com/title/"+imdb+"/","imdb_id":imdb}
+
 def match_art(name,year,kind,original=""):
-    key=(name,year,kind,original,bool(os.environ.get('TMDB_READ_TOKEN','').strip()))
+    key=('cinemeta-v1',name,year,kind,original,bool(os.environ.get('TMDB_READ_TOKEN','').strip()))
     with ART_LOCK:
         hit=ART_CACHE.get(key)
         if hit and time.time()-hit[0]<86400: return hit[1]
@@ -73,7 +103,9 @@ def match_art(name,year,kind,original=""):
         def exact(*values):
             return any(art_key(str(v or "")) in names for v in values)
         token=os.environ.get("TMDB_READ_TOKEN","").strip()
-        if token:
+        try: result=cinemeta_art(name,year,kind,original)
+        except (urllib.error.URLError,ValueError): result={}
+        if token and not result.get('poster'):
             category="movie" if kind=="Фильмы" else "tv"
             matches={}
             for query,language in [(name,"ru-RU"),(original,"en-US")]:
