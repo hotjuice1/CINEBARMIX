@@ -20,7 +20,7 @@ jobs:
           go install github.com/zricethezav/gitleaks/v8@v8.24.3
           "$(go env GOPATH)/bin/gitleaks" git --redact --no-banner --log-opts="HEAD" .
   verify:
-    if: github.event.before != 'f57622d7eb53fcae9dfc3c5aaf44808a8a6326a2' || !contains(github.event.head_commit.message, '[tv-only-f57622d]')
+    if: github.event.before != '0dde79b4433a664e67a27c6274239309e27150e1' || !contains(github.event.head_commit.message, '[tv-only-f57622d]')
     runs-on: ubuntu-latest
     timeout-minutes: 18
     outputs:
@@ -90,7 +90,7 @@ jobs:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           persist-credentials: false
-          fetch-depth: 2
+          fetch-depth: 3
       - name: Confirm unchanged app and build inputs before reusing the APK
         if: needs.verify.result == 'skipped'
         run: |

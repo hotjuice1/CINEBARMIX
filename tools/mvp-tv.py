@@ -58,17 +58,11 @@ adb("shell","svc","wifi","disable")
 # through airplane mode. Restore it before exercising playback.
 assert adb("get-serialno").strip()=="emulator-5554"
 assert adb("shell","getprop","ro.kernel.qemu").strip()=="1"
-if adb("shell","getprop","ro.debuggable").strip()=="1":
-    adb("root")
-    adb("wait-for-device",timeout=30)
 def ethernet(enabled):
-    if adb("shell","id","-u").strip()=="0" and "eth0" in adb("shell","ip","link","show"):
-        adb("shell","ip","link","set","eth0","up" if enabled else "down")
-        return
-    help_text=subprocess.run(["adb","shell","cmd","ethernet","help"],capture_output=True,timeout=10).stdout
-    if b"set-ethernet-enabled" in help_text:
+    result=subprocess.run(["adb","shell","cmd","ethernet","help"],capture_output=True,timeout=10)
+    (out/"ethernet.txt").write_bytes(result.stdout+result.stderr)
+    if b"set-ethernet-enabled" in result.stdout:
         adb("shell","cmd","ethernet","set-ethernet-enabled",str(enabled).lower())
-
 ethernet(False)
 time.sleep(7)
 print("VISUAL adapters",adb("shell","ip","route","show","table","all")[:320])
@@ -83,6 +77,15 @@ capture("home")
 logs=adb("logcat","-d","-v","raw","CINEBARMIX:I","*:S")
 timing=re.search(r"SPLASH ms=(\d+)",logs)
 print("SPLASH", timing and timing.group())
+move("DPAD_RIGHT","hero","Смотреть")
+move("DPAD_RIGHT","info","Подробнее")
+press("DPAD_CENTER")
+time.sleep(3)
+capture("details")
+focus("details","Смотреть")
+move("BACK","return","Подробнее")
+move("DPAD_LEFT","play","Смотреть")
+move("DPAD_LEFT","menu","Главная")
 move("DPAD_DOWN","find","Поиск")
 press("DPAD_CENTER")
 move("DPAD_RIGHT","field","Поиск по названию")
@@ -93,7 +96,11 @@ adb("shell","input","text","stele")
 time.sleep(1)
 capture("typo")
 if "mInputShown=true" in adb("shell","dumpsys","input_method"): press("BACK")
-move("DPAD_DOWN","result","Слёзы стали")
+focus("ime-dismissed","Поиск по названию")
+capture("dismissed")
+assert "mInputShown=true" not in adb("shell","dumpsys","input_method")
+adb("shell","input","dpad","keyevent","KEYCODE_DPAD_DOWN")
+focus("result","Слёзы стали")
 assert "Большой Бак" not in (out/"result.xml").read_text()
 capture("focused")
 print("VISUAL controls PASS")
