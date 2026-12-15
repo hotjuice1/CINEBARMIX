@@ -32,8 +32,9 @@ jobs:
         run: |
           set -euo pipefail
           cd "$RUNNER_TEMP/probe"
+          export GRADLE_OPTS="-Dorg.gradle.configuration-cache=false"
           mv gradle/verification-metadata.xml "$RUNNER_TEMP/baseline.xml"
-          trap 'cp gradle/verification-metadata.xml "$GITHUB_WORKSPACE/evidence/candidate.xml" || true; cp -r dependency-evidence "$GITHUB_WORKSPACE/evidence/" || true' EXIT
+          trap 'cp gradle/verification-metadata.xml "$GITHUB_WORKSPACE/evidence/candidate.xml" || true; cp app/build/reports/debug-runtime.txt dependency-evidence/ || true; cp -r dependency-evidence "$GITHUB_WORKSPACE/evidence/" || true' EXIT
           ./gradlew --no-build-cache --no-daemon -I gradle/scopes.init.gradle --write-verification-metadata sha256 :app:reportDebugRuntime testDebugUnitTest assembleDebug lintDebug --continue
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()

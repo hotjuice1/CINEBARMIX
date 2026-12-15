@@ -1,6 +1,12 @@
 buildscript {
     dependencies {
         classpath("org.jetbrains.kotlin:kotlin-gradle-plugin:2.4.21")
+        // Only plugin paths still selected by AGP 9.1.1 in the discovery graph.
+        classpath("org.bitbucket.b_c:jose4j:0.9.6")
+        classpath("org.jdom:jdom2:2.0.6.1")
+        classpath("org.apache.commons:commons-lang3:3.18.0")
+        classpath("com.google.protobuf:protobuf-java:3.25.8")
+        classpath("org.bouncycastle:bcpkix-jdk18on:1.85")
     }
 }
 
@@ -8,6 +14,13 @@ plugins {
     id("com.android.application") version "9.1.1"
     id("com.android.legacy-kapt") version "9.1.1"
     id("org.jetbrains.kotlin.plugin.compose") version "2.4.21"
+}
+
+// Room 2.6.1 reads metadata up to 2.0. Keep the patched KGP and compiler.
+kotlin {
+    compilerOptions {
+        languageVersion.set(org.jetbrains.kotlin.gradle.dsl.KotlinVersion.KOTLIN_2_0)
+    }
 }
 
 android {
@@ -65,6 +78,6 @@ tasks.register("reportDebugRuntime") {
 }
 
 // Room annotation processing only. Never force JRE Guava onto Android runtime.
-configurations.matching { it.name.contains("kapt", ignoreCase = true) }.configureEach {
+configurations.matching { it.name.contains("kapt", ignoreCase = true) || it.name.endsWith("AnnotationProcessorClasspath") }.configureEach {
     resolutionStrategy.force("com.google.guava:guava:33.7.2-jre")
 }
