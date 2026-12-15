@@ -91,13 +91,44 @@ def cinemeta_art(name,year,kind,original=""):
         except (urllib.error.URLError,ValueError): pass
     return {"poster":x.get("poster") or "","backdrop":x.get("background") or "","source":"Cinemeta","credit":"https://www.imdb.com/title/"+imdb+"/","imdb_id":imdb,"description":str(x.get("description") or "")[:1600],"rating":x.get("imdbRating"),"rating_source":"IMDb","year":str(x.get("releaseInfo") or x.get("year") or "")[:4],"genres":x.get("genres") or []}
 
+def kp_metadata(name,year,kind,original,imdb):
+    # Optional independent provider; never infer or substitute a rating.
+    token=os.environ.get("POISKKINO_API_KEY","").strip()
+    if not token: return {}
+    params={"limit":10}
+    if re.fullmatch(r"tt[0-9]+",str(imdb or "")):
+        params["externalId.imdb"]=imdb
+        path="/v1.5/movie"
+    else:
+        if not year: return {}
+        params["query"]=name
+        path="/v1.5/movie/search"
+    try:
+        data=art_json("api.poiskkino.dev",path,params,{"X-API-KEY":token})
+        names={art_key(n) for n in (name,original) if n.strip()}
+        types={"Фильмы":{"movie"},"Сериалы":{"tv-series","animated-series"},"Мультфильмы":{"cartoon","animated-series"},"Аниме":{"anime"}}
+        matches={}
+        for x in data.get("docs",[]):
+            if x.get("type") not in types.get(kind,set()): continue
+            if imdb:
+                if (x.get("externalId") or {}).get("imdb")!=imdb: continue
+            elif str(x.get("year"))!=year or not any(art_key(str(x.get(k) or "")) in names for k in ("name","alternativeName","enName")): continue
+            if x.get("id"): matches[x["id"]]=x
+        if len(matches)!=1: return {}
+        x=next(iter(matches.values()))
+        score=float((x.get("rating") or {}).get("kp") or 0)
+        votes=int((x.get("votes") or {}).get("kp") or 0)
+        if not 0<score<=10 or votes<=0: return {}
+        return {"kp_rating":score,"kp_votes":votes,"kp_id":x["id"]}
+    except (urllib.error.URLError,ValueError,TypeError,AttributeError): return {}
+
 def match_art(name,year,kind,original=""):
-    key=('cinemeta-v2',name,year,kind,original,bool(os.environ.get('TMDB_READ_TOKEN','').strip()))
+    key=('cinemeta-v3',name,year,kind,original,bool(os.environ.get('TMDB_READ_TOKEN','').strip()),bool(os.environ.get('POISKKINO_API_KEY','').strip()))
     with ART_LOCK:
         hit=ART_CACHE.get(key)
         if hit and time.time()-hit[0]<86400: return hit[1]
         cached=art_disk_get(key)
-        if cached and cached.get('poster'): return cached
+        if cached and cached.get('poster') and not os.environ.get('POISKKINO_API_KEY','').strip(): return cached
         result={}
         names={art_key(n) for n in (name,original) if n.strip()}
         def exact(*values):
@@ -148,6 +179,7 @@ def match_art(name,year,kind,original=""):
                         info=art_json("commons.wikimedia.org","/w/api.php",{"action":"query","titles":"File:"+file,"prop":"imageinfo","iiprop":"url|extmetadata","iiurlwidth":500,"format":"json","formatversion":"2"})
                         ii=info.get("query",{}).get("pages",[{}])[0].get("imageinfo",[{}])[0]
                         result={"poster":ii.get("thumburl",""),"source":"Wikimedia Commons","credit":ii.get("descriptionurl","")}
+        result.update(kp_metadata(name,year,kind,original,result.get('imdb_id')))
         if result.get('poster'): art_disk_put(key,result)
         ART_CACHE[key]=(time.time(),result)
         if len(ART_CACHE)>2000: ART_CACHE.pop(next(iter(ART_CACHE)))
