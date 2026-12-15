@@ -64,3 +64,18 @@ tasks.register("reportDebugRuntime") {
 configurations.matching { it.name.contains("kapt", ignoreCase = true) || it.name.endsWith("AnnotationProcessorClasspath") }.configureEach {
     resolutionStrategy.force("com.google.guava:guava:33.7.2-jre")
 }
+
+// UTP has independent, detached tool chains. Do not select JRE Guava on Android.
+configurations.matching { it.name.startsWith("_internal-unified-test-platform-") }.configureEach {
+    resolutionStrategy.force(
+        "com.google.guava:guava:33.7.2-jre",
+        "com.google.protobuf:protobuf-java:3.25.8",
+        "com.google.protobuf:protobuf-kotlin:3.25.8",
+        "org.bouncycastle:bcprov-jdk18on:1.85"
+    )
+    resolutionStrategy.eachDependency {
+        if (requested.group == "io.netty" && requested.version?.startsWith("4.1.") == true) {
+            useVersion("4.1.142.Final")
+        }
+    }
+}

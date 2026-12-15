@@ -10,6 +10,7 @@ dependencyResolutionManagement {
     components.withModule("com.android.tools.lint:lint-gradle") {
         allVariants {
             withDependencyConstraints {
+                add("org.bouncycastle:bcprov-jdk18on:1.85")
                 add("org.bouncycastle:bcpkix-jdk18on:1.85")
                 add("com.google.guava:guava:33.7.2-jre")
                 add("org.apache.httpcomponents:httpclient:4.5.14")
@@ -31,7 +32,10 @@ include(":app")
 gradle.beforeProject {
     if (path == ":app") {
         listOf(
+            "io.netty:netty-codec-http2:4.1.142.Final",
+            "io.netty:netty-handler-proxy:4.1.142.Final",
             "org.bouncycastle:bcpkix-jdk18on:1.85",
+            "org.bouncycastle:bcprov-jdk18on:1.85",
             "org.bitbucket.b_c:jose4j:0.9.6",
             "org.jdom:jdom2:2.0.6.1",
             "commons-io:commons-io:2.16.1",
