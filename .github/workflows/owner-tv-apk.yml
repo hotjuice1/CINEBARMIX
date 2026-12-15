@@ -1,0 +1,41 @@
+name: Owner TV APK
+on:
+  push:
+    branches: [owner-only/web-prototype]
+    paths:
+      - 'web-prototype/android-tv/**'
+      - 'web-prototype/index.html'
+      - '.github/workflows/owner-tv-apk.yml'
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.10.2'
+      - run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
+      - run: gradle --no-daemon :app:assembleDebug :app:lintDebug
+        working-directory: web-prototype/android-tv
+      - name: Verify APK asset and signature
+        run: |
+          APK=web-prototype/android-tv/app/build/outputs/apk/debug/app-debug.apk
+          unzip -p "$APK" assets/index.html | cmp - web-prototype/index.html
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose "$APK"
+          mkdir -p dist
+          cp "$APK" dist/CINEBARMIX-0.9.44-tv-dev.apk
+          sha256sum dist/*.apk > dist/SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CINEBARMIX-TV-debug
+          path: dist/
+          if-no-files-found: error
