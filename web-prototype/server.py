@@ -1,6 +1,6 @@
 """Local CINEBARMIX server. Only public RUTUBE catalog JSON is fetched.
 Run with Python 3. No dependencies. No video proxy or access-control bypass."""
-import os, time, unicodedata, json, re, urllib.request, urllib.error, urllib.parse
+import os, time, unicodedata, sqlite3, json, re, urllib.request, urllib.error, urllib.parse
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from pathlib import Path
 from functools import partial
@@ -39,6 +39,19 @@ def upstream(url):
 
 ART_LOCK = threading.Lock()
 ART_CACHE = {}
+ART_DB = ROOT / '.artwork-cache.sqlite3'
+ART_DB.parent.mkdir(parents=True, exist_ok=True)
+def art_disk_get(key):
+    with sqlite3.connect(ART_DB) as db:
+        db.execute('CREATE TABLE IF NOT EXISTS artwork (key TEXT PRIMARY KEY, ts REAL, value TEXT)')
+        row=db.execute('SELECT ts,value FROM artwork WHERE key=?',(json.dumps(key,ensure_ascii=False),)).fetchone()
+        if row and time.time()-row[0]<30*86400: return json.loads(row[1])
+    return None
+def art_disk_put(key,result):
+    with sqlite3.connect(ART_DB) as db:
+        db.execute('CREATE TABLE IF NOT EXISTS artwork (key TEXT PRIMARY KEY, ts REAL, value TEXT)')
+        db.execute('INSERT OR REPLACE INTO artwork VALUES (?,?,?)',(json.dumps(key,ensure_ascii=False),time.time(),json.dumps(result,ensure_ascii=False)))
+
 def art_key(s):
     return "".join(c for c in unicodedata.normalize("NFKC",s.casefold().replace("ё","е")) if c.isalnum())
 def art_json(host,path,params,headers=None):
@@ -49,10 +62,12 @@ def art_json(host,path,params,headers=None):
         if len(raw)>LIMIT: raise ValueError("Artwork response too large")
         return json.loads(raw)
 def match_art(name,year,kind,original=""):
-    key=(name,year,kind,original)
+    key=(name,year,kind,original,bool(os.environ.get('TMDB_READ_TOKEN','').strip()))
     with ART_LOCK:
         hit=ART_CACHE.get(key)
         if hit and time.time()-hit[0]<86400: return hit[1]
+        cached=art_disk_get(key)
+        if cached and cached.get('poster'): return cached
         result={}
         names={art_key(n) for n in (name,original) if n.strip()}
         def exact(*values):
@@ -60,8 +75,19 @@ def match_art(name,year,kind,original=""):
         token=os.environ.get("TMDB_READ_TOKEN","").strip()
         if token:
             category="movie" if kind=="Фильмы" else "tv"
-            data=art_json("api.themoviedb.org","/3/search/"+category,{"query":name,"language":"ru-RU","include_adult":"false"},{"Authorization":"Bearer "+token})
-            candidates=[x for x in data.get("results",[]) if exact(x.get("title"),x.get("name"),x.get("original_title"),x.get("original_name")) and (not year or str(x.get("release_date") or x.get("first_air_date") or "")[:4]==year)]
+            matches={}
+            for query,language in [(name,"ru-RU"),(original,"en-US")]:
+                if not query: continue
+                try:
+                    data=art_json("api.themoviedb.org","/3/search/"+category,{"query":query,"language":language,"include_adult":"false"},{"Authorization":"Bearer "+token})
+                except (urllib.error.URLError,ValueError):
+                    continue
+                for x in data.get("results",[]):
+                    if x.get("adult") or not exact(x.get("title"),x.get("name"),x.get("original_title"),x.get("original_name")): continue
+                    if year and str(x.get("release_date") or x.get("first_air_date") or "")[:4]!=year: continue
+                    if x.get("poster_path"): matches[x["id"]]=x
+                if len(matches)==1 and year: break
+            candidates=list(matches.values())
             if len(candidates)==1:
                 x=candidates[0]
                 def image(field,size):
@@ -90,6 +116,7 @@ def match_art(name,year,kind,original=""):
                         info=art_json("commons.wikimedia.org","/w/api.php",{"action":"query","titles":"File:"+file,"prop":"imageinfo","iiprop":"url|extmetadata","iiurlwidth":500,"format":"json","formatversion":"2"})
                         ii=info.get("query",{}).get("pages",[{}])[0].get("imageinfo",[{}])[0]
                         result={"poster":ii.get("thumburl",""),"source":"Wikimedia Commons","credit":ii.get("descriptionurl","")}
+        if result.get('poster'): art_disk_put(key,result)
         ART_CACHE[key]=(time.time(),result)
         if len(ART_CACHE)>2000: ART_CACHE.pop(next(iter(ART_CACHE)))
         return result
