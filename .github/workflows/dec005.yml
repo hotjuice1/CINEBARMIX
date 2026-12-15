@@ -18,7 +18,32 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - run: python3 -u probe/inspect_room.py
+      - name: Pinned Gradle and isolated Android fixture
+        run: |
+          set -euo pipefail
+          mkdir evidence
+          curl -fsSL https://services.gradle.org/distributions/gradle-8.14.9-bin.zip -o "$RUNNER_TEMP/g.zip"
+          echo "a74b0d619ee5e00f660528209c00d653b176ff2bdd98f449573c5817c74cb8ff  $RUNNER_TEMP/g.zip" | sha256sum -c -
+          unzip -q "$RUNNER_TEMP/g.zip" -d "$RUNNER_TEMP"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;35.0.0" "platforms;android-35"
+          python3 - <<'PY'
+          import runpy
+          deps=[("org.jetbrains.kotlin:kotlin-metadata-jvm","2.4.21"),("com.android.tools:r8","9.1.29")]
+          assert runpy.run_path("tools/check-dependencies.py")["query"](deps)==[{},{}]
+          PY
+          cp -r probe "$RUNNER_TEMP/fixture"
+      - name: Minimal DAO generation and D8
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/fixture"
+          dest="$GITHUB_WORKSPACE/evidence"
+          trap 'cp gradle/verification-metadata.xml "$dest/candidate.xml" || true; cp -r app/build/generated/source/kapt "$dest/" || true' EXIT
+          "$RUNNER_TEMP/gradle-8.14.9/bin/gradle" --no-build-cache --no-daemon --write-verification-metadata sha256 :app:assembleDebug --stacktrace > "$dest/probe.log" 2>&1 || { tail -100 "$dest/probe.log"; exit 1; }
+          grep 'D8_SELECTED=9.1.29' "$dest/probe.log"
+          find app/build/generated -name 'RatingDao_Impl.java' | grep .
+          grep -r 'CREATE TABLE IF NOT EXISTS' app/build/generated/source/kapt
+          test -s app/build/outputs/apk/debug/app-debug.apk
+          grep 'name="kotlin-metadata-jvm" version="2.4.21"' gradle/verification-metadata.xml
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
