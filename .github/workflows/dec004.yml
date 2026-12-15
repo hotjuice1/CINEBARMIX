@@ -1,0 +1,39 @@
+name: DEC-004 preflight
+on:
+  push:
+    branches: [spike/dec-004]
+permissions:
+  contents: read
+jobs:
+  preflight:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - name: Check candidate coordinates before build
+        run: |
+          python3 - <<'PY'
+          import runpy
+          query = runpy.run_path("tools/check-dependencies.py")["query"]
+          coords = [(name, "2.4.21") for name in ("org.jetbrains.kotlin:kotlin-gradle-plugin","org.jetbrains.kotlin:compose-compiler-gradle-plugin","org.jetbrains.kotlin:kotlin-compiler-embeddable","org.jetbrains.kotlin:kotlin-stdlib")]
+          coords += [(name, "9.1.1") for name in ("com.android.tools.build:gradle", "com.android.tools.build:gradle-api","com.android.tools.build:builder")]
+          hits = 0
+          for pair,result in zip(coords,query(coords),strict=True):
+              ids = [v["id"] for v in result.get("vulns",[])]
+              print(pair, ids)
+              hits += len(ids)
+          if hits: raise SystemExit(1)
+          PY
+      - name: Check published artifacts and wrapper
+        run: |
+          set -euo pipefail
+          curl -fsSL https://services.gradle.org/distributions/gradle-9.9.4-bin.zip.sha256 | grep -Fx b2e9488498a2495d12f499d55c9a16fc48b1961ef051d384e13276e333de9f9b
+          curl -fsSL https://services.gradle.org/distributions/gradle-9.9.4-wrapper.jar.sha256 | grep -Fx 621008afc4f5d59357fcf06ffa644dd5aade5e091bdc363742710445f73cdaf8
+          for path in com/android/tools/build/gradle/9.1.1/gradle-9.1.1 com/android/legacy-kapt/com.android.legacy-kapt.gradle.plugin/9.1.1/com.android.legacy-kapt.gradle.plugin-9.1.1; do
+            curl -fsSL "https://dl.google.com/dl/android/maven2/$path.pom" | sha256sum
+          done
+          for name in kotlin-gradle-plugin compose-compiler-gradle-plugin; do
+            curl -fsSL "https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/$name/2.4.21/$name-2.4.21.pom" | sha256sum
+          done
