@@ -17,6 +17,25 @@ def edit(path, old, new):
 
 edit(Path("app/build.gradle.kts"), 'applicationId = "com.cinebarmix"', 'applicationId = "com.cinebarmix.probe"')
 edit(src / "MainActivity.kt", "super.onCreate(savedInstanceState)", '''super.onCreate(savedInstanceState)
+        if (intent.hasExtra("dbcheck")) {
+            val store = RoomStore.create(this)
+            kotlinx.coroutines.runBlocking(kotlinx.coroutines.Dispatchers.IO) {
+                val key = "ci-legacy"
+                val first = Rating(key, Source.IMDB, "tt0000001", 7.5, 867L, 1700000000000L, null)
+                val second = Rating(key, Source.TMDB, "99", 6.25, null, 1700000000100L, "2023-08-03")
+                val updated = first.copy(score = 8.5, votes = 868L)
+                val added = Rating("ci-fresh", Source.IMDB, "tt0000002", 9.0, null, 1700000000200L)
+                val phase = intent.getStringExtra("dbcheck")
+                if (phase == "open") {
+                    check(store.read(listOf(key)).toSet() == setOf(first, second))
+                    store.save(listOf(updated, added))
+                }
+                check(store.read(listOf(key, added.key)).toSet() == setOf(updated, second, added))
+                android.util.Log.i("DB_CHECK", "PASS " + phase)
+            }
+            finish()
+            return
+        }
         if (intent.hasExtra("probe")) {
             startActivity(Intent(this, PlayerActivity::class.java).putExtra("titleKey", "Q282456")
                 .putExtra("probe", intent.getStringExtra("probe")))

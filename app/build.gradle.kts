@@ -1,12 +1,14 @@
 plugins {
-    id("com.android.application") version "8.3.2"
-    kotlin("android") version "1.9.24"
-    kotlin("kapt") version "1.9.24"
+    id("com.android.application") version "8.13.2"
+    id("org.jetbrains.kotlin.plugin.compose") version "2.4.21"
+    kotlin("android") version "2.4.21"
+    kotlin("kapt") version "2.4.21"
 }
 
 android {
     namespace = "com.cinebarmix.ratings"
-    compileSdk = 34
+    compileSdk = 35
+    buildToolsVersion = "35.0.0"
     defaultConfig {
         applicationId = "com.cinebarmix"
         minSdk = 26
@@ -18,9 +20,7 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
-    kotlinOptions { jvmTarget = "17" }
     buildFeatures { compose = true }
-    composeOptions { kotlinCompilerExtensionVersion = "1.5.14" }
 }
 
 dependencies {
@@ -30,9 +30,10 @@ dependencies {
     implementation("androidx.activity:activity-compose:1.9.0")
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.8.2")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1")
-    implementation("androidx.room:room-runtime:2.6.1")
-    implementation("androidx.room:room-ktx:2.6.1")
-    kapt("androidx.room:room-compiler:2.6.1")
+    implementation("androidx.room:room-runtime:2.8.5")
+    // Room 2.8 includes suspend APIs in runtime. Keep metadata on the processor path.
+    kapt("org.jetbrains.kotlin:kotlin-metadata-jvm:2.4.21")
+    kapt("androidx.room:room-compiler:2.8.5")
     implementation("io.coil-kt:coil-compose:2.6.0")
     implementation("com.google.code.gson:gson:2.11.0")
     implementation("androidx.media3:media3-exoplayer:1.3.1")
@@ -60,6 +61,21 @@ tasks.register("reportDebugRuntime") {
 }
 
 // Room annotation processing only. Never force JRE Guava onto Android runtime.
-configurations.matching { it.name.contains("kapt", ignoreCase = true) }.configureEach {
+configurations.matching { it.name.contains("kapt", ignoreCase = true) || it.name.endsWith("AnnotationProcessorClasspath") }.configureEach {
     resolutionStrategy.force("com.google.guava:guava:33.7.2-jre")
+}
+
+// UTP has independent, detached tool chains. Do not select JRE Guava on Android.
+configurations.matching { it.name.startsWith("_internal-unified-test-platform-") }.configureEach {
+    resolutionStrategy.force(
+        "com.google.guava:guava:33.7.2-jre",
+        "com.google.protobuf:protobuf-java:3.25.8",
+        "com.google.protobuf:protobuf-kotlin:3.25.8",
+        "org.bouncycastle:bcprov-jdk18on:1.85"
+    )
+    resolutionStrategy.eachDependency {
+        if (requested.group == "io.netty" && requested.version?.startsWith("4.1.") == true) {
+            useVersion("4.1.142.Final")
+        }
+    }
 }

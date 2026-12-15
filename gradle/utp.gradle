@@ -1,0 +1,13 @@
+gradle.beforeProject { p ->
+    if (p.path == ':app') {
+        p.tasks.register('checkUtp') {
+            doLast {
+                def tools = p.configurations.findAll { it.canBeResolved && it.name.startsWith('_internal-unified-test-platform-') }
+                assert !tools.empty
+                tools.each { config ->
+                    println("UTP ${config.name} ${config.resolve().size()}")
+                }
+            }
+        }
+    }
+}

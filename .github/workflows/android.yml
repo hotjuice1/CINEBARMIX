@@ -1,7 +1,7 @@
 name: Android
 on:
   push:
-    branches: [feature/ratings, feature/playback, develop]
+    branches: [feature/ratings, feature/playback, develop, spike/dec-005-validation]
     paths:
       - 'app/**'
       - 'gradle/**'
@@ -15,6 +15,7 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+  actions: read
 concurrency:
   group: android-${{ github.ref }}
   cancel-in-progress: true
@@ -64,15 +65,16 @@ jobs:
         with:
           cache-disabled: true
           validate-wrappers: true
-      - name: Verify Gradle 8.5 wrapper
-        run: echo "d3b261c2820e9e3d8d639ed084900f11f4a86050a8f83342ade7b6bc9b0d2bdd  gradle/wrapper/gradle-wrapper.jar" | sha256sum -c -
+      - name: Verify Gradle 8.14.9 wrapper
+        run: echo "ad16bca46cb71bb5887c546860d93992aeee35c1fdaf4a242b0a612375d937e0  gradle/wrapper/gradle-wrapper.jar" | sha256sum -c -
       - name: Assign monotonic CI version codes
         run: |
-          echo "ORG_GRADLE_PROJECT_testVersionCode=$((1000 + 2 * GITHUB_RUN_NUMBER))" >> "$GITHUB_ENV"
+          echo "ORG_GRADLE_PROJECT_testVersionCode=$((1100 + 2 * GITHUB_RUN_NUMBER))" >> "$GITHUB_ENV"
       - name: Verify dependencies, run JVM suite and build
         run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;35.0.0" "platforms;android-35"
           echo "Testing $(git rev-parse HEAD)"
-          ./gradlew --no-build-cache -I gradle/scopes.init.gradle --dependency-verification strict :app:reportDebugRuntime testDebugUnitTest assembleDebug
+          ./gradlew --no-build-cache -I gradle/scopes.init.gradle --dependency-verification strict -I gradle/utp.gradle :app:checkUtp :app:reportDebugRuntime testDebugUnitTest assembleDebug
           python3 - <<'PYTHON'
           import glob, xml.etree.ElementTree as ET
           suites = [ET.parse(p).getroot() for p in glob.glob("app/build/test-results/testDebugUnitTest/*.xml")]
@@ -86,7 +88,9 @@ jobs:
           mkdir -p upgrade
           apk=app/build/outputs/apk/debug/app-debug.apk
           cp "$apk" "$RUNNER_TEMP/base.apk"
+          python3 tools/check-clean-apk.py "$apk"
           ./gradlew --no-build-cache -I gradle/scopes.init.gradle --dependency-verification strict -PtestVersionCode=$((ORG_GRADLE_PROJECT_testVersionCode + 1)) assembleDebug
+          python3 tools/check-clean-apk.py "$apk"
           cp "$apk" upgrade/
           cp "$RUNNER_TEMP/base.apk" "$apk"
           (cd upgrade && sha256sum app-debug.apk > SHA256SUMS)
@@ -114,6 +118,21 @@ jobs:
             find app/build -name lint-results-debug.txt -exec cat {} \;
             exit 1
           }
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: CINEBARMIX-debug
+          run-id: 49394953872
+          github-token: ${{ github.token }}
+          path: previous
+      - name: Prepare disposable legacy fixture under the current runner debug certificate
+        run: |
+          echo "c00e0e0d698fec86c5f7c3bf13b41258d5978deec32bca7d63c24e49322ac322  previous/app-debug.apk" | sha256sum -c -
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" sign --ks "$HOME/.android/debug.keystore" --ks-pass pass:android --out previous/legacy.apk previous/app-debug.apk
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: legacy-db-fixture
+          path: previous/legacy.apk
+          retention-days: 1
       - name: Assemble isolated TV fault probe after publishing normal APKs
         run: |
           python3 tools/build-probe.py
@@ -159,6 +178,10 @@ jobs:
           name: isolated-fault-probe
           path: probe
       - run: cd probe && sha256sum -c SHA256SUMS
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: legacy-db-fixture
+          path: previous
       - name: Run Android TV on KVM and test the debug APK
         shell: bash
         timeout-minutes: 20
@@ -228,6 +251,7 @@ jobs:
           adb shell settings put secure user_setup_complete 1
           adb shell input keyevent KEYCODE_WAKEUP
           adb shell wm dismiss-keyguard
+          python3 -u tools/legacy-db.py
           status=0
           python3 -u tools/tv-smoke.py || status=1
           adb shell am force-stop com.cinebarmix
