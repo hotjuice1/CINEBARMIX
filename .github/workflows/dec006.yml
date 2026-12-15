@@ -1,16 +1,40 @@
-name: DEC-006 evidence
+name: DEC-006.2 offline reference geometry
 on:
   push:
     branches: [spike/dec-006-evidence]
-    paths: ['.github/workflows/dec006.yml']
+    paths: ['tools/reference-geometry.mjs']
 permissions:
   contents: read
-  actions: read
 jobs:
-  media:
+  compare:
     runs-on: ubuntu-latest
     timeout-minutes: 4
     steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+          ref: 114124ee54e42cc7a745ccdf55cd0ca2de1b8dd7
+          path: catalog-input
+          sparse-checkout: app/src/main/assets/catalog
+      - name: Read the approved reference blob only
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/compare/shots"
+          cp tools/reference-geometry.mjs "$RUNNER_TEMP/compare/"
+          cp -r catalog-input/app/src/main/assets/catalog "$RUNNER_TEMP/compare/art"
+          cd "$RUNNER_TEMP/compare"
+          gh api "repos/$GITHUB_REPOSITORY/git/blobs/a6e39aef41da192982f90036eaaa55d85cdf8c58" --jq .content | base64 -d > approved.html
+          test "$(git hash-object approved.html)" = a6e39aef41da192982f90036eaaa55d85cdf8c58
       - run: |
-          if ! command -v ffprobe; then sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg; fi
-          timeout 45 ffprobe -v error -show_entries stream=codec_name,profile,width,height,channels:format=duration -of compact https://download.blender.org/ED/elephantsdream-1024-h264-st-aac.mov
+          cd "$RUNNER_TEMP/compare"
+          timeout 70 node reference-geometry.mjs
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: reference-geometry
+          path: ${{ runner.temp }}/compare/shots
+          retention-days: 7
