@@ -1,10 +1,11 @@
-name: DEC-006 focus, dialog bounds and offline TV (baseline 49535254309)
+name: DEC-006 web reference and offline TV (baseline 49535254309)
 on:
   push:
     branches: [spike/dec-006-ui]
     paths: ['app/**', 'tools/mvp-tv.py', '.github/workflows/dec006.yml']
 permissions:
   contents: read
+  actions: read
 jobs:
   scan:
     runs-on: ubuntu-latest
@@ -19,6 +20,7 @@ jobs:
           go install github.com/zricethezav/gitleaks/v8@v8.24.3
           "$(go env GOPATH)/bin/gitleaks" git --redact --no-banner --log-opts="HEAD" .
   verify:
+    if: github.event.before != 'f57622d7eb53fcae9dfc3c5aaf44808a8a6326a2' || !contains(github.event.head_commit.message, '[tv-only-f57622d]')
     runs-on: ubuntu-latest
     timeout-minutes: 18
     outputs:
@@ -81,18 +83,35 @@ jobs:
           }
   tv:
     needs: verify
-    if: ${{ !cancelled() && needs.verify.outputs.apk != '' }}
+    if: ${{ !cancelled() && (needs.verify.outputs.apk != '' || needs.verify.result == 'skipped') }}
     runs-on: ubuntu-latest
     timeout-minutes: 23
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           persist-credentials: false
+          fetch-depth: 2
+      - name: Confirm unchanged app and build inputs before reusing the APK
+        if: needs.verify.result == 'skipped'
+        run: |
+          git diff --exit-code f57622d7eb53fcae9dfc3c5aaf44808a8a6326a2 HEAD -- . ':!tools/mvp-tv.py' ':!.github/workflows/dec006.yml'
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        if: needs.verify.result == 'skipped'
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49604979439
+          name: CINEBARMIX-isolated-test-only
+          path: app/build/outputs/apk/debug
+      - working-directory: app/build/outputs/apk/debug
+        if: needs.verify.result == 'skipped'
+        run: echo "b2e5010059f3e01eadf1ac5ceb81cdf033a511da4e0ef1a49c141730bea61fd1  app-debug.apk" | sha256sum -c -
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        if: needs.verify.result != 'skipped'
         with:
           name: CINEBARMIX-isolated-test-only
           path: app/build/outputs/apk/debug
       - working-directory: app/build/outputs/apk/debug
+        if: needs.verify.result != 'skipped'
         run: sha256sum -c SHA256SUMS
       - name: Run Android TV on KVM and test the debug APK
         shell: bash
@@ -151,7 +170,7 @@ jobs:
           }
           trap finish EXIT
           emulator -avd cinebar -no-metrics -cores 2 -memory 3072 -partition-size 3072 -port 5554 -accel on -no-window -no-snapshot -no-audio \
-            -no-boot-anim -gpu swiftshader > tv-results/emulator.log 2>&1 &
+            -no-boot-anim -gpu swiftshader -feature -Vulkan > tv-results/emulator.log 2>&1 &
           pid=$!
           deadline=$((SECONDS + 300))
           until [[ "$(timeout 5 adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)" == 1 ]]; do
