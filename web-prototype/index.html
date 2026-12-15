@@ -346,7 +346,12 @@ aside #nav button:focus:not(.active)::after{
 #content .hero .round svg,aside #nav .menu-icon,main .genre-trigger svg{transition:transform .2s var(--ui-motion)}
 #content .hero .round:hover svg,#content .hero .round:focus-visible svg,aside #nav button:focus-visible .menu-icon{transform:scale(1.08)}
 aside #nav button:active .menu-icon{transform:scale(.9)}
-main .genre-trigger[aria-expanded=true] svg:first-child{transform:rotate(-8deg)}
+main .genre-trigger[aria-expanded=true] svg:first-child{transform:none}
+main .genre-trigger svg:first-child circle{transition:transform .32s cubic-bezier(.2,.8,.25,1)}
+main .genre-trigger[aria-expanded=true] svg:first-child circle:nth-of-type(1){transform:translateX(7px)}
+main .genre-trigger[aria-expanded=true] svg:first-child circle:nth-of-type(2){transform:translateX(-7px)}
+main .genre-trigger[aria-expanded=true] svg:first-child circle:nth-of-type(3){transform:translateX(8px)}
+@media(prefers-reduced-motion:reduce){main .genre-trigger svg:first-child circle{transition:none!important}}
 main .genre-panel:not([hidden]){animation:ui-panel-in .22s var(--ui-motion) both;transform-origin:top right}
 main .genre-panel.opens-up:not([hidden]){transform-origin:bottom right}
 @keyframes ui-panel-in{from{opacity:0;transform:translateY(5px) scale(.98)}to{opacity:1;transform:none}}
@@ -449,7 +454,7 @@ const genres=[['','Все жанры'],['Комедия','Комедии'],['Д�
 function createGenrePicker(){
  const wrap=document.createElement('div');wrap.className='genre-picker';
  const trigger=document.createElement('button');trigger.type='button';trigger.id='genreTrigger';trigger.className='genre-trigger';trigger.setAttribute('aria-haspopup','menu');trigger.setAttribute('aria-expanded','false');trigger.setAttribute('aria-controls','genrePanel');
- trigger.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h4m4 0h10M3 12h10m4 0h4M3 19h2m4 0h12"/><circle cx="9" cy="5" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="7" cy="19" r="2"/></svg><span></span><svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
+ trigger.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18M3 12h18M3 19h18"/><circle cx="9" cy="5" r="2" style="fill:#40362e"/><circle cx="15" cy="12" r="2" style="fill:#40362e"/><circle cx="7" cy="19" r="2" style="fill:#40362e"/></svg><span></span><svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
  trigger.querySelector('span').textContent=genreFilter?(genres.find(g=>g[0]===genreFilter)||[])[1]:'Фильтры';trigger.setAttribute('aria-label','Фильтры по жанру: '+(genreFilter||'Все жанры'));
  const panel=document.createElement('div');panel.id='genrePanel';panel.className='genre-panel';panel.hidden=true;panel.setAttribute('role','menu');panel.setAttribute('aria-label','Жанры');
  const close=(focus=true)=>{panel.hidden=true;trigger.setAttribute('aria-expanded','false');if(focus)trigger.focus({preventScroll:true})};
