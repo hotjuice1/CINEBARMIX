@@ -90,15 +90,15 @@ private fun Title.caption() = listOfNotNull(
 
 @Composable
 fun RatingScreen(items: List<RatedTitle>, orderedIds: List<String>, supports: (Title) -> Boolean, onPlay: (Title) -> Unit) {
-    var section by rememberSaveable { mutableStateOf(Section.HOME) }
-    var shelf by rememberSaveable { mutableStateOf(Shelf.CATALOG) }
-    var query by rememberSaveable { mutableStateOf("") }
-    var filters by remember { mutableStateOf(Filters()) }
-    var years by remember { mutableStateOf(Years()) }
-    var searching by remember { mutableStateOf(false) }
-    var filtering by remember { mutableStateOf(false) }
+    var section by rememberSaveable { mutableStateOf<Section>(Section.HOME) }
+    var shelf by rememberSaveable { mutableStateOf<Shelf>(Shelf.CATALOG) }
+    var query by rememberSaveable { mutableStateOf<String>("") }
+    var filters by remember { mutableStateOf<Filters>(Filters()) }
+    var years by remember { mutableStateOf<Years>(Years()) }
+    var searching by remember { mutableStateOf<Boolean>(false) }
+    var filtering by remember { mutableStateOf<Boolean>(false) }
     var detailKey by rememberSaveable { mutableStateOf<String?>(null) }
-    var splash by remember { mutableStateOf(coldStart.compareAndSet(true, false)) }
+    var splash by remember { mutableStateOf<Boolean>(coldStart.compareAndSet(true, false)) }
     val menu = remember { Section.values().associateWith { FocusRequester() } }
     val catalogTab = remember { FocusRequester() }
     val hero = remember { FocusRequester() }
@@ -232,12 +232,12 @@ private enum class Section(val label: String, val empty: String? = null) {
 @Composable
 private fun playbackKeys(): Set<String> {
     val prefs = LocalContext.current.getSharedPreferences("playback", 0)
-    fun read() = prefs.all.filterValues { it is Long && it > 0L }.keys.toSet()
-    var saved by remember(prefs) { mutableStateOf(read()) }
-    DisposableEffect(prefs) {
-        val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, _ -> saved = read() }
+    fun currentKeys(): Set<String> = prefs.all.filterValues { it is Long && it > 0L }.keys.toSet()
+    val saved by produceState(initialValue = emptySet<String>(), key1 = prefs) {
+        val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, _ -> value = currentKeys() }
         prefs.registerOnSharedPreferenceChangeListener(listener)
-        onDispose { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
+        value = currentKeys()
+        awaitDispose { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
     }
     return saved
 }
@@ -284,7 +284,7 @@ private fun Sidebar(active: Section, width: androidx.compose.ui.unit.Dp, menu: M
         Box(Modifier.weight(1.35f), contentAlignment = Alignment.Center) { Brand(19) }
         for (entry in Section.values()) {
             val current = entry == active
-            var focused by remember { mutableStateOf(false) }
+            var focused by remember { mutableStateOf<Boolean>(false) }
             Row(Modifier.weight(1f).fillMaxWidth().padding(vertical = 2.dp)
                 .focusRequester(menu.getValue(entry)).focusProperties { right = catalog }
                 .glass(focused, current).onFocusChanged { focused = it.isFocused }
@@ -356,7 +356,7 @@ private fun Modifier.glow(focused: Boolean, shape: RoundedCornerShape) =
 @Composable
 private fun Pill(label: String, active: Boolean, modifier: Modifier = Modifier,
                  primary: Boolean = false, click: () -> Unit) {
-    var focused by remember { mutableStateOf(false) }
+    var focused by remember { mutableStateOf<Boolean>(false) }
     Box(modifier.glass(focused, active, primary).onFocusChanged { focused = it.isFocused }
         .semantics { selected = active }.clickable(role = Role.Button, onClick = click)
         .padding(horizontal = if (primary) 18.dp else 11.dp, vertical = if (primary) 7.dp else 4.dp)) {
@@ -434,7 +434,7 @@ private fun ShelfRow(entries: List<RatedTitle>, width: androidx.compose.ui.unit.
 
 @Composable
 private fun CatalogCard(item: RatedTitle, modifier: Modifier, open: () -> Unit) {
-    var focused by remember { mutableStateOf(false) }
+    var focused by remember { mutableStateOf<Boolean>(false) }
     Box(modifier.aspectRatio(2f / 3).glow(focused, Tile).clip(Tile)
         .border(if (focused) 2.dp else 1.dp, if (focused) Gold else Color.White.copy(alpha = .27f), Tile)
         .onFocusChanged { focused = it.isFocused }.clickable(role = Role.Button, onClick = open)) {
@@ -459,7 +459,7 @@ private fun Options(content: @Composable RowScope.() -> Unit) {
 
 @Composable
 private fun Choice(label: String, active: Boolean = false, modifier: Modifier = Modifier, click: () -> Unit) {
-    var focused by remember { mutableStateOf(false) }
+    var focused by remember { mutableStateOf<Boolean>(false) }
     val background = when {
         focused -> Gold
         active -> Color(0xFF463921)
@@ -488,7 +488,7 @@ private fun BoxScope.Poster(title: Title) {
             fontSize = 58.sp, lineHeight = 68.sp, fontWeight = FontWeight.Black)
     }
     (title.posterUrl ?: title.backdropUrl)?.let { url ->
-        var loading by remember(url) { mutableStateOf(true) }
+        var loading by remember(url) { mutableStateOf<Boolean>(true) }
         AsyncImage(model = url, contentDescription = null, contentScale = ContentScale.Crop,
             modifier = Modifier.matchParentSize(), onSuccess = { loading = false }, onError = { loading = false })
         if (loading) Text("•••", Modifier.align(Alignment.TopCenter), color = Gold, fontSize = 12.sp)
@@ -512,7 +512,7 @@ private fun Modal(close: () -> Unit, content: @Composable ColumnScope.() -> Unit
 
 @Composable
 private fun SearchDialog(query: String, close: () -> Unit, apply: (String) -> Unit) {
-    var value by rememberSaveable { mutableStateOf(query) }
+    var value by rememberSaveable { mutableStateOf<String>(query) }
     val input = remember { FocusRequester() }
     Modal(close) {
         OutlinedTextField(
@@ -538,10 +538,10 @@ private fun SearchDialog(query: String, close: () -> Unit, apply: (String) -> Un
 
 @Composable
 private fun FiltersDialog(current: Filters, years: Years, close: () -> Unit, apply: (Filters, Years) -> Unit) {
-    var from by remember { mutableStateOf(years.from?.toString().orEmpty()) }
-    var to by remember { mutableStateOf(years.to?.toString().orEmpty()) }
-    var latest by remember { mutableStateOf(years.latest) }
-    var draft by remember { mutableStateOf(current) }
+    var from by remember { mutableStateOf<String>(years.from?.toString().orEmpty()) }
+    var to by remember { mutableStateOf<String>(years.to?.toString().orEmpty()) }
+    var latest by remember { mutableStateOf<Boolean>(years.latest) }
+    var draft by remember { mutableStateOf<Filters>(current) }
     val first = remember { FocusRequester() }
     Modal(close) {
         Text("Минимальный рейтинг", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
