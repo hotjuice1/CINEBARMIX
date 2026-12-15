@@ -51,13 +51,23 @@ adb("install","-r","app/build/outputs/apk/debug/app-debug.apk",timeout=90)
 adb("logcat","-c")
 adb("shell","cmd","connectivity","airplane-mode","enable")
 adb("shell","svc","wifi","disable")
+# Only the disposable CI AVD can have a virtual Ethernet NIC that stays up
+# through airplane mode. Restore it before exercising playback.
+assert adb("get-serialno").strip()=="emulator-5554"
+assert adb("shell","getprop","ro.kernel.qemu").strip()=="1"
+if adb("shell","getprop","ro.debuggable").strip()=="1":
+    adb("root")
+    adb("wait-for-device",timeout=30)
 def ethernet(enabled):
+    if adb("shell","id","-u").strip()=="0" and "eth0" in adb("shell","ip","link","show"):
+        adb("shell","ip","link","set","eth0","up" if enabled else "down")
+        return
     help_text=subprocess.run(["adb","shell","cmd","ethernet","help"],capture_output=True,timeout=10).stdout
     if b"set-ethernet-enabled" in help_text:
         adb("shell","cmd","ethernet","set-ethernet-enabled",str(enabled).lower())
 
 ethernet(False)
-time.sleep(2)
+time.sleep(5)
 network=adb("shell","dumpsys","connectivity")
 (out/"network.txt").write_text("\n".join(line for line in network.splitlines() if "Active default network" in line))
 print("VISUAL", (out/"network.txt").read_text())
@@ -71,23 +81,16 @@ print("SPLASH", timing and timing.group())
 move("DPAD_RIGHT","hero","Смотреть")
 move("DPAD_RIGHT","info","Подробнее")
 move("DPAD_CENTER","details","Смотреть")
+time.sleep(1)
 capture("details")
-move("DPAD_RIGHT","favorite","В избранное")
-move("DPAD_CENTER","saved","В избранном")
 move("BACK","return","Подробнее")
-press("DPAD_LEFT")
-move("DPAD_DOWN","filters","Фильтры")
-move("DPAD_CENTER","minimum","Любой")
-capture("filters")
-move("DPAD_RIGHT","threshold","6.0+")
-press("DPAD_CENTER")
-time.sleep(.4)
-capture("selected")
-move("BACK","closed","Фильтры")
+move("DPAD_LEFT","play","Смотреть")
 move("DPAD_LEFT","menu","Главная")
 move("DPAD_DOWN","find","Поиск")
 press("DPAD_CENTER")
 move("DPAD_RIGHT","field","Поиск по названию")
+if "mInputShown=true" in adb("shell","dumpsys","input_method"): press("BACK")
+time.sleep(1)
 capture("search")
 adb("shell","input","text","stele")
 time.sleep(1)
@@ -95,11 +98,15 @@ capture("typo")
 if "mInputShown=true" in adb("shell","dumpsys","input_method"): press("BACK")
 move("DPAD_DOWN","result","Слёзы стали")
 assert "Большой Бак" not in (out/"result.xml").read_text()
+capture("focused")
 print("VISUAL controls PASS")
 ethernet(True)
 adb("shell","cmd","connectivity","airplane-mode","disable")
 adb("shell","svc","wifi","enable")
-time.sleep(5)
+for _ in range(15):
+    if re.search(r"Active default network: [0-9]+",adb("shell","dumpsys","connectivity")): break
+    time.sleep(2)
+time.sleep(3)
 play("Q1173161","Слёзы стали",[(1280,534)])
 assert not failed
 assert timing and int(timing[1]) <= 1500

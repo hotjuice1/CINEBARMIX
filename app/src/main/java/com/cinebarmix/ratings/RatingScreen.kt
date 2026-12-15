@@ -106,6 +106,7 @@ fun RatingScreen(items: List<RatedTitle>, orderedIds: List<String>, supports: (T
         if (key in favorites) prefs.edit().remove(key).apply() else prefs.edit().putBoolean(key, true).apply()
         revision++
     }
+    val firstResult = remember { FocusRequester() }
     val field = remember { FocusRequester() }
     var banner by rememberSaveable { mutableIntStateOf(0) }
     var filtering by remember { mutableStateOf<Boolean>(false) }
@@ -205,7 +206,7 @@ fun RatingScreen(items: List<RatedTitle>, orderedIds: List<String>, supports: (T
                             Row(Modifier.fillMaxWidth().height(if (search) 78.dp else 68.dp),
                                 verticalAlignment = Alignment.CenterVertically) {
                                 if (search) {
-                                    SearchDialog(query, field, nav, catalogTab) { query = it }
+                                    SearchDialog(query, field, nav, catalogTab, if (results.isEmpty()) null else firstResult) { query = it }
                                     Spacer(Modifier.width(20.dp))
                                 } else {
                                     Txt(heading, 35, FontWeight.SemiBold)
@@ -225,7 +226,7 @@ fun RatingScreen(items: List<RatedTitle>, orderedIds: List<String>, supports: (T
                                 if (results.isEmpty()) Txt(section.empty ?: if (query.isBlank()) "Пока здесь ничего нет."
                                     else "Ничего не найдено в загруженном каталоге. Попробуйте другое название или меньше слов.", 24)
                                 else ShelfRow(results, section == Section.HISTORY, nav,
-                                    if (search) field else catalogTab, favorites, ::toggle, supports) { detailKey = it.key }
+                                    if (search) field else catalogTab, favorites, ::toggle, supports, if (search) firstResult else null) { detailKey = it.key }
                                 val continued = results.filter { it.title.key in bookmarks }
                                 if (home && continued.isNotEmpty()) {
                                     Txt("Продолжить просмотр", 35, FontWeight.SemiBold)
@@ -476,12 +477,14 @@ private fun Hero(title: Title, first: FocusRequester, nav: FocusRequester, filte
 
 @Composable
 private fun ShelfRow(entries: List<RatedTitle>, wide: Boolean, menu: FocusRequester, upTarget: FocusRequester?,
-                     favorites: Set<String>, toggle: (Title) -> Unit, supports: (Title) -> Boolean, open: (Title) -> Unit) {
+                     favorites: Set<String>, toggle: (Title) -> Unit, supports: (Title) -> Boolean, firstResult: FocusRequester? = null, open: (Title) -> Unit) {
     LazyRow(horizontalArrangement = Arrangement.spacedBy(27.dp), contentPadding = PaddingValues(
         horizontal = if (wide) 0.dp else 24.dp, vertical = 24.dp)) {
         itemsIndexed(entries, key = { _, item -> item.title.key }) { index, item ->
             CatalogCard(item.title, wide, supports(item.title), item.title.key in favorites,
-                Modifier.width(if (wide) 487.dp else 272.dp).focusProperties {
+                Modifier.width(if (wide) 487.dp else 272.dp)
+                    .then(if (index == 0 && firstResult != null) Modifier.focusRequester(firstResult) else Modifier)
+                    .focusProperties {
                     if (index == 0) left = menu
                     if (upTarget != null) up = upTarget
                 }, { toggle(item.title) }) { open(item.title) }
@@ -527,7 +530,7 @@ private fun CatalogCard(title: Title, wide: Boolean, available: Boolean, favorit
 
 @Composable
 private fun RowScope.SearchDialog(query: String, field: FocusRequester, nav: FocusRequester,
-                                  filters: FocusRequester, change: (String) -> Unit) {
+                                  filters: FocusRequester, first: FocusRequester?, change: (String) -> Unit) {
     var focused by remember { mutableStateOf<Boolean>(false) }
     Row(Modifier.weight(1f).fillMaxHeight().background(Color(0x12FFFFFF),CircleShape)
         .border(if (focused) 3.dp else 1.dp,if (focused) Gold else Color(0x44FFFFFF),CircleShape)
@@ -536,6 +539,13 @@ private fun RowScope.SearchDialog(query: String, field: FocusRequester, nav: Foc
         Spacer(Modifier.width(14.dp))
         BasicTextField(query, { change(it.take(160)) },
             Modifier.weight(1f).focusRequester(field).focusProperties { left = nav; right = filters }
+                .onPreviewKeyEvent {
+                    if (first == null || it.key != Key.DirectionDown) false
+                    else {
+                        if (it.type == KeyEventType.KeyDown) first.requestFocus()
+                        true
+                    }
+                }
                 .onFocusChanged { focused = it.isFocused }.semantics { contentDescription = "Поиск по названию" },
             singleLine = true, textStyle = androidx.compose.ui.text.TextStyle(color = Color.White,fontSize = 24.sp),
             cursorBrush = SolidColor(Gold),keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
@@ -661,35 +671,37 @@ private fun Details(item: RatedTitle, playable: Boolean, favorite: Boolean, togg
                     close: () -> Unit, play: () -> Unit) {
     val title = item.title
     val first = remember { FocusRequester() }
-    BackHandler(onBack = close)
+    val referenceDensity = LocalDensity.current
     Dialog(onDismissRequest = close, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Box(Modifier.fillMaxSize().background(Color(0x66000000)), contentAlignment = Alignment.Center) {
-            val shape = RoundedCornerShape(30.dp)
-            Box(Modifier.size(1798.dp,756.dp).clip(shape).background(Ink).border(1.dp,Color(0x44FFFFFF),shape)) {
-                Art(title,true)
-                GlassButton("Закрыть",Modifier.align(Alignment.TopEnd).padding(22.dp).size(54.dp),icon = "×",compact = true,click = close)
-                Column(Modifier.align(Alignment.BottomStart).padding(start = 95.dp,bottom = 94.dp).width(820.dp),
-                    verticalArrangement = Arrangement.spacedBy(17.dp)) {
-                    Txt(title.name,72,FontWeight.Bold)
-                    Txt("${title.year}  ·  ${title.genre()}",23,color = Color(0xFFE0CEBB))
-                    if (title.description.isNotBlank()) Txt(title.description,26,lines = 3)
-                    if (!playable) Txt("Нет подтверждённых источников для просмотра",23)
-                    if (item.ratings.isNotEmpty()) Txt(item.ratings.values.joinToString("    ") {
-                        it.source.label + " " + it.score.scoreText() + (it.votes?.let { n -> " ($n)" } ?: "") +
-                            (it.asOf?.let { date -> " · $date" } ?: "")
-                    } + " · Wikidata CC0",20,lines = 2)
-                    Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                        if (playable) GlassButton("Смотреть",Modifier.size(200.dp,77.dp).focusRequester(first),true,"▶",click = play)
-                        GlassButton(if (favorite) "В избранном" else "В избранное", Modifier.size(236.dp,77.dp)
-                            .then(if (!playable) Modifier.focusRequester(first) else Modifier),
-                            icon = if (favorite) "♥" else "♡",click = toggle)
+        CompositionLocalProvider(LocalDensity provides referenceDensity) {
+            Box(Modifier.fillMaxSize().background(Color(0x66000000)), contentAlignment = Alignment.Center) {
+                val shape = RoundedCornerShape(30.dp)
+                Box(Modifier.size(1798.dp,756.dp).clip(shape).background(Ink).border(1.dp,Color(0x44FFFFFF),shape)) {
+                    Art(title,true)
+                    GlassButton("Закрыть",Modifier.align(Alignment.TopEnd).padding(22.dp).size(54.dp),icon = "×",compact = true,click = close)
+                    Column(Modifier.align(Alignment.BottomStart).padding(start = 95.dp,bottom = 94.dp).width(820.dp),
+                        verticalArrangement = Arrangement.spacedBy(17.dp)) {
+                        Txt(title.name,72,FontWeight.Bold)
+                        Txt("${title.year}  ·  ${title.genre()}",23,color = Color(0xFFE0CEBB))
+                        if (title.description.isNotBlank()) Txt(title.description,26,lines = 3)
+                        if (!playable) Txt("Нет подтверждённых источников для просмотра",23)
+                        if (item.ratings.isNotEmpty()) Txt(item.ratings.values.joinToString("    ") {
+                            it.source.label + " " + it.score.scoreText() + (it.votes?.let { n -> " ($n)" } ?: "") +
+                                (it.asOf?.let { date -> " · $date" } ?: "")
+                        } + " · Wikidata CC0",20,lines = 2)
+                        Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                            if (playable) GlassButton("Смотреть",Modifier.size(200.dp,77.dp).focusRequester(first),true,"▶",click = play)
+                            GlassButton(if (favorite) "В избранном" else "В избранное", Modifier.size(236.dp,77.dp)
+                                .then(if (!playable) Modifier.focusRequester(first) else Modifier),
+                                icon = if (favorite) "♥" else "♡",click = toggle)
+                        }
+                    }
+                    if (title.credit.isNotBlank()) Box(Modifier.align(Alignment.BottomStart).padding(horizontal = 95.dp,vertical = 14.dp)) {
+                        Txt(title.credit,17,color = Muted,lines = 3)
                     }
                 }
-                if (title.credit.isNotBlank()) Box(Modifier.align(Alignment.BottomStart).padding(horizontal = 95.dp,vertical = 14.dp)) {
-                    Txt(title.credit,17,color = Muted,lines = 3)
-                }
             }
+            LaunchedEffect(Unit) { first.requestFocus() }
         }
-        LaunchedEffect(Unit) { first.requestFocus() }
     }
 }
