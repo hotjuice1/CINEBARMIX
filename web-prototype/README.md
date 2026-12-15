@@ -1,0 +1,3 @@
+# CINEBARMIX Web 0.5 TV Edition
+
+Owner-only prototype; excluded from Worker-team and main MVP. The local release archive contains index.html, glass.js and README.txt. This directory currently stores the UI patch only, not the complete prototype. To apply to the existing Web 0.4 TV Edition, place glass.js next to index.html and add `<script src="glass.js"></script>` before `</body>`. No external icon dependency. Original SVG outlines, smooth single border and footer removal. JavaScript syntax and archive integrity checked; browser and physical TV testing pending. Existing video sources unchanged.
