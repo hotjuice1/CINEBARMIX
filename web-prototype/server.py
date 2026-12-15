@@ -119,11 +119,34 @@ def kp_metadata(name,year,kind,original,imdb):
         score=float((x.get("rating") or {}).get("kp") or 0)
         votes=int((x.get("votes") or {}).get("kp") or 0)
         if not 0<score<=10 or votes<=0: return {}
-        return {"kp_rating":score,"kp_votes":votes,"kp_id":x["id"]}
+        return {"kp_rating":score,"kp_votes":votes,"kp_id":x["id"],"description_ru":str(x.get("shortDescription") or x.get("description") or "")[:1600],"description_source":"ПоискКино","description_url":"https://www.kinopoisk.ru/film/"+str(x["id"])+"/"}
     except (urllib.error.URLError,ValueError,TypeError,AttributeError): return {}
 
+def russian_metadata(name,year,original,imdb):
+    # Russian Wikipedia lead, only after identity verification via Wikidata.
+    if not year and not imdb: return {}
+    try:
+        for title in dict.fromkeys((name, name+" (фильм, "+year+")", name+" (фильм)")):
+            data=art_json("ru.wikipedia.org","/w/api.php",{"action":"query","titles":title,"redirects":1,"prop":"pageprops|extracts","exintro":1,"explaintext":1,"format":"json","formatversion":2})
+            pages=data.get("query",{}).get("pages",[])
+            if len(pages)!=1: continue
+            page=pages[0]
+            qid=page.get("pageprops",{}).get("wikibase_item","")
+            if not re.fullmatch(r"Q[0-9]+",qid): continue
+            entity=art_json("www.wikidata.org","/wiki/Special:EntityData/"+qid+".json",{}).get("entities",{}).get(qid,{})
+            claims=entity.get("claims",{})
+            def values(prop):
+                return [c.get("mainsnak",{}).get("datavalue",{}).get("value") for c in claims.get(prop,[])]
+            ids=values("P345")
+            if not imdb or imdb not in ids: continue
+            extract=str(page.get("extract") or "").strip()
+            if extract and re.search(r"[А-Яа-яЁё]",extract):
+                return {"description_ru":extract[:1000],"description_source":"Википедия (CC BY-SA)","description_url":"https://ru.wikipedia.org/?curid="+str(page["pageid"])}
+    except (urllib.error.URLError,ValueError,TypeError,KeyError,AttributeError): pass
+    return {}
+
 def match_art(name,year,kind,original=""):
-    key=('cinemeta-v3',name,year,kind,original,bool(os.environ.get('TMDB_READ_TOKEN','').strip()),bool(os.environ.get('POISKKINO_API_KEY','').strip()))
+    key=('cinemeta-v4',name,year,kind,original,bool(os.environ.get('TMDB_READ_TOKEN','').strip()),bool(os.environ.get('POISKKINO_API_KEY','').strip()))
     with ART_LOCK:
         hit=ART_CACHE.get(key)
         if hit and time.time()-hit[0]<86400: return hit[1]
@@ -180,6 +203,8 @@ def match_art(name,year,kind,original=""):
                         ii=info.get("query",{}).get("pages",[{}])[0].get("imageinfo",[{}])[0]
                         result={"poster":ii.get("thumburl",""),"source":"Wikimedia Commons","credit":ii.get("descriptionurl","")}
         result.update(kp_metadata(name,year,kind,original,result.get('imdb_id')))
+        if not result.get('description_ru') and not re.search(r'[А-Яа-яЁё]',str(result.get('description') or '')):
+            result.update(russian_metadata(name,year,original,result.get('imdb_id')))
         if result.get('poster'): art_disk_put(key,result)
         ART_CACHE[key]=(time.time(),result)
         if len(ART_CACHE)>2000: ART_CACHE.pop(next(iter(ART_CACHE)))
