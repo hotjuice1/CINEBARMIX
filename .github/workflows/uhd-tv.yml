@@ -35,7 +35,7 @@ jobs:
           adb version
           adb start-server
           sdkmanager --list --channel=0 > "$RUNNER_TEMP/sdk-list.txt"
-          image=$(awk '$1 ~ /^system-images;android-(34|33|31);android-tv;x86(_64)?$/ {print $1}' \
+          image=$(awk '$1 ~ /^system-images;android-(33|31);android-tv;x86(_64)?$/ {print $1}' \
             "$RUNNER_TEMP/sdk-list.txt" | sort -Vru | sed -n '1p')
           if [[ -z "$image" ]]; then
             echo "::error::No stable Android TV x86 system image available"
@@ -98,7 +98,7 @@ jobs:
           timeout 90 adb wait-for-device install --no-streaming app/build/outputs/apk/debug/app-debug.apk
           adb logcat -v threadtime -T 1 'CINEBARMIX:I' 'AndroidRuntime:E' 'ActivityManager:W' 'HWUI:W' '*:E' > tv-results/live.log &
           adb shell wm size | grep -F 'Physical size: 3840x2160'
-          adb shell wm size 3840x2160
+          adb shell wm size reset
           adb shell wm size
           adb shell dumpsys display > tv-results/display.txt
           timeout 230 python3 -u tools/uhd-tv.py

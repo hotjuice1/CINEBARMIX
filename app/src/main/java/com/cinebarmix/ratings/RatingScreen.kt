@@ -119,8 +119,6 @@ fun RatingScreen(items: List<RatedTitle>, orderedIds: List<String>, supports: (T
     val keyboard = LocalSoftwareKeyboardController.current
     var editing by remember { mutableStateOf<Boolean>(false) }
     val info = remember { FocusRequester() }
-    val mainRow = rememberLazyListState()
-    val resumeRow = rememberLazyListState()
     val cardTargets = remember { mutableMapOf<Pair<String, String>, FocusRequester>() }
     var anchor by remember { mutableStateOf<FocusAnchor?>(null) }
     var restoring by remember { mutableStateOf<Boolean>(false) }
@@ -171,6 +169,10 @@ fun RatingScreen(items: List<RatedTitle>, orderedIds: List<String>, supports: (T
     val nav = menu.getValue(section)
     val continued = if (home) results.filter { it.title.key in bookmarks } else emptyList()
     val scrollKey = remember(section, filters, years, active) { Any() }
+    // A changed sort must start at the first result. Reusing the previous lazy
+    // state pins its first visible ID even when that film now ranks third.
+    val mainRow = key(scrollKey) { rememberLazyListState() }
+    val resumeRow = key(scrollKey) { rememberLazyListState() }
     val firstResult = results.firstOrNull()?.let { cardTargets.getOrPut("main" to it.title.key) { FocusRequester() } }
     fun open(title: Title) {
         if (detailKey == null && !restoring) detailKey = title.key
@@ -190,7 +192,7 @@ fun RatingScreen(items: List<RatedTitle>, orderedIds: List<String>, supports: (T
         lastControl = target
     }
     LaunchedEffect(scrollKey, query) {
-        if (!restoring) {
+        if (!restoring || anchor == null) {
             scroll.scrollTo(0)
             if (results.isNotEmpty()) mainRow.scrollToItem(0)
             if (continued.isNotEmpty()) resumeRow.scrollToItem(0)

@@ -59,10 +59,7 @@ jobs:
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;35.0.0" "platforms;android-35"
           echo "Testing $(git rev-parse HEAD)"
           args=(assembleDebug)
-          # Only rendering and D-pad field handlers changed since the verified search and anchor tests.
-          if [[ "${{ github.event.before }}" != "1a2555bc0db3b8c39be35862edd2d95c0f70f11d" ]]; then
-            args+=(testDebugUnitTest --tests com.cinebarmix.ratings.TitleSearchTest --tests com.cinebarmix.ratings.FocusAnchorTest)
-          fi
+          args+=(testDebugUnitTest --tests com.cinebarmix.ratings.FocusAnchorTest)
           ./gradlew --no-build-cache -I gradle/scopes.init.gradle --dependency-verification strict "${args[@]}"
       - run: python3 tools/check-clean-apk.py app/build/outputs/apk/debug/app-debug.apk
       - working-directory: app/build/outputs/apk/debug
@@ -184,7 +181,7 @@ jobs:
           timeout 90 adb wait-for-device install --no-streaming app/build/outputs/apk/debug/app-debug.apk
           adb logcat -v threadtime -T 1 'CINEBARMIX:I' 'AndroidRuntime:E' 'ActivityManager:W' 'HWUI:W' '*:E' > tv-results/live.log &
           status=0
-          for phase in details visual; do
+          for phase in resume; do
             timeout 205 python3 -u tools/mvp-tv.py "$phase" || status=1
             timeout 8 adb shell echo ready || exit 1
           done

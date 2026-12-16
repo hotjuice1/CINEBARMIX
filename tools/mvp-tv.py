@@ -113,6 +113,12 @@ elif phase=="playback":
     info()
     play("Q1173161","Подробнее",[(1280,534)])
     assert not failed
+elif phase=="resume":
+    info()
+    play("Q1173161","Подробнее",[(1280,534)])
+    assert not failed
+    play("Q1173161","Подробнее",[(1280,534)],resume=True)
+    assert not failed
 elif phase=="visual":
     time.sleep(2)
     capture("home")
