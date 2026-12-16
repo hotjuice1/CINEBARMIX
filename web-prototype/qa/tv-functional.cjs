@@ -31,7 +31,7 @@ try{for(const viewport of [{width:1920,height:1080},{width:3840,height:2160}]){
    const id=new URL(regular.src).pathname.split('/')[3];
    await page.evaluate(()=>closeFilm());
    await nav('RUTUBE').click();await page.locator('#channelHub').click();
-   await page.evaluate(id=>{channelCards=[{id:'rt:'+id,rutube:[id],name:'Playback parity fixture',type:'Фильмы',original:'RUTUBE',genre:'Не указан',quality:'Не проверено',available:true,color:'#49382f',symbol:'▷'}];channelScope='123';channelQuery='Playback parity fixture';channelRender();},id);
+   await page.evaluate(id=>{channelCards=[{id:'rt:'+id,rutube:[id],name:'Playback parity fixture',type:'Фильмы',original:'RUTUBE',genre:'Не указан',quality:'Не проверено',available:true,color:'#49382f',symbol:'▷'}];channelScope='123';channelQuery='Playback parity fixture';focusControl($('channelSearch'));channelRender();},id);
    const item=page.locator('.poster[data-film-id="rt:'+id+'"]').first();await item.waitFor();await item.focus();await page.keyboard.press('Enter');await page.keyboard.press('Enter');await frame.waitFor({state:'attached'});
    assert.deepEqual(await frame.evaluate(f=>({src:f.getAttribute('src'),sandbox:f.getAttribute('sandbox'),allow:f.getAttribute('allow'),referrer:f.referrerPolicy})),regular);
    const result=await page.evaluate(()=>{
