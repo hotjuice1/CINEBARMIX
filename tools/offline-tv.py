@@ -27,26 +27,10 @@ move("DPAD_DOWN", "sort", "Исходный")
 move("DPAD_RIGHT", "year", "По году")
 press("DPAD_CENTER")
 
-def current(step):
-    time.sleep(.6)
-    data = adb("exec-out", "rm -f /sdcard/step.xml; uiautomator dump /sdcard/step.xml >/dev/null && cat /sdcard/step.xml")
-    (out / (step+".xml")).write_text(data)
-    labels = helpers["focused_labels"](data)
-    print(step,labels)
-    return labels
-
-press("DPAD_DOWN")
-current("period")
-# Hardware D-pad path. Do not send BACK to the dialog based on stale IME state.
-press("DPAD_DOWN")
-for step in range(3):
-    labels=current("footer"+str(step))
-    if "Применить" in labels:
-        break
-    assert "Сбросить" in labels or "Отмена" in labels,labels
-    press("DPAD_LEFT")
-else:
-    raise RuntimeError("Cannot reach Apply")
+# UiAutomation can return a null root while the input method is changing.
+# Wait for the focused node without replaying the key or reusing an old dump.
+move("DPAD_DOWN", "period", "Год от")
+move("DPAD_DOWN", "footer", "Применить")
 move("DPAD_CENTER", "applied", "Фильтры")
 root = ET.parse(out / "applied.xml")
 cards = [n for n in root.iter("node") if n.get("content-desc") in {
