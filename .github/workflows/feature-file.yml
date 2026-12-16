@@ -1,0 +1,28 @@
+name: Check licensed feature file
+on:
+  push:
+    branches: [spike/dec-006-catalog]
+    paths: ['.github/workflows/feature-file.yml']
+permissions: {}
+jobs:
+  media:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - name: Require direct HTTPS, byte ranges and a complete HD film
+        env:
+          URL: 'https://upload.wikimedia.org/wikipedia/commons/1/16/All_Creatures_Welcome_-_official_version_(SUBs-DE-EN).webm'
+        run: |
+          set -eu
+          curl --proto '=https' -A 'CINEBARMIX/0.1 (https://github.com/hotjuice1/CINEBARMIX)' -fsS --max-time 30 --max-filesize 1048576 --range 0-1048575 -D headers -o film.webm "$URL"
+          grep -Ei '^(HTTP/|Content-Type:|Content-Range:)' headers
+          grep -Eq '^HTTP/[^ ]+ 206' headers
+          grep -Eiq '^Content-Range: bytes 0-1048575/[0-9]+' headers
+          grep -Eiq '^Content-Type: video/webm' headers
+          test "$(stat -c %s film.webm)" = 1048576
+          if ! command -v ffprobe; then
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq --no-install-recommends ffmpeg
+          fi
+          ffprobe -v error -protocol_whitelist file -show_entries stream=codec_name,width,height,channels:format=duration -of json film.webm | tee info.json
+          jq -e '(.format.duration|tonumber|floor|.>=5210 and .<=5212) and any(.streams[]; .codec_name=="vp9" and .width==1920 and .height==1080) and any(.streams[]; .codec_name=="opus" and .channels>0)' info.json
