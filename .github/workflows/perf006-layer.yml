@@ -1,0 +1,38 @@
+name: Performance 006 compositor hint experiment
+on:
+  push:
+    branches: [performance/tv-optimization]
+    paths:
+      - 'performance/layer006.cjs'
+      - 'performance/layer-animation006.cjs'
+      - '.github/workflows/perf006-layer.yml'
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    strategy:
+      fail-fast: false
+      matrix:
+        profile: [plain, images-cpu4]
+    env:
+      WIDTH: 3840
+      PROFILE: ${{ matrix.profile }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --package-lock=false playwright@1.52.0 pngjs@7.0.0
+      - run: npx playwright install chromium
+      - run: node performance/layer006.cjs
+      - if: matrix.profile == 'images-cpu4'
+        run: node performance/layer-animation006.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: layer006-${{ matrix.profile }}
+          path: web-prototype/qa/evidence/
