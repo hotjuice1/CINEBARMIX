@@ -35,6 +35,22 @@ for i in $(seq 1 5); do
   sleep 1
 done
 adb shell pidof "$pkg"
+# Repeated native remote navigation with periodic memory snapshots.
+adb shell dumpsys meminfo "$pkg" > "$out/memory-before.txt"
+adb shell dumpsys gfxinfo "$pkg" reset
+for i in $(seq 1 30); do
+  adb shell input keyevent KEYCODE_DPAD_DOWN KEYCODE_DPAD_CENTER
+  sleep 0.4
+  adb shell input keyevent KEYCODE_BACK
+  sleep 0.4
+  adb shell pidof "$pkg" >/dev/null
+  if (( i % 10 == 0 )); then
+    adb shell dumpsys meminfo "$pkg" > "$out/memory-cycle-$i.txt"
+    adb exec-out screencap -p > "$out/cycle-$i.png"
+  fi
+done
+adb shell dumpsys gfxinfo "$pkg" framestats > "$out/navigation-framestats.txt"
+adb shell dumpsys meminfo "$pkg" > "$out/memory-after.txt"
 adb shell dumpsys activity activities > "$out/activities.txt"
 adb logcat -d -b crash > "$out/crash.txt"
 if grep -q "Process: $pkg," "$out/crash.txt"; then exit 1; fi
