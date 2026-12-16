@@ -1,0 +1,3 @@
+# HANDOFF 006 — experimental screen restore
+Base b0e07292882edbcdbcf268aaf50b0e0d83972a1f; only performance/tv-optimization writes.
+Candidate: batch child transfer, reuse known top-window geometry (only top scroll, settled virtual window, no focused content/pin), build filter chrome before geometry, re-observe only retained cards, reuse normalized snapshot once. Root replacement alternative behind SCREEN_REUSE_ROOT; default false until comparison. No CSS/animation edits. Trace and performance comparison pending.
