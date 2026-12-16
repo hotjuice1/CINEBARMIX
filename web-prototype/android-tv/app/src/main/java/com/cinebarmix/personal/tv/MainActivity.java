@@ -47,7 +47,11 @@ public final class MainActivity extends Activity {
             }
             @Override public WebResourceResponse shouldInterceptRequest(WebView view,WebResourceRequest req) {
                 Uri u=req.getUrl();
-                if(!local(u)) return null;
+                if(!local(u)) {
+                    // Reject cleartext network resources; HTTPS provider requests remain untouched.
+                    if("http".equalsIgnoreCase(u.getScheme())) return json(403,"{\"error\":\"Cleartext blocked\"}");
+                    return null;
+                }
                 if(!"GET".equals(req.getMethod()))return json(405,"{\"error\":\"Method not allowed\"}");
                 try {
                     switch(u.getPath()) {

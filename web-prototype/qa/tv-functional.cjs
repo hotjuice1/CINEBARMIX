@@ -48,6 +48,13 @@ try{for(const viewport of [{width:1920,height:1080},{width:3840,height:2160}]){
    });
    assert.deepEqual(result,[['b'.repeat(32)],['c'.repeat(32)]]);
  });
+ await check('AdShield prefers known open streams without overriding explicit selection',async()=>{
+   const result=await page.evaluate(()=>{
+     const f={id:'bunny',rutube:['d'.repeat(32)]},before=page,keys=playbackIdentityKeys(f),saved=keys.map(k=>[k,localStorage.getItem('cineweb.'+k)]);
+     try{keys.forEach(k=>localStorage.removeItem('cineweb.'+k));page='RUTUBE';const preferred=preferredProvider(f);rememberProvider(f,'RUTUBE');return [preferred,preferredProvider(f)]}
+     finally{page=before;for(const [k,v] of saved){if(v===null)localStorage.removeItem('cineweb.'+k);else localStorage.setItem('cineweb.'+k,v)}}
+   });assert.deepEqual(result,['FAU','RUTUBE']);
+ });
  await check('RUTUBE identical embed path and ad event isolation',async()=>{
    await nav('Фильмы').click();
    const card=page.locator('.poster[data-film-id="sannikov"]').first();
@@ -64,7 +71,7 @@ try{for(const viewport of [{width:1920,height:1080},{width:3840,height:2160}]){
      const f=document.querySelector('#embedSlot iframe');
      const emit=(type,data={},origin='https://rutube.ru',source=f.contentWindow)=>window.dispatchEvent(new MessageEvent('message',{origin,source,data:JSON.stringify({type,data})}));
      emit('player:durationChange',{duration:7200});emit('player:currentTime',{time:120});
-     const before={time:rutubeTime,duration:rutubeDuration};
+     const before={time:rutubeTime,duration:rutubeDuration};const logStart=adShieldEvents.length;
      emit('player:rollState',{state:'play'},'https://example.org');const rejectedOrigin=!rutubeAd;
      emit('player:rollState',{state:'play'},'https://rutube.ru',window);const rejectedSource=!rutubeAd;
      emit('player:rollState',{state:'play'});emit('player:currentTime',{time:5});emit('player:durationChange',{duration:30});
@@ -72,9 +79,9 @@ try{for(const viewport of [{width:1920,height:1080},{width:3840,height:2160}]){
      emit('player:rollState',{state:'complete'});emit('player:currentTime',{time:121});
      const after={ad:rutubeAd,disabled:$('cinemaSeek').disabled,time:rutubeTime,duration:rutubeDuration};
      emit('player:adStart');const aliasStart=rutubeAd;emit('player:adEnd');const aliasEnd=!rutubeAd;
-     return {before,during,after,rejectedOrigin,rejectedSource,aliasStart,aliasEnd};
+     return {before,during,after,rejectedOrigin,rejectedSource,aliasStart,aliasEnd,log:adShieldEvents.slice(logStart).map(x=>x.kind)};
    });
-   assert.deepEqual(result,{before:{time:120,duration:7200},during:{ad:true,disabled:true,seekRejected:true,time:120,duration:7200},after:{ad:false,disabled:false,time:121,duration:7200},rejectedOrigin:true,rejectedSource:true,aliasStart:true,aliasEnd:true});
+   assert.deepEqual(result,{before:{time:120,duration:7200},during:{ad:true,disabled:true,seekRejected:true,time:120,duration:7200},after:{ad:false,disabled:false,time:121,duration:7200},rejectedOrigin:true,rejectedSource:true,aliasStart:true,aliasEnd:true,log:['roll:play','roll:complete','player:adStart','player:adEnd']});
    await page.evaluate(()=>closeFilm());
  });
  await check('direct player volume initialization and adjustment',async()=>{await nav('Фильмы').click();await page.evaluate(()=>localStorage.setItem('cineweb.cinemaVolume','0.35'));const card=page.locator('.poster[data-film-id="bunny"]').first();await card.focus();await page.keyboard.press('Enter');await page.keyboard.press('Enter');await page.locator('#modal.playing').waitFor();await page.waitForTimeout(300);assert.equal(await page.locator('#cinemaVolumeWrap').evaluate(e=>e.classList.contains('volume-feedback')),false);assert.equal(await page.locator('#video').evaluate(e=>e.volume),0.35);await page.locator('#cinemaMute').focus();await page.keyboard.press('Enter');assert.equal(await page.evaluate(()=>document.activeElement.id),'cinemaVolume');await page.keyboard.press('ArrowUp');assert.equal(await page.locator('#video').evaluate(e=>e.volume),0.4);assert.equal(await page.locator('#cinemaVolumeWrap').evaluate(e=>e.classList.contains('volume-feedback')),true);await page.keyboard.press('Escape');assert.equal(await page.locator('#modal').evaluate(e=>e.open),true);await page.keyboard.press('Escape');await page.locator('#modal').waitFor({state:'hidden'})});
