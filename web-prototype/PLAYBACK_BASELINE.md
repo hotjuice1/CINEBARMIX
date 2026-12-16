@@ -39,3 +39,7 @@ This is a positive owner observation, not a universal guarantee of ad-free RUTUB
 ## Future acceptance / rollback
 
 When a playback regression is reported, compare against this exact release/tag and verify same permitted video ID in main catalog and subscribed channels, repeat after restart, and distinguish real content progress from ad/ready events. Preserve the existing release and its tag; do not rewrite history. If a change regresses playback, revert the specific new runtime change in the owner branch, using the reference source and APK for comparison. No changes to main or other branches. A full multi-video physical-TV regression and precise cause of the earlier ad difference remain unverified.
+
+## 2026-12-16: owner-reported regression after release 78
+
+Owner reported «Появилась реклама» after release 78 was recommended. Installed hash, exact video ID and repeat-test evidence are not supplied. Git comparison 67f1709..dfaba92 shows runtime edits only in channel rendering and grid reuse; native shell and RUTUBE initialization unchanged. Live #5 remains inconclusive (no content progress). No causal link to ads established. Isolate the experiment by restoring the release 75 runtime except the status-only channel render optimization; retain fresh card creation when results actually change. No ad blocker or provider-session manipulation. Acceptance requires checking the same permitted video and both symptoms on the physical TV; release 75 remains the reference.
