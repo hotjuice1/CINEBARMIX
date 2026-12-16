@@ -76,6 +76,22 @@ try{for(const viewport of [{width:1920,height:1080},{width:3840,height:2160}]){
    const r=await page.evaluate(()=>{const id='A'.repeat(32),f=channelVideoCard({id,title:'Public video',duration:3600,author:{id:25963146},is_licensed:true},'Official');return [f.id,f.rutube[0],f.rtAuthorId,f.rtLicensed]});
    assert.deepEqual(r,['rt:'+'a'.repeat(32),'a'.repeat(32),'25963146',true]);
  });
+ await check('Channel background pagination pauses in modal and resumes after close',async()=>{
+   await nav('RUTUBE').click();await page.locator('#channelHub').click();
+   const state=await page.evaluate(async()=>{
+     const original=rutubeJson;let calls=0;
+     try{
+       channelReset();channelQuery='fixture';channelNext=[{id:'123',url:'/api/video/person/123/?page=1&limit=20',search:false}];
+       rutubeJson=async()=>{calls++;return {results:[]}};
+       scheduleChannelPage(10);openFilm(films.find(f=>f.id==='sannikov'),false);
+       await nextChannelPage();await new Promise(r=>setTimeout(r,40));
+       const paused=[calls,channelNext.length,channelPageDeferred];
+       closeFilm();await new Promise(r=>setTimeout(r,1300));
+       return {paused,resumed:[calls,channelNext.length,channelPageDeferred]};
+     }finally{rutubeJson=original;channelReset();if($('modal').open)closeFilm()}
+   });
+   assert.deepEqual(state,{paused:[0,1,true],resumed:[1,0,false]});
+ });
  await check('RUTUBE identical embed path and ad event isolation',async()=>{
    await nav('Фильмы').click();
    const card=page.locator('.poster[data-film-id="sannikov"]').first();

@@ -28,16 +28,26 @@ function summary(raw){const x=raw?.object||raw;return {id:String(x?.id||''),titl
  // Compare metadata for the user-reported channel; do not play unverified publications.
  try{const data=await api('/api/search/video/?'+new URLSearchParams({query:target.title,author_id:'32181632',page:'1',limit:'20'}));report.metadata.push({source:'ru2ch-search',rows:(data.results||[]).map(summary).filter(x=>x.author==='32181632')})}catch(e){report.metadata.push({source:'ru2ch-search',error:String(e)})}
  await page.evaluate(()=>{myChannels=[{id:'25963146',name:'Мосфильм',alias:'mosfilmofficial'}];save('myRutubeChannels',myChannels)});
- const network={};let recording=false;
- page.on('request',r=>{if(!recording)return;try{const u=new URL(r.url());if(u.origin!==root){const k=u.hostname+' '+r.resourceType();network[k]=(network[k]||0)+1}}catch{}});
+ const network={},playerNetwork={},failures={},httpErrors={};let recording=false;
+ function playerRequest(r){try{let f=r.frame();while(f){if(f.url().startsWith('https://rutube.ru/play/embed/'))return true;f=f.parentFrame()}return false}catch{return false}}
+ function countHost(map,r){try{const u=new URL(r.url());const k=u.hostname+' '+r.resourceType();map[k]=(map[k]||0)+1}catch{}}
+ page.on('requestfailed',r=>{if(recording&&playerRequest(r))countHost(failures,r)});
+ page.on('response',r=>{if(recording&&r.status()>=400&&playerRequest(r.request())){const k=new URL(r.url()).hostname+' '+r.status();httpErrors[k]=(httpErrors[k]||0)+1}});
+ async function cookieCounts(){const c=await page.context().cookies();const firstParty=c.filter(x=>/(^|\.)rutube\.ru$/.test(x.domain.replace(/^\./,'')));return {total:c.length,rutube:firstParty.length};}
+ page.on('request',r=>{if(!recording)return;try{const u=new URL(r.url());if(u.origin!==root){countHost(network,r);if(playerRequest(r))countHost(playerNetwork,r)}}catch{}});
  async function observe(section,open){
    await page.evaluate(()=>{adShieldEvents.length=0});
-   for(const k of Object.keys(network))delete network[k];recording=true;
+   for(const map of [network,playerNetwork,failures,httpErrors])for(const k of Object.keys(map))delete map[k];const cookiesBefore=await cookieCounts();recording=true;
    try{await open();const frame=page.locator('#embedSlot iframe');await frame.waitFor({state:'attached',timeout:20000});
      const src=await frame.getAttribute('src');assert.equal(new URL(src).pathname.split('/')[3],target.id);
-     await page.waitForTimeout(30000);
+     const frameConfig=await frame.evaluate(f=>({sandbox:f.getAttribute('sandbox'),allow:f.getAttribute('allow'),referrer:f.referrerPolicy}));
+     await page.waitForTimeout(10000);
+     let playRetry='not-needed';if(!await page.evaluate(()=>rutubeTime>0||rutubeAd||rutubePlaying)){playRetry='app-play-button';await page.locator('#cinemaPlay').click().catch(()=>{});}
+     await page.waitForTimeout(5000);
+     if(!await page.evaluate(()=>rutubeTime>0||rutubeAd||rutubePlaying)){const play=page.frameLocator('#embedSlot iframe').getByRole('button',{name:/^(play|play video|воспроизвести|смотреть)$/i}).first();if(await play.isVisible().catch(()=>false)){playRetry='provider-play-button';await play.click({timeout:3000}).catch(()=>{})}}
+     await page.waitForTimeout(20000);
      const state=await page.evaluate(()=>({events:adShieldEvents.slice(),time:rutubeTime,duration:rutubeDuration,ad:rutubeAd,ready:!!document.querySelector('#embedSlot iframe')?._ready}));
-     report.runs.push({section,src,network:{...network},...state,playbackObserved:state.time>0,adObserved:state.events.some(e=>e.kind==='player:adStart'||e.kind==='roll:play')});
+     report.runs.push({section,src,frameConfig,playRetry,cookiesBefore,cookiesAfter:await cookieCounts(),network:{...network},playerNetwork:{...playerNetwork},failures:{...failures},httpErrors:{...httpErrors},...state,playbackObserved:state.time>0,adObserved:state.events.some(e=>e.kind==='player:adStart'||e.kind==='roll:play')});
    }finally{recording=false;await page.evaluate(()=>closeFilm()).catch(()=>{})}
  }
  async function catalogue(){
