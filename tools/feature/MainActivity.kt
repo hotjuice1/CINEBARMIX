@@ -6,6 +6,9 @@ import androidx.activity.ComponentActivity
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
+import androidx.media3.datasource.DefaultHttpDataSource
+import androidx.media3.datasource.HttpDataSource
+import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.PlayerView
 
@@ -19,7 +22,11 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         val view = PlayerView(this)
         setContentView(view)
-        player = ExoPlayer.Builder(this).build()
+        val http = DefaultHttpDataSource.Factory()
+            .setUserAgent("CINEBARMIX/0.1 (https://github.com/hotjuice1/CINEBARMIX) Media3/1.3.1")
+        player = ExoPlayer.Builder(this)
+            .setMediaSourceFactory(DefaultMediaSourceFactory(http))
+            .build()
         view.player = player
         var frames = 0
         var seeking = false
@@ -32,7 +39,9 @@ class MainActivity : ComponentActivity() {
         }
         player.addListener(object : Player.Listener {
             override fun onPlayerError(error: PlaybackException) {
-                end("FAIL " + error.errorCodeName + " " + error.cause?.javaClass?.simpleName)
+                val response = error.cause as? HttpDataSource.InvalidResponseCodeException
+                end("FAIL " + error.errorCodeName + " http=" + response?.responseCode +
+                    " offset=" + response?.dataSpec?.position)
             }
             override fun onRenderedFirstFrame() { frames++ }
         })
