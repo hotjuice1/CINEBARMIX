@@ -1,0 +1,2 @@
+# HANDOFF 008 — experimental candidate
+Owner baseline f171e74be54ada8b6eb8fec34e0f5cee4b6a01a8, release 45. Current Liquid Motion CSS unchanged. Independent flags for scoped 4K opacity hint (006), coalesced navigation/one catalog snapshot, and bounded idle sorting warmup. All flags initially false; only measured winning changes may be selected. Prior 007 diagnostic stays in its historical commit; no low-resolution runtime integration. Tests pending.

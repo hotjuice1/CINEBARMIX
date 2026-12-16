@@ -1,0 +1,7385 @@
+{
+  "baseline": "b0e07292882edbcdbcf268aaf50b0e0d83972a1f",
+  "candidate": "7ee460eca5e77f4592497a1d471fb026a27df19e",
+  "layer_run": 49783144228,
+  "final_run": 49783853045,
+  "finalJob": {
+    "id": 153373715786,
+    "status": "completed",
+    "conclusion": "success"
+  },
+  "finalQA": {
+    "kind": "final006",
+    "results": [
+      {
+        "width": 3840,
+        "transitions": 20,
+        "hint": "opacity",
+        "filter": "PASS",
+        "detailBack": "PASS",
+        "animationCSS": "0.24s"
+      },
+      {
+        "width": 1920,
+        "transitions": 20,
+        "hint": "",
+        "filter": "PASS",
+        "detailBack": "PASS",
+        "animationCSS": "0s"
+      },
+      {
+        "width": 3840,
+        "transitions": 20,
+        "hint": "opacity",
+        "filter": "PASS",
+        "detailBack": "PASS",
+        "animationCSS": "0.24s"
+      }
+    ]
+  },
+  "owner": "b0e07292882edbcdbcf268aaf50b0e0d83972a1f",
+  "main": "56086ee02d8639790f9816817f28fb75d91e8b08",
+  "rows": [
+    {
+      "kind": "layer006",
+      "width": 3840,
+      "profile": "images-cpu4",
+      "rate": 4,
+      "variant": "before",
+      "metrics": {
+        "all": {
+          "n": 100,
+          "p50": 260.6000000000349,
+          "p95": 390.80000000004657,
+          "p99": 554.7999999999884,
+          "max": 565
+        },
+        "cold": {
+          "n": 5,
+          "p50": 306.3999999999651,
+          "p95": 410.9000000000233,
+          "p99": 410.9000000000233,
+          "max": 410.9000000000233
+        },
+        "repeat": {
+          "n": 95,
+          "p50": 260.6000000000349,
+          "p95": 390.80000000004657,
+          "p99": 565,
+          "max": 565
+        },
+        "cacheHits": {
+          "n": 68,
+          "p50": 256.1000000000349,
+          "p95": 389.9000000000233,
+          "p99": 554.7999999999884,
+          "max": 554.7999999999884
+        },
+        "reaction": {
+          "n": 100,
+          "p50": 5.2000000000116415,
+          "p95": 10.299999999988358,
+          "p99": 15.900000000023283,
+          "max": 17.5
+        },
+        "raf": {
+          "n": 100,
+          "p50": 133.3000000000011,
+          "p95": 266.6000000000022,
+          "p99": 299.89999999999964,
+          "max": 316.7000000000007
+        },
+        "longTasks": 126,
+        "longTaskMax": 265
+      },
+      "mem": [
+        {
+          "switches": 0,
+          "bytes": 2248784
+        },
+        {
+          "switches": 20,
+          "bytes": 2485972
+        },
+        {
+          "switches": 40,
+          "bytes": 2485424
+        },
+        {
+          "switches": 60,
+          "bytes": 2493980
+        },
+        {
+          "switches": 80,
+          "bytes": 2511920
+        },
+        {
+          "switches": 100,
+          "bytes": 2512396
+        }
+      ],
+      "qa": {
+        "reused": true,
+        "favReused": true,
+        "providerRefreshDeferred": true,
+        "favorite": "PASS",
+        "history": "PASS",
+        "filters": "PASS",
+        "catalog": "PASS",
+        "detailBack": "PASS",
+        "stats": {
+          "hits": 76,
+          "misses": 42,
+          "evictions": 37,
+          "stores": 114,
+          "refreshes": 1
+        }
+      },
+      "rows": [
+        {
+          "label": "Избранное",
+          "first": true,
+          "reaction": 9,
+          "elapsed": 319,
+          "hit": false,
+          "stats": {
+            "entries": 1,
+            "nodes": 736,
+            "posters": 64
+          }
+        },
+        {
+          "label": "Главная",
+          "first": false,
+          "reaction": 6.399999999965075,
+          "elapsed": 335.70000000001164,
+          "hit": true,
+          "stats": {
+            "entries": 1,
+            "nodes": 346,
+            "posters": 30
+          }
+        },
+        {
+          "label": "Фильмы",
+          "first": true,
+          "reaction": 5.599999999976717,
+          "elapsed": 306.3999999999651,
+          "hit": false,
+          "stats": {
+            "entries": 2,
+            "nodes": 1082,
+            "posters": 94
+          }
+        },
+        {
+          "label": "Главная",
+          "first": false,
+          "reaction": 9.599999999976717,
+          "elapsed": 284.8999999999651,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 977,
+            "posters": 90
+          }
+        },
+        {
+          "label": "Избранное",
+          "first": false,
+          "reaction": 3.5,
+          "elapsed": 283.70000000001164,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 1367,
+            "posters": 124
+          }
+        },
+        {
+          "label": "Фильмы",
+          "first": false,
+          "reaction": 3.5,
+          "elapsed": 213.70000000001164,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 1082,
+            "posters": 94
+          }
+        },
+        {
+          "label": "Избранное",
+          "first": false,
+          "reaction": 3.7999999999883585,
+          "elapsed": 271.20000000001164,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 1367,
+            "posters": 124
+          }
+        },
+        {
+          "label": "Главная",
+          "first": false,
+          "reaction": 3.5,
+          "elapsed": 246.59999999997672,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 977,
+            "posters": 90
+          }
+        },
+        {
+          "label": "Популярное",
+          "first": true,
+          "reaction": 7.2999999999883585,
+          "elapsed": 410.9000000000233,
+          "hit": false,
+          "stats": {
+            "entries": 3,
+            "nodes": 1713,
+            "posters": 154
+          }
+        },
+        {
+          "label": "Новинки",
+          "first": true,
+          "reaction": 5.5,
+          "elapsed": 190.40000000002328,
+          "hit": false,
+          "stats": {
+            "entries": 2,
+            "nodes": 1237,
+            "posters": 200
+          }
+        },
+        {
+          "label": "История",
+          "first": true,
+          "reaction": 5.300000000046566,
+          "elapsed": 231.70000000001164,
+          "hit": false,
+          "stats": {
+            "entries": 1,
+            "nodes": 503,
+            "posters": 136
+          }
+        },
+        {
+          "label": "Главная",
+          "first": false,
+          "reaction": 5.5,
+          "elapsed": 353.69999999995343,
+          "hit": false,
+          "stats": {
+            "entries": 2,
+            "nodes": 739,
+            "posters": 156
+          }
+        },
+        {
+          "label": "Избранное",
+          "first": false,
+          "reaction": 5.600000000034925,
+          "elapsed": 329.20000000001164,
+          "hit": false,
+          "stats": {
+            "entries": 3,
+            "nodes": 1475,
+            "posters": 220
+          }
+        },
+        {
+          "label": "Главная",
+          "first": false,
+          "reaction": 9.400000000023283,
+          "elapsed": 282.79999999998836,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 582,
+            "posters": 50
+          }
+        },
+        {
+          "label": "Фильмы",
+          "first": false,
+          "reaction": 8.099999999976717,
+          "elapsed": 300.79999999998836,
+          "hit": false,
+          "stats": {
+            "entries": 3,
+            "nodes": 1318,
+            "posters": 114
+          }
+        },
+        {
+          "label": "Избранное",
+          "first": false,
+          "reaction": 4.2999999999883585,
+          "elapsed": 180.69999999995343,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 1367,
+            "posters": 124
+          }
+        },
+        {
+          "label": "Главная",
+          "first": false,
+          "reaction": 0.7999999999883585,
+          "elapsed": 226.20000000001164,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 977,
+            "posters": 90
+          }
+        },
+        {
+          "label": "Фильмы",
+          "first": false,
+          "reaction": 4.199999999953434,
+          "elapsed": 386.19999999995343,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 1082,
+            "posters": 94
+          }
+        },
+        {
+          "label": "Главная",
+          "first": false,
+          "reaction": 4.400000000023283,
+          "elapsed": 236.40000000002328,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 977,
+            "posters": 90
+          }
+        },
+        {
+          "label": "Фильмы",
+          "first": false,
+          "reaction": 3.2000000000116415,
+          "elapsed": 80.90000000002328,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 1082,
+            "posters": 94
+          }
+        },
+        {
+          "label": "Избранное",
+          "first": false,
+          "reaction": 2.800000000046566,
+          "elapsed": 143.30000000004657,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 1367,
+            "posters": 124
+          }
+        },
+        {
+          "label": "Главная",
+          "first": false,
+          "reaction": 3.6000000000349246,
+          "elapsed": 251.90000000002328,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 977,
+            "posters": 90
+          }
+        },
+        {
+          "label": "Фильмы",
+          "first": false,
+          "reaction": 7.099999999976717,
+          "elapsed": 338.5999999999767,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 1082,
+            "posters": 94
+          }
+        },
+        {
+          "label": "Главная",
+          "first": false,
+          "reaction": 2.1000000000349246,
+          "elapsed": 210.90000000002328,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 977,
+            "posters": 90
+          }
+        },
+        {
+          "label": "Избранное",
+          "first": false,
+          "reaction": 10.199999999953434,
+          "elapsed": 554.7999999999884,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 1367,
+            "posters": 124
+          }
+        },
+        {
+          "label": "Фильмы",
+          "first": false,
+          "reaction": 10.299999999988358,
+          "elapsed": 281.70000000001164,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 1082,
+            "posters": 94
+          }
+        },
+        {
+          "label": "Избранное",
+          "first": false,
+          "reaction": 17.5,
+          "elapsed": 306.20000000001164,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 1367,
+            "posters": 124
+          }
+        },
+        {
+          "label": "Главная",
+          "first": false,
+          "reaction": 4.300000000046566,
+          "elapsed": 260.6000000000349,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 977,
+            "posters": 90
+          }
+        },
+        {
+          "label": "Популярное",
+          "first": false,
+          "reaction": 6.600000000034925,
+          "elapsed": 565,
+          "hit": false,
+          "stats": {
+            "entries": 3,
+            "nodes": 1713,
+            "posters": 154
+          }
+        },
+        {
+          "label": "Новинки",
+          "first": false,
+          "reaction": 4.600000000034925,
+          "elapsed": 366.29999999998836,
+          "hit": false,
+          "stats": {
+            "entries": 2,
+            "nodes": 1237,
+            "posters": 200
+          }
+        },
+        {
+          "label": "История",
+          "first": false,
+          "reaction": 15.900000000023283,
+          "elapsed": 247.90000000002328,
+          "hit": false,
+          "stats": {
+            "entries": 1,
+            "nodes": 503,
+            "posters": 136
+          }
+        },
+        {
+          "label": "Главная",
+          "first": false,
+          "reaction": 7.7999999999883585,
+          "elapsed": 334.79999999998836,
+          "hit": false,
+          "stats": {
+            "entries": 2,
+            "nodes": 739,
+            "posters": 156
+          }
+        },
+        {
+          "label": "Избранное",
+          "first": false,
+          "reaction": 13.600000000034925,
+          "elapsed": 390.80000000004657,
+          "hit": false,
+          "stats": {
+            "entries": 3,
+            "nodes": 1475,
+            "posters": 220
+          }
+        },
+        {
+          "label": "Главная",
+          "first": false,
+          "reaction": 6.600000000034925,
+          "elapsed": 294,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 582,
+            "posters": 50
+          }
+        },
+        {
+          "label": "Фильмы",
+          "first": false,
+          "reaction": 12.700000000011642,
+          "elapsed": 203.70000000001164,
+          "hit": false,
+          "stats": {
+            "entries": 3,
+            "nodes": 1318,
+            "posters": 114
+          }
+        },
+        {
+          "label": "Избранное",
+          "first": false,
+          "reaction": 0.8000000000465661,
+          "elapsed": 351,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 1367,
+            "posters": 124
+          }
+        },
+        {
+          "label": "Главная",
+          "first": false,
+          "reaction": 3.7000000000116415,
+          "elapsed": 288,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 977,
+            "posters": 90
+          }
+        },
+        {
+          "label": "Фильмы",
+          "first": false,
+          "reaction": 4.5,
+          "elapsed": 292.5999999999767,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 1082,
+            "posters": 94
+          }
+        },
+        {
+          "label": "Главная",
+          "first": false,
+          "reaction": 8,
+          "elapsed": 275.29999999998836,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 977,
+            "posters": 90
+          }
+        },
+        {
+          "label": "Фильмы",
+          "first": false,
+          "reaction": 3.7999999999883585,
+          "elapsed": 79.09999999997672,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 1082,
+            "posters": 94
+          }
+        },
+        {
+          "label": "Избранное",
+          "first": false,
+          "reaction": 5.600000000034925,
+          "elapsed": 249.90000000002328,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 1367,
+            "posters": 124
+          }
+        },
+        {
+          "label": "Главная",
+          "first": false,
+          "reaction": 0.7999999999883585,
+          "elapsed": 248.39999999996508,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 977,
+            "posters": 90
+          }
+        },
+        {
+          "label": "Фильмы",
+          "first": false,
+          "reaction": 6.2000000000116415,
+          "elapsed": 375,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 1082,
+            "posters": 94
+          }
+        },
+        {
+          "label": "Главная",
+          "first": false,
+          "reaction": 3.699999999953434,
+          "elapsed": 302.69999999995343,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 977,
+            "posters": 90
+          }
+        },
+        {
+          "label": "Избранное",
+          "first": false,
+          "reaction": 6,
+          "elapsed": 359.29999999998836,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 1367,
+            "posters": 124
+          }
+        },
+        {
+          "label": "Фильмы",
+          "first": false,
+          "reaction": 3,
+          "elapsed": 200.70000000001164,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 1082,
+            "posters": 94
+          }
+        },
+        {
+          "label": "Избранное",
+          "first": false,
+          "reaction": 2.7999999999883585,
+          "elapsed": 256.1000000000349,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 1367,
+            "posters": 124
+          }
+        },
+        {
+          "label": "Главная",
+          "first": false,
+          "reaction": 3.5,
+          "elapsed": 403.6000000000349,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 977,
+            "posters": 90
+          }
+        },
+        {
+          "label": "Популярное",
+          "first": false,
+          "reaction": 4.7999999999883585,
+          "elapsed": 216.79999999998836,
+          "hit": false,
+          "stats": {
+            "entries": 3,
+            "nodes": 1713,
+            "posters": 154
+          }
+        },
+        {
+          "label": "Новинки",
+          "first": false,
+          "reaction": 4.100000000034925,
+          "elapsed": 171.70000000001164,
+          "hit": false,
+          "stats": {
+            "entries": 2,
+            "nodes": 1237,
+            "posters": 200
+          }
+        },
+        {
+          "label": "История",
+          "first": false,
+          "reaction": 7.7000000000116415,
+          "elapsed": 281.5,
+          "hit": false,
+          "stats": {
+            "entries": 1,
+            "nodes": 503,
+            "posters": 136
+          }
+        },
+        {
+          "label": "Главная",
+          "first": false,
+          "reaction": 10.900000000023283,
+          "elapsed": 322.4000000000233,
+          "hit": false,
+          "stats": {
+            "entries": 2,
+            "nodes": 737,
+            "posters": 156
+          }
+        },
+        {
+          "label": "Избранное",
+          "first": false,
+          "reaction": 4.7000000000116415,
+          "elapsed": 222.79999999998836,
+          "hit": false,
+          "stats": {
+            "entries": 3,
+            "nodes": 1473,
+            "posters": 220
+          }
+        },
+        {
+          "label": "Главная",
+          "first": false,
+          "reaction": 5.2999999999883585,
+          "elapsed": 136.70000000001164,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 580,
+            "posters": 50
+          }
+        },
+        {
+          "label": "Фильмы",
+          "first": false,
+          "reaction": 6.599999999976717,
+          "elapsed": 249.29999999998836,
+          "hit": false,
+          "stats": {
+            "entries": 3,
+            "nodes": 1316,
+            "posters": 114
+          }
+        },
+        {
+          "label": "Избранное",
+          "first": false,
+          "reaction": 3.400000000023283,
+          "elapsed": 150.90000000002328,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 1367,
+            "posters": 124
+          }
+        },
+        {
+          "label": "Главная",
+          "first": false,
+          "reaction": 5.7000000000116415,
+          "elapsed": 217.90000000002328,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 977,
+            "posters": 90
+          }
+        },
+        {
+          "label": "Фильмы",
+          "first": false,
+          "reaction": 7.099999999976717,
+          "elapsed": 398.3999999999651,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 1082,
+            "posters": 94
+          }
+        },
+        {
+          "label": "Главная",
+          "first": false,
+          "reaction": 4.2999999999883585,
+          "elapsed": 236.19999999995343,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 977,
+            "posters": 90
+          }
+        },
+        {
+          "label": "Фильмы",
+          "first": false,
+          "reaction": 5.699999999953434,
+          "elapsed": 177.79999999998836,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 1082,
+            "posters": 94
+          }
+        },
+        {
+          "label": "Избранное",
+          "first": false,
+          "reaction": 5.5,
+          "elapsed": 209.39999999996508,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 1367,
+            "posters": 124
+          }
+        },
+        {
+          "label": "Главная",
+          "first": false,
+          "reaction": 3.900000000023283,
+          "elapsed": 199.20000000001164,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 977,
+            "posters": 90
+          }
+        },
+        {
+          "label": "Фильмы",
+          "first": false,
+          "reaction": 3.900000000023283,
+          "elapsed": 359.70000000001164,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 1082,
+            "posters": 94
+          }
+        },
+        {
+          "label": "Главная",
+          "first": false,
+          "reaction": 5.099999999976717,
+          "elapsed": 205.59999999997672,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 977,
+            "posters": 90
+          }
+        },
+        {
+          "label": "Избранное",
+          "first": false,
+          "reaction": 4.400000000023283,
+          "elapsed": 308.4000000000233,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 1367,
+            "posters": 124
+          }
+        },
+        {
+          "label": "Фильмы",
+          "first": false,
+          "reaction": 4.899999999965075,
+          "elapsed": 229.29999999998836,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 1082,
+            "posters": 94
+          }
+        },
+        {
+          "label": "Избранное",
+          "first": false,
+          "reaction": 1.1999999999534339,
+          "elapsed": 289.29999999998836,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 1367,
+            "posters": 124
+          }
+        },
+        {
+          "label": "Главная",
+          "first": false,
+          "reaction": 7.400000000023283,
+          "elapsed": 236.29999999998836,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 977,
+            "posters": 90
+          }
+        },
+        {
+          "label": "Популярное",
+          "first": false,
+          "reaction": 7.899999999965075,
+          "elapsed": 361.5,
+          "hit": false,
+          "stats": {
+            "entries": 3,
+            "nodes": 1713,
+            "posters": 154
+          }
+        },
+        {
+          "label": "Новинки",
+          "first": false,
+          "reaction": 5.599999999976717,
+          "elapsed": 212.89999999996508,
+          "hit": false,
+          "stats": {
+            "entries": 2,
+            "nodes": 1237,
+            "posters": 200
+          }
+        },
+        {
+          "label": "История",
+          "first": false,
+          "reaction": 1.2999999999883585,
+          "elapsed": 242.29999999998836,
+          "hit": false,
+          "stats": {
+            "entries": 1,
+            "nodes": 503,
+            "posters": 136
+          }
+        },
+        {
+          "label": "Главная",
+          "first": false,
+          "reaction": 5.5,
+          "elapsed": 214.59999999997672,
+          "hit": false,
+          "stats": {
+            "entries": 2,
+            "nodes": 739,
+            "posters": 156
+          }
+        },
+        {
+          "label": "Избранное",
+          "first": false,
+          "reaction": 4.899999999965075,
+          "elapsed": 190.79999999998836,
+          "hit": false,
+          "stats": {
+            "entries": 3,
+            "nodes": 1475,
+            "posters": 220
+          }
+        },
+        {
+          "label": "Главная",
+          "first": false,
+          "reaction": 5.2000000000116415,
+          "elapsed": 233.40000000002328,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 582,
+            "posters": 50
+          }
+        },
+        {
+          "label": "Фильмы",
+          "first": false,
+          "reaction": 5.699999999953434,
+          "elapsed": 200.79999999998836,
+          "hit": false,
+          "stats": {
+            "entries": 3,
+            "nodes": 1318,
+            "posters": 114
+          }
+        },
+        {
+          "label": "Избранное",
+          "first": false,
+          "reaction": 5,
+          "elapsed": 224.5,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 1367,
+            "posters": 124
+          }
+        },
+        {
+          "label": "Главная",
+          "first": false,
+          "reaction": 0.7000000000116415,
+          "elapsed": 223,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 977,
+            "posters": 90
+          }
+        },
+        {
+          "label": "Фильмы",
+          "first": false,
+          "reaction": 6.2999999999883585,
+          "elapsed": 269.69999999995343,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 1082,
+            "posters": 94
+          }
+        },
+        {
+          "label": "Главная",
+          "first": false,
+          "reaction": 5.2000000000116415,
+          "elapsed": 236.59999999997672,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 977,
+            "posters": 90
+          }
+        },
+        {
+          "label": "Фильмы",
+          "first": false,
+          "reaction": 7,
+          "elapsed": 250.90000000002328,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 1082,
+            "posters": 94
+          }
+        },
+        {
+          "label": "Избранное",
+          "first": false,
+          "reaction": 4.5,
+          "elapsed": 204.5,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 1367,
+            "posters": 124
+          }
+        },
+        {
+          "label": "Главная",
+          "first": false,
+          "reaction": 3.7000000000116415,
+          "elapsed": 290.5999999999767,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 977,
+            "posters": 90
+          }
+        },
+        {
+          "label": "Фильмы",
+          "first": false,
+          "reaction": 6.7999999999883585,
+          "elapsed": 366,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 1082,
+            "posters": 94
+          }
+        },
+        {
+          "label": "Главная",
+          "first": false,
+          "reaction": 3.1000000000349246,
+          "elapsed": 356.9000000000233,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 977,
+            "posters": 90
+          }
+        },
+        {
+          "label": "Избранное",
+          "first": false,
+          "reaction": 7.600000000034925,
+          "elapsed": 301.4000000000233,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 1367,
+            "posters": 124
+          }
+        },
+        {
+          "label": "Фильмы",
+          "first": false,
+          "reaction": 2.6000000000349246,
+          "elapsed": 344.1000000000349,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 1082,
+            "posters": 94
+          }
+        },
+        {
+          "label": "Избранное",
+          "first": false,
+          "reaction": 3.400000000023283,
+          "elapsed": 212.09999999997672,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 1367,
+            "posters": 124
+          }
+        },
+        {
+          "label": "Главная",
+          "first": false,
+          "reaction": 3.599999999976717,
+          "elapsed": 305.3999999999651,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 977,
+            "posters": 90
+          }
+        },
+        {
+          "label": "Популярное",
+          "first": false,
+          "reaction": 5,
+          "elapsed": 364.8999999999651,
+          "hit": false,
+          "stats": {
+            "entries": 3,
+            "nodes": 1713,
+            "posters": 154
+          }
+        },
+        {
+          "label": "Новинки",
+          "first": false,
+          "reaction": 0.7999999999883585,
+          "elapsed": 153.5,
+          "hit": false,
+          "stats": {
+            "entries": 2,
+            "nodes": 1237,
+            "posters": 200
+          }
+        },
+        {
+          "label": "История",
+          "first": false,
+          "reaction": 5.2999999999883585,
+          "elapsed": 236.29999999998836,
+          "hit": false,
+          "stats": {
+            "entries": 1,
+            "nodes": 503,
+            "posters": 136
+          }
+        },
+        {
+          "label": "Главная",
+          "first": false,
+          "reaction": 5.599999999976717,
+          "elapsed": 335.5999999999767,
+          "hit": false,
+          "stats": {
+            "entries": 2,
+            "nodes": 739,
+            "posters": 156
+          }
+        },
+        {
+          "label": "Избранное",
+          "first": false,
+          "reaction": 7,
+          "elapsed": 362.29999999998836,
+          "hit": false,
+          "stats": {
+            "entries": 3,
+            "nodes": 1475,
+            "posters": 220
+          }
+        },
+        {
+          "label": "Главная",
+          "first": false,
+          "reaction": 5.7999999999883585,
+          "elapsed": 279,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 582,
+            "posters": 50
+          }
+        },
+        {
+          "label": "Фильмы",
+          "first": false,
+          "reaction": 7.100000000034925,
+          "elapsed": 319.20000000001164,
+          "hit": false,
+          "stats": {
+            "entries": 3,
+            "nodes": 1318,
+            "posters": 114
+          }
+        },
+        {
+          "label": "Избранное",
+          "first": false,
+          "reaction": 4.900000000023283,
+          "elapsed": 217.20000000001164,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 1367,
+            "posters": 124
+          }
+        },
+        {
+          "label": "Главная",
+          "first": false,
+          "reaction": 3,
+          "elapsed": 245.29999999998836,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 977,
+            "posters": 90
+          }
+        },
+        {
+          "label": "Фильмы",
+          "first": false,
+          "reaction": 5.2999999999883585,
+          "elapsed": 142.29999999998836,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 1082,
+            "posters": 94
+          }
+        },
+        {
+          "label": "Главная",
+          "first": false,
+          "reaction": 4.7000000000116415,
+          "elapsed": 389.9000000000233,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 977,
+            "posters": 90
+          }
+        },
+        {
+          "label": "Фильмы",
+          "first": false,
+          "reaction": 6.099999999976717,
+          "elapsed": 292.8999999999651,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 1082,
+            "posters": 94
+          }
+        }
+      ],
+      "long": [
+        203,
+        83,
+        130,
+        130,
+        86,
+        55,
+        82,
+        94,
+        70,
+        190,
+        101,
+        73,
+        87,
+        108,
+        210,
+        50,
+        96,
+        71,
+        144,
+        58,
+        55,
+        94,
+        114,
+        52,
+        53,
+        66,
+        213,
+        52,
+        65,
+        70,
+        180,
+        64,
+        96,
+        225,
+        198,
+        134,
+        53,
+        54,
+        70,
+        201,
+        180,
+        226,
+        200,
+        79,
+        83,
+        265,
+        127,
+        165,
+        162,
+        73,
+        74,
+        60,
+        87,
+        165,
+        53,
+        87,
+        58,
+        75,
+        121,
+        83,
+        99,
+        109,
+        100,
+        105,
+        61,
+        54,
+        66,
+        75,
+        132,
+        105,
+        93,
+        155,
+        110,
+        51,
+        59,
+        86,
+        62,
+        143,
+        50,
+        72,
+        104,
+        86,
+        61,
+        94,
+        78,
+        55,
+        81,
+        72,
+        81,
+        58,
+        94,
+        56,
+        53,
+        62,
+        50,
+        63,
+        93,
+        117,
+        71,
+        64,
+        177,
+        50,
+        68,
+        50,
+        53,
+        80,
+        67,
+        51,
+        148,
+        72,
+        51,
+        52,
+        57,
+        86,
+        58,
+        139,
+        79,
+        205,
+        201,
+        66,
+        65,
+        50,
+        53,
+        54,
+        151,
+        50
+      ],
+      "intervals": [
+        149.94600000000003,
+        199.89999999999986,
+        200,
+        200,
+        133.39999999999964,
+        133.30000000000018,
+        100,
+        133.30000000000018,
+        299.89999999999964,
+        100,
+        100,
+        250,
+        83.39999999999964,
+        150,
+        266.59999999999945,
+        183.30000000000018,
+        116.69999999999982,
+        149.90000000000055,
+        116.70000000000073,
+        50,
+        116.63800000000083,
+        133.39999999999964,
+        150,
+        83.39999999999964,
+        233.1999999999989,
+        150,
+        133.3000000000011,
+        150,
+        233.39999999999964,
+        266.60000000000036,
+        83.29999999999927,
+        199.89999999999964,
+        283.2999999999993,
+        100,
+        133.3000000000011,
+        166.70000000000073,
+        183.29999999999927,
+        216.70000000000073,
+        116.70000000000073,
+        49.89999999999782,
+        133.27200000000084,
+        133.40000000000146,
+        133.20000000000073,
+        133.3000000000029,
+        266.6000000000022,
+        133.29999999999927,
+        100,
+        316.7000000000007,
+        83.30000000000291,
+        133.29999999999927,
+        100,
+        266.6000000000022,
+        133.3000000000029,
+        100,
+        133.29999999999927,
+        50,
+        116.69999999999709,
+        133.40000000000146,
+        116.59999999999854,
+        133.29999999999927,
+        150.10000000000218,
+        150,
+        150,
+        83.29999999999927,
+        166.70000000000073,
+        116.60000000000218,
+        150,
+        116.59999999999854,
+        183.29999999999927,
+        83.29999999999927,
+        133.29999999999927,
+        116.70000000000073,
+        150.09999999999854,
+        116.5,
+        100,
+        100,
+        116.59999999999854,
+        116.60000000000582,
+        133.3000000000029,
+        133.3000000000029,
+        150,
+        166.70000000000437,
+        249.90000000000146,
+        166.70000000000437,
+        116.69999999999709,
+        266.59999999999854,
+        116.59999999999854,
+        183.29999999999563,
+        83.30000000000291,
+        116.69999999999709,
+        100,
+        233.3000000000029,
+        266.8000000000029,
+        116.69999999999709,
+        250,
+        183.3000000000029,
+        99.90000000000146,
+        66.60000000000582,
+        250,
+        116.79999999999563
+      ],
+      "trace": {
+        "js": {
+          "count": 272,
+          "total_ms": 1271.4629999999981,
+          "n": 272,
+          "p50": 0.011,
+          "p95": 34.695,
+          "p99": 61.989,
+          "max": 68.701
+        },
+        "style": {
+          "count": 97,
+          "total_ms": 318.3619999999999,
+          "n": 97,
+          "p50": 0.852,
+          "p95": 19.489,
+          "p99": 32.665,
+          "max": 32.665
+        },
+        "layout": {
+          "count": 53,
+          "total_ms": 177.57299999999998,
+          "n": 53,
+          "p50": 0.875,
+          "p95": 20.6,
+          "p99": 25.892,
+          "max": 25.892
+        },
+        "paint": {
+          "count": 53,
+          "total_ms": 107.709,
+          "n": 53,
+          "p50": 0.124,
+          "p95": 6.408,
+          "p99": 10.405,
+          "max": 10.405
+        },
+        "raster": {
+          "count": 7145,
+          "total_ms": 5361.933999999965,
+          "n": 7145,
+          "p50": 0.408,
+          "p95": 3.749,
+          "p99": 6.291,
+          "max": 13.519
+        },
+        "composite": {
+          "count": 24,
+          "total_ms": 26.379,
+          "n": 24,
+          "p50": 0.983,
+          "p95": 1.765,
+          "p99": 3.772,
+          "max": 3.772
+        },
+        "decode": {
+          "count": 365,
+          "total_ms": 6.186999999999987,
+          "n": 365,
+          "p50": 0.015,
+          "p95": 0.033,
+          "p99": 0.039,
+          "max": 0.048
+        }
+      },
+      "traceSwitch": {
+        "out": [
+          188,
+          415.5,
+          233.79999999998836,
+          392.1000000000349,
+          230.29999999998836,
+          307.79999999998836,
+          279,
+          418.0999999999767,
+          427.6000000000349,
+          260,
+          260.29999999998836,
+          437.4000000000233
+        ],
+        "measurements": {
+          "fragmentAppend": [
+            4.899999999965075,
+            0.5999999999767169,
+            0.09999999997671694,
+            1.2000000000116415,
+            0,
+            1.1000000000349246,
+            0,
+            0.5,
+            2.5,
+            0.09999999997671694,
+            0.8000000000465661,
+            1.5,
+            0.09999999997671694,
+            1.7000000000116415,
+            0.5,
+            1,
+            0.8999999999650754,
+            0.9000000000232831,
+            0,
+            3.3999999999650754,
+            0,
+            1.8000000000465661,
+            0,
+            1.3999999999650754,
+            2.7999999999883585,
+            0.7999999999883585,
+            0,
+            2.2000000000116415,
+            0.7000000000116415,
+            2.599999999976717,
+            0,
+            1.2999999999883585,
+            3,
+            0.1000000000349246,
+            0,
+            1.5,
+            0,
+            0.7999999999883585,
+            0,
+            1,
+            2,
+            0.29999999998835847,
+            0,
+            1,
+            0,
+            0.8000000000465661,
+            0.5,
+            0.09999999997671694
+          ],
+          "detachScreen": [
+            5.600000000034925,
+            4.400000000023283,
+            2.6000000000349246,
+            7.699999999953434,
+            1.400000000023283,
+            8.400000000023283,
+            3.7999999999883585,
+            10.099999999976717,
+            4.099999999976717,
+            4.2999999999883585,
+            2.7999999999883585,
+            3.7000000000116415
+          ],
+          "attachDOM": [
+            0.9000000000232831,
+            0.1000000000349246,
+            1,
+            0.7000000000116415,
+            0.29999999998835847,
+            0.5,
+            1,
+            0.40000000002328306,
+            1,
+            0.7000000000116415,
+            0.29999999998835847,
+            0.1000000000349246
+          ],
+          "virtualRange": [
+            0.20000000001164153,
+            0,
+            0.1000000000349246,
+            0,
+            0.09999999997671694,
+            0
+          ],
+          "syncVirtualGrids": [
+            0.20000000001164153,
+            0,
+            0.7000000000116415,
+            0,
+            0.1000000000349246,
+            0,
+            0.09999999997671694,
+            0,
+            0.3999999999650754,
+            0,
+            0.7999999999883585,
+            0
+          ],
+          "createGenrePicker": [
+            0.7000000000116415,
+            1,
+            0.7000000000116415,
+            0.6999999999534339,
+            1,
+            0.7000000000116415,
+            0.20000000001164153,
+            1.400000000023283,
+            1.1000000000349246,
+            0.8999999999650754,
+            0.5,
+            0.3999999999650754
+          ],
+          "restoreScreen": [
+            37.79999999998836,
+            18.5,
+            29.79999999998836,
+            24.399999999965075,
+            58.59999999997672,
+            32.70000000001164,
+            28.400000000023283,
+            34.40000000002328,
+            63.199999999953434,
+            18.5,
+            43.399999999965075,
+            15.900000000023283
+          ],
+          "render": [
+            44.399999999965075,
+            24.79999999998836,
+            33.600000000034925,
+            33.5,
+            61.59999999997672,
+            43.29999999998836,
+            34.59999999997672,
+            46.5,
+            68.40000000002328,
+            24.599999999976717,
+            46.399999999965075,
+            21.79999999998836
+          ]
+        },
+        "hits": 12,
+        "geometrySkips": 0
+      },
+      "background": {
+        "out": [
+          122.90000000002328,
+          493.4000000000233,
+          222.89999999996508,
+          392.20000000001164,
+          269.70000000001164,
+          233.59999999997672,
+          337.1000000000349,
+          308.3999999999651,
+          342.4000000000233,
+          459.20000000001164,
+          265.79999999998836,
+          300.20000000001164,
+          307,
+          244.59999999997672,
+          329.6000000000349,
+          468.9000000000233,
+          270.0999999999767,
+          467.5,
+          251.79999999998836,
+          305.4000000000233,
+          290.9000000000233,
+          260.69999999995343,
+          396.9000000000233,
+          366.70000000001164,
+          234.89999999996508,
+          420.6000000000349,
+          253.79999999998836,
+          469.4000000000233,
+          189.09999999997672,
+          407
+        ],
+        "long": [
+          81,
+          247,
+          70,
+          165,
+          105,
+          229,
+          204,
+          185,
+          144,
+          307,
+          87,
+          140,
+          85,
+          123,
+          139,
+          119,
+          205,
+          118,
+          65,
+          292,
+          141,
+          65,
+          98,
+          173,
+          148,
+          51,
+          171,
+          50,
+          97,
+          230,
+          143
+        ],
+        "refreshes": 1,
+        "metrics": {
+          "n": 30,
+          "p50": 305.4000000000233,
+          "p95": 469.4000000000233,
+          "p99": 493.4000000000233,
+          "max": 493.4000000000233
+        }
+      },
+      "scrollQA": {
+        "leftBefore": 447718,
+        "yBefore": 1086,
+        "reset": "PASS",
+        "focus": "PASS"
+      }
+    },
+    {
+      "kind": "layer006",
+      "width": 3840,
+      "profile": "images-cpu4",
+      "rate": 4,
+      "variant": "layer",
+      "metrics": {
+        "all": {
+          "n": 100,
+          "p50": 237.60000000003492,
+          "p95": 364.19999999995343,
+          "p99": 430.4000000000233,
+          "max": 436.79999999998836
+        },
+        "cold": {
+          "n": 5,
+          "p50": 235.29999999998836,
+          "p95": 436.79999999998836,
+          "p99": 436.79999999998836,
+          "max": 436.79999999998836
+        },
+        "repeat": {
+          "n": 95,
+          "p50": 237.70000000001164,
+          "p95": 364.19999999995343,
+          "p99": 430.4000000000233,
+          "max": 430.4000000000233
+        },
+        "cacheHits": {
+          "n": 68,
+          "p50": 238.40000000002328,
+          "p95": 364.19999999995343,
+          "p99": 430.4000000000233,
+          "max": 430.4000000000233
+        },
+        "reaction": {
+          "n": 100,
+          "p50": 4.900000000023283,
+          "p95": 8.099999999976717,
+          "p99": 9.599999999976717,
+          "max": 9.900000000023283
+        },
+        "raf": {
+          "n": 100,
+          "p50": 116.70000000000437,
+          "p95": 183.3000000000029,
+          "p99": 249.9000000000001,
+          "max": 266.7000000000007
+        },
+        "longTasks": 90,
+        "longTaskMax": 159
+      },
+      "mem": [
+        {
+          "switches": 0,
+          "bytes": 2234072
+        },
+        {
+          "switches": 20,
+          "bytes": 2478892
+        },
+        {
+          "switches": 40,
+          "bytes": 2470028
+        },
+        {
+          "switches": 60,
+          "bytes": 2483516
+        },
+        {
+          "switches": 80,
+          "bytes": 2502116
+        },
+        {
+          "switches": 100,
+          "bytes": 2504648
+        }
+      ],
+      "qa": {
+        "reused": true,
+        "favReused": true,
+        "providerRefreshDeferred": true,
+        "favorite": "PASS",
+        "history": "PASS",
+        "filters": "PASS",
+        "catalog": "PASS",
+        "detailBack": "PASS",
+        "stats": {
+          "hits": 76,
+          "misses": 42,
+          "evictions": 37,
+          "stores": 114,
+          "refreshes": 0
+        }
+      },
+      "rows": [
+        {
+          "label": "Избранное",
+          "first": true,
+          "reaction": 6.900000000023283,
+          "elapsed": 117.90000000002328,
+          "hit": false,
+          "stats": {
+            "entries": 1,
+            "nodes": 736,
+            "posters": 64
+          }
+        },
+        {
+          "label": "Главная",
+          "first": false,
+          "reaction": 5.7000000000116415,
+          "elapsed": 231,
+          "hit": true,
+          "stats": {
+            "entries": 1,
+            "nodes": 346,
+            "posters": 30
+          }
+        },
+        {
+          "label": "Фильмы",
+          "first": true,
+          "reaction": 6.199999999953434,
+          "elapsed": 436.79999999998836,
+          "hit": false,
+          "stats": {
+            "entries": 2,
+            "nodes": 1082,
+            "posters": 94
+          }
+        },
+        {
+          "label": "Главная",
+          "first": false,
+          "reaction": 5.900000000023283,
+          "elapsed": 192.90000000002328,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 977,
+            "posters": 90
+          }
+        },
+        {
+          "label": "Избранное",
+          "first": false,
+          "reaction": 1,
+          "elapsed": 131.79999999998836,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 1367,
+            "posters": 124
+          }
+        },
+        {
+          "label": "Фильмы",
+          "first": false,
+          "reaction": 7.099999999976717,
+          "elapsed": 219.79999999998836,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 1082,
+            "posters": 94
+          }
+        },
+        {
+          "label": "Избранное",
+          "first": false,
+          "reaction": 3.599999999976717,
+          "elapsed": 371,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 1367,
+            "posters": 124
+          }
+        },
+        {
+          "label": "Главная",
+          "first": false,
+          "reaction": 6.7999999999883585,
+          "elapsed": 256.1000000000349,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 977,
+            "posters": 90
+          }
+        },
+        {
+          "label": "Популярное",
+          "first": true,
+          "reaction": 6.2999999999883585,
+          "elapsed": 247.79999999998836,
+          "hit": false,
+          "stats": {
+            "entries": 3,
+            "nodes": 1713,
+            "posters": 154
+          }
+        },
+        {
+          "label": "Новинки",
+          "first": true,
+          "reaction": 1.2000000000116415,
+          "elapsed": 235.29999999998836,
+          "hit": false,
+          "stats": {
+            "entries": 2,
+            "nodes": 1237,
+            "posters": 200
+          }
+        },
+        {
+          "label": "История",
+          "first": true,
+          "reaction": 6.7000000000116415,
+          "elapsed": 205.70000000001164,
+          "hit": false,
+          "stats": {
+            "entries": 1,
+            "nodes": 503,
+            "posters": 136
+          }
+        },
+        {
+          "label": "Главная",
+          "first": false,
+          "reaction": 2.5,
+          "elapsed": 235,
+          "hit": false,
+          "stats": {
+            "entries": 2,
+            "nodes": 739,
+            "posters": 156
+          }
+        },
+        {
+          "label": "Избранное",
+          "first": false,
+          "reaction": 5.5,
+          "elapsed": 314,
+          "hit": false,
+          "stats": {
+            "entries": 3,
+            "nodes": 1475,
+            "posters": 220
+          }
+        },
+        {
+          "label": "Главная",
+          "first": false,
+          "reaction": 5.5,
+          "elapsed": 199.89999999996508,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 582,
+            "posters": 50
+          }
+        },
+        {
+          "label": "Фильмы",
+          "first": false,
+          "reaction": 4.5,
+          "elapsed": 156,
+          "hit": false,
+          "stats": {
+            "entries": 3,
+            "nodes": 1318,
+            "posters": 114
+          }
+        },
+        {
+          "label": "Избранное",
+          "first": false,
+          "reaction": 6,
+          "elapsed": 239.20000000001164,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 1367,
+            "posters": 124
+          }
+        },
+        {
+          "label": "Главная",
+          "first": false,
+          "reaction": 3.7000000000116415,
+          "elapsed": 228.20000000001164,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 977,
+            "posters": 90
+          }
+        },
+        {
+          "label": "Фильмы",
+          "first": false,
+          "reaction": 5,
+          "elapsed": 238.20000000001164,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 1082,
+            "posters": 94
+          }
+        },
+        {
+          "label": "Главная",
+          "first": false,
+          "reaction": 3.400000000023283,
+          "elapsed": 384.4000000000233,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 977,
+            "posters": 90
+          }
+        },
+        {
+          "label": "Фильмы",
+          "first": false,
+          "reaction": 5.599999999976717,
+          "elapsed": 176,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 1082,
+            "posters": 94
+          }
+        },
+        {
+          "label": "Избранное",
+          "first": false,
+          "reaction": 6,
+          "elapsed": 246.10000000003492,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 1367,
+            "posters": 124
+          }
+        },
+        {
+          "label": "Главная",
+          "first": false,
+          "reaction": 3.599999999976717,
+          "elapsed": 288.5,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 977,
+            "posters": 90
+          }
+        },
+        {
+          "label": "Фильмы",
+          "first": false,
+          "reaction": 3.400000000023283,
+          "elapsed": 227.5,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 1082,
+            "posters": 94
+          }
+        },
+        {
+          "label": "Главная",
+          "first": false,
+          "reaction": 6.5,
+          "elapsed": 205.59999999997672,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 977,
+            "posters": 90
+          }
+        },
+        {
+          "label": "Избранное",
+          "first": false,
+          "reaction": 3,
+          "elapsed": 221.69999999995343,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 1367,
+            "posters": 124
+          }
+        },
+        {
+          "label": "Фильмы",
+          "first": false,
+          "reaction": 6.5,
+          "elapsed": 273.5,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 1082,
+            "posters": 94
+          }
+        },
+        {
+          "label": "Избранное",
+          "first": false,
+          "reaction": 3.2999999999883585,
+          "elapsed": 214.5,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 1367,
+            "posters": 124
+          }
+        },
+        {
+          "label": "Главная",
+          "first": false,
+          "reaction": 3.8999999999650754,
+          "elapsed": 288.3999999999651,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 977,
+            "posters": 90
+          }
+        },
+        {
+          "label": "Популярное",
+          "first": false,
+          "reaction": 4.2999999999883585,
+          "elapsed": 229.89999999996508,
+          "hit": false,
+          "stats": {
+            "entries": 3,
+            "nodes": 1713,
+            "posters": 154
+          }
+        },
+        {
+          "label": "Новинки",
+          "first": false,
+          "reaction": 2.7999999999883585,
+          "elapsed": 260.1000000000349,
+          "hit": false,
+          "stats": {
+            "entries": 2,
+            "nodes": 1237,
+            "posters": 200
+          }
+        },
+        {
+          "label": "История",
+          "first": false,
+          "reaction": 3.900000000023283,
+          "elapsed": 237.70000000001164,
+          "hit": false,
+          "stats": {
+            "entries": 1,
+            "nodes": 503,
+            "posters": 136
+          }
+        },
+        {
+          "label": "Главная",
+          "first": false,
+          "reaction": 6,
+          "elapsed": 280.5999999999767,
+          "hit": false,
+          "stats": {
+            "entries": 2,
+            "nodes": 739,
+            "posters": 156
+          }
+        },
+        {
+          "label": "Избранное",
+          "first": false,
+          "reaction": 1,
+          "elapsed": 180,
+          "hit": false,
+          "stats": {
+            "entries": 3,
+            "nodes": 1475,
+            "posters": 220
+          }
+        },
+        {
+          "label": "Главная",
+          "first": false,
+          "reaction": 6.2000000000116415,
+          "elapsed": 198.89999999996508,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 582,
+            "posters": 50
+          }
+        },
+        {
+          "label": "Фильмы",
+          "first": false,
+          "reaction": 1,
+          "elapsed": 254.5,
+          "hit": false,
+          "stats": {
+            "entries": 3,
+            "nodes": 1318,
+            "posters": 114
+          }
+        },
+        {
+          "label": "Избранное",
+          "first": false,
+          "reaction": 5.600000000034925,
+          "elapsed": 299.1000000000349,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 1367,
+            "posters": 124
+          }
+        },
+        {
+          "label": "Главная",
+          "first": false,
+          "reaction": 3.800000000046566,
+          "elapsed": 237.60000000003492,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 977,
+            "posters": 90
+          }
+        },
+        {
+          "label": "Фильмы",
+          "first": false,
+          "reaction": 3.2999999999883585,
+          "elapsed": 158.19999999995343,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 1082,
+            "posters": 94
+          }
+        },
+        {
+          "label": "Главная",
+          "first": false,
+          "reaction": 6.099999999976717,
+          "elapsed": 251.89999999996508,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 977,
+            "posters": 90
+          }
+        },
+        {
+          "label": "Фильмы",
+          "first": false,
+          "reaction": 5.900000000023283,
+          "elapsed": 251.20000000001164,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 1082,
+            "posters": 94
+          }
+        },
+        {
+          "label": "Избранное",
+          "first": false,
+          "reaction": 3.2000000000116415,
+          "elapsed": 176.20000000001164,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 1367,
+            "posters": 124
+          }
+        },
+        {
+          "label": "Главная",
+          "first": false,
+          "reaction": 6.199999999953434,
+          "elapsed": 293.29999999998836,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 977,
+            "posters": 90
+          }
+        },
+        {
+          "label": "Фильмы",
+          "first": false,
+          "reaction": 3.2000000000116415,
+          "elapsed": 223.20000000001164,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 1082,
+            "posters": 94
+          }
+        },
+        {
+          "label": "Главная",
+          "first": false,
+          "reaction": 8.700000000011642,
+          "elapsed": 119.20000000001164,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 977,
+            "posters": 90
+          }
+        },
+        {
+          "label": "Избранное",
+          "first": false,
+          "reaction": 9.900000000023283,
+          "elapsed": 302.6000000000349,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 1367,
+            "posters": 124
+          }
+        },
+        {
+          "label": "Фильмы",
+          "first": false,
+          "reaction": 5,
+          "elapsed": 342.20000000001164,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 1082,
+            "posters": 94
+          }
+        },
+        {
+          "label": "Избранное",
+          "first": false,
+          "reaction": 4.900000000023283,
+          "elapsed": 242.20000000001164,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 1367,
+            "posters": 124
+          }
+        },
+        {
+          "label": "Главная",
+          "first": false,
+          "reaction": 3,
+          "elapsed": 238.09999999997672,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 977,
+            "posters": 90
+          }
+        },
+        {
+          "label": "Популярное",
+          "first": false,
+          "reaction": 6.5,
+          "elapsed": 389.79999999998836,
+          "hit": false,
+          "stats": {
+            "entries": 3,
+            "nodes": 1713,
+            "posters": 154
+          }
+        },
+        {
+          "label": "Новинки",
+          "first": false,
+          "reaction": 9.399999999965075,
+          "elapsed": 236.09999999997672,
+          "hit": false,
+          "stats": {
+            "entries": 2,
+            "nodes": 1237,
+            "posters": 200
+          }
+        },
+        {
+          "label": "История",
+          "first": false,
+          "reaction": 5.600000000034925,
+          "elapsed": 188.90000000002328,
+          "hit": false,
+          "stats": {
+            "entries": 1,
+            "nodes": 503,
+            "posters": 136
+          }
+        },
+        {
+          "label": "Главная",
+          "first": false,
+          "reaction": 2.7999999999883585,
+          "elapsed": 201.29999999998836,
+          "hit": false,
+          "stats": {
+            "entries": 2,
+            "nodes": 739,
+            "posters": 156
+          }
+        },
+        {
+          "label": "Избранное",
+          "first": false,
+          "reaction": 4.7000000000116415,
+          "elapsed": 301.70000000001164,
+          "hit": false,
+          "stats": {
+            "entries": 3,
+            "nodes": 1475,
+            "posters": 220
+          }
+        },
+        {
+          "label": "Главная",
+          "first": false,
+          "reaction": 3.6000000000349246,
+          "elapsed": 167,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 582,
+            "posters": 50
+          }
+        },
+        {
+          "label": "Фильмы",
+          "first": false,
+          "reaction": 3.1000000000349246,
+          "elapsed": 138.20000000001164,
+          "hit": false,
+          "stats": {
+            "entries": 3,
+            "nodes": 1318,
+            "posters": 114
+          }
+        },
+        {
+          "label": "Избранное",
+          "first": false,
+          "reaction": 4.7999999999883585,
+          "elapsed": 242.29999999998836,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 1367,
+            "posters": 124
+          }
+        },
+        {
+          "label": "Главная",
+          "first": false,
+          "reaction": 4.199999999953434,
+          "elapsed": 218.79999999993015,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 977,
+            "posters": 90
+          }
+        },
+        {
+          "label": "Фильмы",
+          "first": false,
+          "reaction": 7.5,
+          "elapsed": 430.4000000000233,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 1082,
+            "posters": 94
+          }
+        },
+        {
+          "label": "Главная",
+          "first": false,
+          "reaction": 3.400000000023283,
+          "elapsed": 242.40000000002328,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 977,
+            "posters": 90
+          }
+        },
+        {
+          "label": "Фильмы",
+          "first": false,
+          "reaction": 3.800000000046566,
+          "elapsed": 260,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 1082,
+            "posters": 94
+          }
+        },
+        {
+          "label": "Избранное",
+          "first": false,
+          "reaction": 3,
+          "elapsed": 136.59999999997672,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 1367,
+            "posters": 124
+          }
+        },
+        {
+          "label": "Главная",
+          "first": false,
+          "reaction": 3.400000000023283,
+          "elapsed": 304.70000000006985,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 977,
+            "posters": 90
+          }
+        },
+        {
+          "label": "Фильмы",
+          "first": false,
+          "reaction": 6,
+          "elapsed": 246,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 1082,
+            "posters": 94
+          }
+        },
+        {
+          "label": "Главная",
+          "first": false,
+          "reaction": 4.299999999930151,
+          "elapsed": 233.79999999993015,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 977,
+            "posters": 90
+          }
+        },
+        {
+          "label": "Избранное",
+          "first": false,
+          "reaction": 3.400000000023283,
+          "elapsed": 217.10000000009313,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 1367,
+            "posters": 124
+          }
+        },
+        {
+          "label": "Фильмы",
+          "first": false,
+          "reaction": 1,
+          "elapsed": 296.4000000000233,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 1082,
+            "posters": 94
+          }
+        },
+        {
+          "label": "Избранное",
+          "first": false,
+          "reaction": 3.599999999976717,
+          "elapsed": 227.5,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 1367,
+            "posters": 124
+          }
+        },
+        {
+          "label": "Главная",
+          "first": false,
+          "reaction": 5.199999999953434,
+          "elapsed": 289.9000000000233,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 977,
+            "posters": 90
+          }
+        },
+        {
+          "label": "Популярное",
+          "first": false,
+          "reaction": 3.800000000046566,
+          "elapsed": 196.09999999997672,
+          "hit": false,
+          "stats": {
+            "entries": 3,
+            "nodes": 1713,
+            "posters": 154
+          }
+        },
+        {
+          "label": "Новинки",
+          "first": false,
+          "reaction": 6.599999999976717,
+          "elapsed": 228.90000000002328,
+          "hit": false,
+          "stats": {
+            "entries": 2,
+            "nodes": 1237,
+            "posters": 200
+          }
+        },
+        {
+          "label": "История",
+          "first": false,
+          "reaction": 5.200000000069849,
+          "elapsed": 200.70000000006985,
+          "hit": false,
+          "stats": {
+            "entries": 1,
+            "nodes": 503,
+            "posters": 136
+          }
+        },
+        {
+          "label": "Главная",
+          "first": false,
+          "reaction": 5.900000000023283,
+          "elapsed": 206.80000000004657,
+          "hit": false,
+          "stats": {
+            "entries": 2,
+            "nodes": 739,
+            "posters": 156
+          }
+        },
+        {
+          "label": "Избранное",
+          "first": false,
+          "reaction": 5,
+          "elapsed": 269.5,
+          "hit": false,
+          "stats": {
+            "entries": 3,
+            "nodes": 1475,
+            "posters": 220
+          }
+        },
+        {
+          "label": "Главная",
+          "first": false,
+          "reaction": 7.399999999906868,
+          "elapsed": 254.69999999995343,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 582,
+            "posters": 50
+          }
+        },
+        {
+          "label": "Фильмы",
+          "first": false,
+          "reaction": 2.800000000046566,
+          "elapsed": 246.90000000002328,
+          "hit": false,
+          "stats": {
+            "entries": 3,
+            "nodes": 1318,
+            "posters": 114
+          }
+        },
+        {
+          "label": "Избранное",
+          "first": false,
+          "reaction": 2.5,
+          "elapsed": 206.70000000006985,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 1367,
+            "posters": 124
+          }
+        },
+        {
+          "label": "Главная",
+          "first": false,
+          "reaction": 3.599999999976717,
+          "elapsed": 364.19999999995343,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 977,
+            "posters": 90
+          }
+        },
+        {
+          "label": "Фильмы",
+          "first": false,
+          "reaction": 3.3999999999068677,
+          "elapsed": 270,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 1082,
+            "posters": 94
+          }
+        },
+        {
+          "label": "Главная",
+          "first": false,
+          "reaction": 6.199999999953434,
+          "elapsed": 224.29999999993015,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 977,
+            "posters": 90
+          }
+        },
+        {
+          "label": "Фильмы",
+          "first": false,
+          "reaction": 5.199999999953434,
+          "elapsed": 265.19999999995343,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 1082,
+            "posters": 94
+          }
+        },
+        {
+          "label": "Избранное",
+          "first": false,
+          "reaction": 4.900000000023283,
+          "elapsed": 145.30000000004657,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 1367,
+            "posters": 124
+          }
+        },
+        {
+          "label": "Главная",
+          "first": false,
+          "reaction": 5.5,
+          "elapsed": 286.10000000009313,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 977,
+            "posters": 90
+          }
+        },
+        {
+          "label": "Фильмы",
+          "first": false,
+          "reaction": 3.099999999976717,
+          "elapsed": 225.59999999997672,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 1082,
+            "posters": 94
+          }
+        },
+        {
+          "label": "Главная",
+          "first": false,
+          "reaction": 6.300000000046566,
+          "elapsed": 310,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 977,
+            "posters": 90
+          }
+        },
+        {
+          "label": "Избранное",
+          "first": false,
+          "reaction": 3.599999999976717,
+          "elapsed": 133.5,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 1367,
+            "posters": 124
+          }
+        },
+        {
+          "label": "Фильмы",
+          "first": false,
+          "reaction": 8.099999999976717,
+          "elapsed": 242.29999999993015,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 1082,
+            "posters": 94
+          }
+        },
+        {
+          "label": "Избранное",
+          "first": false,
+          "reaction": 6.400000000023283,
+          "elapsed": 271.9000000000233,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 1367,
+            "posters": 124
+          }
+        },
+        {
+          "label": "Главная",
+          "first": false,
+          "reaction": 6.700000000069849,
+          "elapsed": 240,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 977,
+            "posters": 90
+          }
+        },
+        {
+          "label": "Популярное",
+          "first": false,
+          "reaction": 4.799999999930151,
+          "elapsed": 156.09999999997672,
+          "hit": false,
+          "stats": {
+            "entries": 3,
+            "nodes": 1713,
+            "posters": 154
+          }
+        },
+        {
+          "label": "Новинки",
+          "first": false,
+          "reaction": 3.800000000046566,
+          "elapsed": 254.60000000009313,
+          "hit": false,
+          "stats": {
+            "entries": 2,
+            "nodes": 1237,
+            "posters": 200
+          }
+        },
+        {
+          "label": "История",
+          "first": false,
+          "reaction": 3.5,
+          "elapsed": 205.69999999995343,
+          "hit": false,
+          "stats": {
+            "entries": 1,
+            "nodes": 503,
+            "posters": 136
+          }
+        },
+        {
+          "label": "Главная",
+          "first": false,
+          "reaction": 5.600000000093132,
+          "elapsed": 283.4000000000233,
+          "hit": false,
+          "stats": {
+            "entries": 2,
+            "nodes": 739,
+            "posters": 156
+          }
+        },
+        {
+          "label": "Избранное",
+          "first": false,
+          "reaction": 9.399999999906868,
+          "elapsed": 202.19999999995343,
+          "hit": false,
+          "stats": {
+            "entries": 3,
+            "nodes": 1475,
+            "posters": 220
+          }
+        },
+        {
+          "label": "Главная",
+          "first": false,
+          "reaction": 5.400000000023283,
+          "elapsed": 207.20000000006985,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 582,
+            "posters": 50
+          }
+        },
+        {
+          "label": "Фильмы",
+          "first": false,
+          "reaction": 4.700000000069849,
+          "elapsed": 143.40000000002328,
+          "hit": false,
+          "stats": {
+            "entries": 3,
+            "nodes": 1318,
+            "posters": 114
+          }
+        },
+        {
+          "label": "Избранное",
+          "first": false,
+          "reaction": 9.599999999976717,
+          "elapsed": 226.90000000002328,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 1367,
+            "posters": 124
+          }
+        },
+        {
+          "label": "Главная",
+          "first": false,
+          "reaction": 3.599999999976717,
+          "elapsed": 207.5,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 977,
+            "posters": 90
+          }
+        },
+        {
+          "label": "Фильмы",
+          "first": false,
+          "reaction": 4.699999999953434,
+          "elapsed": 273.0999999999767,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 1082,
+            "posters": 94
+          }
+        },
+        {
+          "label": "Главная",
+          "first": false,
+          "reaction": 6.799999999930151,
+          "elapsed": 238.40000000002328,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 977,
+            "posters": 90
+          }
+        },
+        {
+          "label": "Фильмы",
+          "first": false,
+          "reaction": 6.399999999906868,
+          "elapsed": 266.29999999993015,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 1082,
+            "posters": 94
+          }
+        }
+      ],
+      "long": [
+        54,
+        159,
+        53,
+        123,
+        154,
+        88,
+        66,
+        94,
+        137,
+        54,
+        51,
+        103,
+        53,
+        70,
+        56,
+        68,
+        112,
+        94,
+        57,
+        71,
+        71,
+        53,
+        95,
+        125,
+        94,
+        50,
+        130,
+        89,
+        75,
+        51,
+        92,
+        68,
+        65,
+        54,
+        52,
+        51,
+        50,
+        86,
+        137,
+        52,
+        70,
+        75,
+        91,
+        60,
+        98,
+        70,
+        72,
+        134,
+        69,
+        53,
+        82,
+        150,
+        63,
+        51,
+        97,
+        118,
+        64,
+        73,
+        64,
+        54,
+        146,
+        61,
+        65,
+        97,
+        56,
+        90,
+        53,
+        76,
+        52,
+        98,
+        50,
+        50,
+        95,
+        73,
+        51,
+        58,
+        50,
+        87,
+        78,
+        142,
+        64,
+        53,
+        134,
+        54,
+        57,
+        103,
+        51,
+        55,
+        106,
+        91
+      ],
+      "intervals": [
+        66.654,
+        66.59999999999991,
+        133.20000000000005,
+        99.90000000000009,
+        116.59999999999991,
+        100,
+        249.9000000000001,
+        133.30000000000018,
+        100,
+        100,
+        83.30000000000018,
+        133.39999999999964,
+        216.69999999999982,
+        99.89999999999964,
+        133.29999999999927,
+        100.10000000000036,
+        116.69999999999982,
+        133.39999999999964,
+        150,
+        116.60000000000036,
+        150,
+        166.60000000000036,
+        116.60000000000036,
+        116.60000000000036,
+        133.39999999999964,
+        150,
+        116.70000000000073,
+        150,
+        116.60000000000036,
+        100,
+        100,
+        166.70000000000073,
+        83.39999999999964,
+        116.60000000000036,
+        116.69999999999891,
+        150,
+        133.20000000000073,
+        133.29999999999927,
+        133.40000000000146,
+        133.29999999999927,
+        116.5759999999973,
+        166.70000000000073,
+        100,
+        66.70000000000073,
+        150,
+        233.40000000000146,
+        133.39999999999782,
+        133.40000000000146,
+        266.7000000000007,
+        100,
+        83.40000000000146,
+        99.90000000000146,
+        116.69999999999709,
+        100,
+        100,
+        116.70000000000073,
+        133.39999999999782,
+        133.20000000000073,
+        116.59999999999854,
+        133.1999999999971,
+        133.40000000000146,
+        183.29999999999927,
+        116.70000000000073,
+        150.09999999999854,
+        116.70000000000073,
+        183.3000000000029,
+        133.20000000000073,
+        150.09999999999854,
+        116.70000000000073,
+        100.10000000000218,
+        83.29999999999927,
+        116.70000000000073,
+        133.29999999999927,
+        133.40000000000146,
+        133.40000000000146,
+        116.70000000000073,
+        149.90000000000146,
+        133.3000000000029,
+        116.70000000000073,
+        150,
+        133.3000000000029,
+        166.6999999999971,
+        116.69999999999709,
+        166.59999999999854,
+        100,
+        150,
+        133.29999999999563,
+        133.29999999999563,
+        50,
+        150,
+        116.59999999999854,
+        200,
+        100,
+        116.70000000000437,
+        116.69999999999709,
+        100,
+        133.40000000000146,
+        133.40000000000146,
+        116.70000000000437,
+        116.70000000000437
+      ],
+      "trace": {
+        "js": {
+          "count": 283,
+          "total_ms": 1162.8879999999997,
+          "n": 283,
+          "p50": 0.011,
+          "p95": 36.538,
+          "p99": 50.887,
+          "max": 56.271
+        },
+        "style": {
+          "count": 96,
+          "total_ms": 302.21100000000007,
+          "n": 96,
+          "p50": 0.771,
+          "p95": 19.983,
+          "p99": 31.788,
+          "max": 31.788
+        },
+        "layout": {
+          "count": 49,
+          "total_ms": 136.796,
+          "n": 49,
+          "p50": 0.829,
+          "p95": 12.974,
+          "p99": 13.372,
+          "max": 13.372
+        },
+        "paint": {
+          "count": 51,
+          "total_ms": 83.77300000000004,
+          "n": 51,
+          "p50": 0.119,
+          "p95": 5.894,
+          "p99": 6.213,
+          "max": 6.213
+        },
+        "raster": {
+          "count": 6825,
+          "total_ms": 4885.642999999993,
+          "n": 6825,
+          "p50": 0.403,
+          "p95": 3.602,
+          "p99": 6.227,
+          "max": 18.572
+        },
+        "composite": {
+          "count": 23,
+          "total_ms": 21.687,
+          "n": 23,
+          "p50": 0.757,
+          "p95": 1.972,
+          "p99": 3.186,
+          "max": 3.186
+        },
+        "decode": {
+          "count": 358,
+          "total_ms": 5.725999999999989,
+          "n": 358,
+          "p50": 0.015,
+          "p95": 0.031,
+          "p99": 0.042,
+          "max": 0.056
+        }
+      },
+      "traceSwitch": {
+        "out": [
+          216.40000000002328,
+          413.69999999995343,
+          336.19999999995343,
+          296.69999999995343,
+          427.20000000006985,
+          255.59999999997672,
+          236.59999999997672,
+          334.0999999999767,
+          277.80000000004657,
+          256.0999999999767,
+          306,
+          270.70000000006985
+        ],
+        "measurements": {
+          "fragmentAppend": [
+            2.200000000069849,
+            0.19999999995343387,
+            0,
+            1.3999999999068677,
+            0,
+            1.2000000000698492,
+            0,
+            0.7999999999301508,
+            2.599999999976717,
+            0.8000000000465661,
+            0.09999999997671694,
+            0.40000000002328306,
+            0,
+            0.40000000002328306,
+            0,
+            3.699999999953434,
+            2,
+            0.09999999997671694,
+            0,
+            2,
+            0,
+            0.9000000000232831,
+            0,
+            0.9000000000232831,
+            0.8000000000465661,
+            0.6999999999534339,
+            0,
+            1.8000000000465661,
+            0,
+            1.900000000023283,
+            0,
+            1.1999999999534339,
+            6,
+            0.09999999997671694,
+            0,
+            2.199999999953434,
+            0,
+            0.8000000000465661,
+            0,
+            0.7999999999301508,
+            3.1000000000931323,
+            1,
+            0,
+            2.400000000023283,
+            0,
+            2.799999999930151,
+            0,
+            1.8000000000465661
+          ],
+          "detachScreen": [
+            3.099999999976717,
+            5.699999999953434,
+            3.199999999953434,
+            6.899999999906868,
+            2.5,
+            4.699999999953434,
+            1,
+            6.699999999953434,
+            6.5,
+            6.5,
+            4,
+            9.5
+          ],
+          "attachDOM": [
+            0.7000000000698492,
+            0.40000000002328306,
+            0.2000000000698492,
+            0.19999999995343387,
+            0.5999999999767169,
+            0,
+            4.099999999976717,
+            0.19999999995343387,
+            1.7999999999301508,
+            0.5,
+            0.9000000000232831,
+            0.39999999990686774
+          ],
+          "virtualRange": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "syncVirtualGrids": [
+            0,
+            0,
+            0.7999999999301508,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0.10000000009313226,
+            0,
+            0,
+            0
+          ],
+          "createGenrePicker": [
+            1.400000000023283,
+            3.1000000000931323,
+            0.5999999999767169,
+            1.400000000023283,
+            1.099999999976717,
+            0.8000000000465661,
+            1.099999999976717,
+            0.6999999999534339,
+            1,
+            0.7000000000698492,
+            1.099999999976717,
+            1.1000000000931323
+          ],
+          "restoreScreen": [
+            33,
+            22.100000000093132,
+            31.20000000006985,
+            28.5,
+            27.899999999906868,
+            16.599999999976717,
+            49.199999999953434,
+            31.599999999976717,
+            48.79999999993015,
+            16.20000000006985,
+            41.60000000009313,
+            27
+          ],
+          "render": [
+            36.59999999997672,
+            28.800000000046566,
+            35.5,
+            37.5,
+            33.29999999993015,
+            23.300000000046566,
+            50.79999999993015,
+            41.09999999997672,
+            56.199999999953434,
+            23.5,
+            46.70000000006985,
+            38.800000000046566
+          ]
+        },
+        "hits": 12,
+        "geometrySkips": 0
+      },
+      "background": {
+        "out": [
+          176.40000000002328,
+          380.10000000009313,
+          238.09999999997672,
+          369.79999999993015,
+          258,
+          242.19999999995343,
+          348.30000000004657,
+          236.09999999997672,
+          317.69999999995343,
+          304.70000000006985,
+          256.5,
+          332.89999999990687,
+          256.10000000009313,
+          311.79999999993015,
+          245.39999999990687,
+          296.70000000006985,
+          259.69999999995343,
+          287.60000000009313,
+          261,
+          369.39999999990687,
+          281.5,
+          302.20000000006985,
+          194.09999999997672,
+          456.30000000004657,
+          237.5,
+          227,
+          370.5999999999767,
+          244.09999999997672,
+          206.40000000002328,
+          368.79999999993015
+        ],
+        "long": [
+          67,
+          142,
+          53,
+          51,
+          226,
+          95,
+          223,
+          94,
+          68,
+          129,
+          99,
+          206,
+          114,
+          56,
+          52,
+          134,
+          95,
+          142,
+          73,
+          188,
+          70,
+          79,
+          74,
+          68,
+          290,
+          89,
+          234,
+          131,
+          70,
+          64
+        ],
+        "refreshes": 0,
+        "metrics": {
+          "n": 30,
+          "p50": 261,
+          "p95": 380.10000000009313,
+          "p99": 456.30000000004657,
+          "max": 456.30000000004657
+        }
+      },
+      "scrollQA": {
+        "leftBefore": 447718,
+        "yBefore": 1086,
+        "reset": "PASS",
+        "focus": "PASS"
+      }
+    },
+    {
+      "kind": "layer006",
+      "width": 3840,
+      "profile": "plain",
+      "rate": 1,
+      "variant": "before",
+      "metrics": {
+        "all": {
+          "n": 100,
+          "p50": 249.59999999999854,
+          "p95": 390.70000000000437,
+          "p99": 458.70000000000437,
+          "max": 467.3000000000029
+        },
+        "cold": {
+          "n": 5,
+          "p50": 249.59999999999854,
+          "p95": 350.8999999999942,
+          "p99": 350.8999999999942,
+          "max": 350.8999999999942
+        },
+        "repeat": {
+          "n": 95,
+          "p50": 251.3000000000029,
+          "p95": 394.1000000000058,
+          "p99": 467.3000000000029,
+          "max": 467.3000000000029
+        },
+        "cacheHits": {
+          "n": 68,
+          "p50": 247,
+          "p95": 394.79999999999563,
+          "p99": 467.3000000000029,
+          "max": 467.3000000000029
+        },
+        "reaction": {
+          "n": 100,
+          "p50": 1,
+          "p95": 2.2000000000043656,
+          "p99": 4.30000000000291,
+          "max": 5.200000000004366
+        },
+        "raf": {
+          "n": 100,
+          "p50": 116.69999999999982,
+          "p95": 216.59999999999854,
+          "p99": 250,
+          "max": 300.09999999999854
+        },
+        "longTasks": 72,
+        "longTaskMax": 254
+      },
+      "mem": [
+        {
+          "switches": 0,
+          "bytes": 2164588
+        },
+        {
+          "switches": 20,
+          "bytes": 2371536
+        },
+        {
+          "switches": 40,
+          "bytes": 2363536
+        },
+        {
+          "switches": 60,
+          "bytes": 2373196
+        },
+        {
+          "switches": 80,
+          "bytes": 2389144
+        },
+        {
+          "switches": 100,
+          "bytes": 2389444
+        }
+      ],
+      "qa": {
+        "reused": true,
+        "favReused": true,
+        "providerRefreshDeferred": true,
+        "favorite": "PASS",
+        "history": "PASS",
+        "filters": "PASS",
+        "catalog": "PASS",
+        "detailBack": "PASS",
+        "stats": {
+          "hits": 76,
+          "misses": 42,
+          "evictions": 37,
+          "stores": 114,
+          "refreshes": 1
+        }
+      },
+      "rows": [
+        {
+          "label": "Избранное",
+          "first": true,
+          "reaction": 1.5,
+          "elapsed": 100.5,
+          "hit": false,
+          "stats": {
+            "entries": 1,
+            "nodes": 730,
+            "posters": 64
+          }
+        },
+        {
+          "label": "Главная",
+          "first": false,
+          "reaction": 1,
+          "elapsed": 130.8000000000029,
+          "hit": true,
+          "stats": {
+            "entries": 1,
+            "nodes": 331,
+            "posters": 30
+          }
+        },
+        {
+          "label": "Фильмы",
+          "first": true,
+          "reaction": 1.5,
+          "elapsed": 249.59999999999854,
+          "hit": false,
+          "stats": {
+            "entries": 2,
+            "nodes": 1061,
+            "posters": 94
+          }
+        },
+        {
+          "label": "Главная",
+          "first": false,
+          "reaction": 2.2000000000043656,
+          "elapsed": 278.09999999999854,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 947,
+            "posters": 90
+          }
+        },
+        {
+          "label": "Избранное",
+          "first": false,
+          "reaction": 0.9000000000014552,
+          "elapsed": 251.3000000000029,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 1346,
+            "posters": 124
+          }
+        },
+        {
+          "label": "Фильмы",
+          "first": false,
+          "reaction": 0.8000000000029104,
+          "elapsed": 221,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 1061,
+            "posters": 94
+          }
+        },
+        {
+          "label": "Избранное",
+          "first": false,
+          "reaction": 1,
+          "elapsed": 285.6999999999971,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 1346,
+            "posters": 124
+          }
+        },
+        {
+          "label": "Главная",
+          "first": false,
+          "reaction": 1.0999999999985448,
+          "elapsed": 235.1999999999971,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 947,
+            "posters": 90
+          }
+        },
+        {
+          "label": "Популярное",
+          "first": true,
+          "reaction": 1.5,
+          "elapsed": 348.8000000000029,
+          "hit": false,
+          "stats": {
+            "entries": 3,
+            "nodes": 1677,
+            "posters": 154
+          }
+        },
+        {
+          "label": "Новинки",
+          "first": true,
+          "reaction": 1,
+          "elapsed": 350.8999999999942,
+          "hit": false,
+          "stats": {
+            "entries": 2,
+            "nodes": 1219,
+            "posters": 200
+          }
+        },
+        {
+          "label": "История",
+          "first": true,
+          "reaction": 5.200000000004366,
+          "elapsed": 245.60000000000582,
+          "hit": false,
+          "stats": {
+            "entries": 1,
+            "nodes": 491,
+            "posters": 136
+          }
+        },
+        {
+          "label": "Главная",
+          "first": false,
+          "reaction": 1.1000000000058208,
+          "elapsed": 217.3000000000029,
+          "hit": false,
+          "stats": {
+            "entries": 2,
+            "nodes": 712,
+            "posters": 156
+          }
+        },
+        {
+          "label": "Избранное",
+          "first": false,
+          "reaction": 0.9000000000014552,
+          "elapsed": 254.6999999999971,
+          "hit": false,
+          "stats": {
+            "entries": 3,
+            "nodes": 1442,
+            "posters": 220
+          }
+        },
+        {
+          "label": "Главная",
+          "first": false,
+          "reaction": 0.9000000000014552,
+          "elapsed": 300.70000000000437,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 552,
+            "posters": 50
+          }
+        },
+        {
+          "label": "Фильмы",
+          "first": false,
+          "reaction": 0.8999999999941792,
+          "elapsed": 252.79999999999563,
+          "hit": false,
+          "stats": {
+            "entries": 3,
+            "nodes": 1282,
+            "posters": 114
+          }
+        },
+        {
+          "label": "Избранное",
+          "first": false,
+          "reaction": 0.9000000000014552,
+          "elapsed": 390.70000000000437,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 1346,
+            "posters": 124
+          }
+        },
+        {
+          "label": "Главная",
+          "first": false,
+          "reaction": 0.8000000000029104,
+          "elapsed": 243.1999999999971,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 947,
+            "posters": 90
+          }
+        },
+        {
+          "label": "Фильмы",
+          "first": false,
+          "reaction": 0.9000000000014552,
+          "elapsed": 458.70000000000437,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 1061,
+            "posters": 94
+          }
+        },
+        {
+          "label": "Главная",
+          "first": false,
+          "reaction": 0.9000000000014552,
+          "elapsed": 272.29999999999563,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 947,
+            "posters": 90
+          }
+        },
+        {
+          "label": "Фильмы",
+          "first": false,
+          "reaction": 0.8999999999941792,
+          "elapsed": 354.5,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 1061,
+            "posters": 94
+          }
+        },
+        {
+          "label": "Избранное",
+          "first": false,
+          "reaction": 0.8999999999941792,
+          "elapsed": 289.79999999999563,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 1346,
+            "posters": 124
+          }
+        },
+        {
+          "label": "Главная",
+          "first": false,
+          "reaction": 3.8000000000029104,
+          "elapsed": 176.59999999999854,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 947,
+            "posters": 90
+          }
+        },
+        {
+          "label": "Фильмы",
+          "first": false,
+          "reaction": 0.9000000000014552,
+          "elapsed": 259.6999999999971,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 1061,
+            "posters": 94
+          }
+        },
+        {
+          "label": "Главная",
+          "first": false,
+          "reaction": 1,
+          "elapsed": 304.6999999999971,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 947,
+            "posters": 90
+          }
+        },
+        {
+          "label": "Избранное",
+          "first": false,
+          "reaction": 1,
+          "elapsed": 266.1999999999971,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 1346,
+            "posters": 124
+          }
+        },
+        {
+          "label": "Фильмы",
+          "first": false,
+          "reaction": 1.8000000000029104,
+          "elapsed": 273.3000000000029,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 1061,
+            "posters": 94
+          }
+        },
+        {
+          "label": "Избранное",
+          "first": false,
+          "reaction": 0.9000000000014552,
+          "elapsed": 269.6000000000058,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 1346,
+            "posters": 124
+          }
+        },
+        {
+          "label": "Главная",
+          "first": false,
+          "reaction": 1,
+          "elapsed": 237.40000000000146,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 947,
+            "posters": 90
+          }
+        },
+        {
+          "label": "Популярное",
+          "first": false,
+          "reaction": 4,
+          "elapsed": 336.70000000000437,
+          "hit": false,
+          "stats": {
+            "entries": 3,
+            "nodes": 1677,
+            "posters": 154
+          }
+        },
+        {
+          "label": "Новинки",
+          "first": false,
+          "reaction": 1,
+          "elapsed": 183.09999999999854,
+          "hit": false,
+          "stats": {
+            "entries": 2,
+            "nodes": 1219,
+            "posters": 200
+          }
+        },
+        {
+          "label": "История",
+          "first": false,
+          "reaction": 1,
+          "elapsed": 256.5,
+          "hit": false,
+          "stats": {
+            "entries": 1,
+            "nodes": 491,
+            "posters": 136
+          }
+        },
+        {
+          "label": "Главная",
+          "first": false,
+          "reaction": 4.30000000000291,
+          "elapsed": 218.20000000000437,
+          "hit": false,
+          "stats": {
+            "entries": 2,
+            "nodes": 712,
+            "posters": 156
+          }
+        },
+        {
+          "label": "Избранное",
+          "first": false,
+          "reaction": 0.9000000000014552,
+          "elapsed": 266.6000000000058,
+          "hit": false,
+          "stats": {
+            "entries": 3,
+            "nodes": 1442,
+            "posters": 220
+          }
+        },
+        {
+          "label": "Главная",
+          "first": false,
+          "reaction": 1,
+          "elapsed": 192.60000000000582,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 552,
+            "posters": 50
+          }
+        },
+        {
+          "label": "Фильмы",
+          "first": false,
+          "reaction": 0.7999999999956344,
+          "elapsed": 248.1999999999971,
+          "hit": false,
+          "stats": {
+            "entries": 3,
+            "nodes": 1282,
+            "posters": 114
+          }
+        },
+        {
+          "label": "Избранное",
+          "first": false,
+          "reaction": 1,
+          "elapsed": 224.70000000000437,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 1346,
+            "posters": 124
+          }
+        },
+        {
+          "label": "Главная",
+          "first": false,
+          "reaction": 0.9000000000014552,
+          "elapsed": 224.5,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 947,
+            "posters": 90
+          }
+        },
+        {
+          "label": "Фильмы",
+          "first": false,
+          "reaction": 0.8999999999941792,
+          "elapsed": 394.79999999999563,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 1061,
+            "posters": 94
+          }
+        },
+        {
+          "label": "Главная",
+          "first": false,
+          "reaction": 1,
+          "elapsed": 254.70000000000437,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 947,
+            "posters": 90
+          }
+        },
+        {
+          "label": "Фильмы",
+          "first": false,
+          "reaction": 0.7000000000043656,
+          "elapsed": 407.09999999999854,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 1061,
+            "posters": 94
+          }
+        },
+        {
+          "label": "Избранное",
+          "first": false,
+          "reaction": 1.1000000000058208,
+          "elapsed": 199.40000000000146,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 1346,
+            "posters": 124
+          }
+        },
+        {
+          "label": "Главная",
+          "first": false,
+          "reaction": 1.1999999999970896,
+          "elapsed": 122.09999999999854,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 947,
+            "posters": 90
+          }
+        },
+        {
+          "label": "Фильмы",
+          "first": false,
+          "reaction": 0.9000000000014552,
+          "elapsed": 385,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 1061,
+            "posters": 94
+          }
+        },
+        {
+          "label": "Главная",
+          "first": false,
+          "reaction": 1,
+          "elapsed": 349.90000000000146,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 947,
+            "posters": 90
+          }
+        },
+        {
+          "label": "Избранное",
+          "first": false,
+          "reaction": 0.9000000000014552,
+          "elapsed": 247,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 1346,
+            "posters": 124
+          }
+        },
+        {
+          "label": "Фильмы",
+          "first": false,
+          "reaction": 0.7999999999956344,
+          "elapsed": 288.29999999999563,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 1061,
+            "posters": 94
+          }
+        },
+        {
+          "label": "Избранное",
+          "first": false,
+          "reaction": 1,
+          "elapsed": 225.70000000000437,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 1346,
+            "posters": 124
+          }
+        },
+        {
+          "label": "Главная",
+          "first": false,
+          "reaction": 0.6999999999970896,
+          "elapsed": 208,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 947,
+            "posters": 90
+          }
+        },
+        {
+          "label": "Популярное",
+          "first": false,
+          "reaction": 0.7999999999956344,
+          "elapsed": 362.09999999999854,
+          "hit": false,
+          "stats": {
+            "entries": 3,
+            "nodes": 1677,
+            "posters": 154
+          }
+        },
+        {
+          "label": "Новинки",
+          "first": false,
+          "reaction": 1.0999999999985448,
+          "elapsed": 112.69999999999709,
+          "hit": false,
+          "stats": {
+            "entries": 2,
+            "nodes": 1219,
+            "posters": 200
+          }
+        },
+        {
+          "label": "История",
+          "first": false,
+          "reaction": 3.099999999998545,
+          "elapsed": 240.1999999999971,
+          "hit": false,
+          "stats": {
+            "entries": 1,
+            "nodes": 491,
+            "posters": 136
+          }
+        },
+        {
+          "label": "Главная",
+          "first": false,
+          "reaction": 0.6999999999970896,
+          "elapsed": 238,
+          "hit": false,
+          "stats": {
+            "entries": 2,
+            "nodes": 712,
+            "posters": 156
+          }
+        },
+        {
+          "label": "Избранное",
+          "first": false,
+          "reaction": 0.8000000000029104,
+          "elapsed": 290.40000000000146,
+          "hit": false,
+          "stats": {
+            "entries": 3,
+            "nodes": 1442,
+            "posters": 220
+          }
+        },
+        {
+          "label": "Главная",
+          "first": false,
+          "reaction": 0.9000000000014552,
+          "elapsed": 244.90000000000146,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 552,
+            "posters": 50
+          }
+        },
+        {
+          "label": "Фильмы",
+          "first": false,
+          "reaction": 1,
+          "elapsed": 273.09999999999854,
+          "hit": false,
+          "stats": {
+            "entries": 3,
+            "nodes": 1282,
+            "posters": 114
+          }
+        },
+        {
+          "label": "Избранное",
+          "first": false,
+          "reaction": 0.9000000000014552,
+          "elapsed": 156.90000000000146,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 1346,
+            "posters": 124
+          }
+        },
+        {
+          "label": "Главная",
+          "first": false,
+          "reaction": 1.0999999999985448,
+          "elapsed": 217,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 947,
+            "posters": 90
+          }
+        },
+        {
+          "label": "Фильмы",
+          "first": false,
+          "reaction": 1.4000000000014552,
+          "elapsed": 69.5,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 1061,
+            "posters": 94
+          }
+        },
+        {
+          "label": "Главная",
+          "first": false,
+          "reaction": 1,
+          "elapsed": 254.09999999999854,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 947,
+            "posters": 90
+          }
+        },
+        {
+          "label": "Фильмы",
+          "first": false,
+          "reaction": 1,
+          "elapsed": 202.3000000000029,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 1061,
+            "posters": 94
+          }
+        },
+        {
+          "label": "Избранное",
+          "first": false,
+          "reaction": 2.099999999998545,
+          "elapsed": 221.59999999999854,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 1346,
+            "posters": 124
+          }
+        },
+        {
+          "label": "Главная",
+          "first": false,
+          "reaction": 1.0999999999985448,
+          "elapsed": 180.6999999999971,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 947,
+            "posters": 90
+          }
+        },
+        {
+          "label": "Фильмы",
+          "first": false,
+          "reaction": 1,
+          "elapsed": 394.1000000000058,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 1061,
+            "posters": 94
+          }
+        },
+        {
+          "label": "Главная",
+          "first": false,
+          "reaction": 0.9000000000014552,
+          "elapsed": 243.5,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 947,
+            "posters": 90
+          }
+        },
+        {
+          "label": "Избранное",
+          "first": false,
+          "reaction": 0.8000000000029104,
+          "elapsed": 321.6000000000058,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 1346,
+            "posters": 124
+          }
+        },
+        {
+          "label": "Фильмы",
+          "first": false,
+          "reaction": 0.8000000000029104,
+          "elapsed": 122.5,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 1061,
+            "posters": 94
+          }
+        },
+        {
+          "label": "Избранное",
+          "first": false,
+          "reaction": 1.0999999999985448,
+          "elapsed": 199.09999999999854,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 1346,
+            "posters": 124
+          }
+        },
+        {
+          "label": "Главная",
+          "first": false,
+          "reaction": 1.0999999999985448,
+          "elapsed": 242.70000000000437,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 947,
+            "posters": 90
+          }
+        },
+        {
+          "label": "Популярное",
+          "first": false,
+          "reaction": 0.9000000000014552,
+          "elapsed": 220.79999999999563,
+          "hit": false,
+          "stats": {
+            "entries": 3,
+            "nodes": 1677,
+            "posters": 154
+          }
+        },
+        {
+          "label": "Новинки",
+          "first": false,
+          "reaction": 0.8999999999941792,
+          "elapsed": 262.79999999999563,
+          "hit": false,
+          "stats": {
+            "entries": 2,
+            "nodes": 1219,
+            "posters": 200
+          }
+        },
+        {
+          "label": "История",
+          "first": false,
+          "reaction": 0.8000000000029104,
+          "elapsed": 227.8000000000029,
+          "hit": false,
+          "stats": {
+            "entries": 1,
+            "nodes": 491,
+            "posters": 136
+          }
+        },
+        {
+          "label": "Главная",
+          "first": false,
+          "reaction": 0.6999999999970896,
+          "elapsed": 218.90000000000146,
+          "hit": false,
+          "stats": {
+            "entries": 2,
+            "nodes": 712,
+            "posters": 156
+          }
+        },
+        {
+          "label": "Избранное",
+          "first": false,
+          "reaction": 0.7000000000043656,
+          "elapsed": 163.3000000000029,
+          "hit": false,
+          "stats": {
+            "entries": 3,
+            "nodes": 1442,
+            "posters": 220
+          }
+        },
+        {
+          "label": "Главная",
+          "first": false,
+          "reaction": 0.7000000000043656,
+          "elapsed": 362.09999999999854,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 552,
+            "posters": 50
+          }
+        },
+        {
+          "label": "Фильмы",
+          "first": false,
+          "reaction": 0.7999999999956344,
+          "elapsed": 264.79999999999563,
+          "hit": false,
+          "stats": {
+            "entries": 3,
+            "nodes": 1282,
+            "posters": 114
+          }
+        },
+        {
+          "label": "Избранное",
+          "first": false,
+          "reaction": 0.6999999999970896,
+          "elapsed": 270.6999999999971,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 1346,
+            "posters": 124
+          }
+        },
+        {
+          "label": "Главная",
+          "first": false,
+          "reaction": 1.3000000000029104,
+          "elapsed": 216.40000000000146,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 947,
+            "posters": 90
+          }
+        },
+        {
+          "label": "Фильмы",
+          "first": false,
+          "reaction": 1.2000000000043656,
+          "elapsed": 319.3000000000029,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 1061,
+            "posters": 94
+          }
+        },
+        {
+          "label": "Главная",
+          "first": false,
+          "reaction": 1,
+          "elapsed": 344.90000000000873,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 947,
+            "posters": 90
+          }
+        },
+        {
+          "label": "Фильмы",
+          "first": false,
+          "reaction": 1,
+          "elapsed": 232.60000000000582,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 1061,
+            "posters": 94
+          }
+        },
+        {
+          "label": "Избранное",
+          "first": false,
+          "reaction": 1,
+          "elapsed": 349.5,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 1346,
+            "posters": 124
+          }
+        },
+        {
+          "label": "Главная",
+          "first": false,
+          "reaction": 1.1999999999970896,
+          "elapsed": 353.5,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 947,
+            "posters": 90
+          }
+        },
+        {
+          "label": "Фильмы",
+          "first": false,
+          "reaction": 1.1000000000058208,
+          "elapsed": 339.3000000000029,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 1061,
+            "posters": 94
+          }
+        },
+        {
+          "label": "Главная",
+          "first": false,
+          "reaction": 1,
+          "elapsed": 177.70000000001164,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 947,
+            "posters": 90
+          }
+        },
+        {
+          "label": "Избранное",
+          "first": false,
+          "reaction": 1,
+          "elapsed": 234.90000000000873,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 1346,
+            "posters": 124
+          }
+        },
+        {
+          "label": "Фильмы",
+          "first": false,
+          "reaction": 0.9000000000087311,
+          "elapsed": 201.5,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 1061,
+            "posters": 94
+          }
+        },
+        {
+          "label": "Избранное",
+          "first": false,
+          "reaction": 0.7000000000116415,
+          "elapsed": 200,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 1346,
+            "posters": 124
+          }
+        },
+        {
+          "label": "Главная",
+          "first": false,
+          "reaction": 1,
+          "elapsed": 340.09999999999127,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 947,
+            "posters": 90
+          }
+        },
+        {
+          "label": "Популярное",
+          "first": false,
+          "reaction": 0.7000000000116415,
+          "elapsed": 284.70000000001164,
+          "hit": false,
+          "stats": {
+            "entries": 3,
+            "nodes": 1677,
+            "posters": 154
+          }
+        },
+        {
+          "label": "Новинки",
+          "first": false,
+          "reaction": 0.8999999999941792,
+          "elapsed": 187.5,
+          "hit": false,
+          "stats": {
+            "entries": 2,
+            "nodes": 1219,
+            "posters": 200
+          }
+        },
+        {
+          "label": "История",
+          "first": false,
+          "reaction": 0.6999999999970896,
+          "elapsed": 257.3000000000029,
+          "hit": false,
+          "stats": {
+            "entries": 1,
+            "nodes": 491,
+            "posters": 136
+          }
+        },
+        {
+          "label": "Главная",
+          "first": false,
+          "reaction": 1,
+          "elapsed": 217.39999999999418,
+          "hit": false,
+          "stats": {
+            "entries": 2,
+            "nodes": 712,
+            "posters": 156
+          }
+        },
+        {
+          "label": "Избранное",
+          "first": false,
+          "reaction": 0.9000000000087311,
+          "elapsed": 255.3000000000029,
+          "hit": false,
+          "stats": {
+            "entries": 3,
+            "nodes": 1442,
+            "posters": 220
+          }
+        },
+        {
+          "label": "Главная",
+          "first": false,
+          "reaction": 0.8000000000029104,
+          "elapsed": 171,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 552,
+            "posters": 50
+          }
+        },
+        {
+          "label": "Фильмы",
+          "first": false,
+          "reaction": 0.8000000000029104,
+          "elapsed": 284.1000000000058,
+          "hit": false,
+          "stats": {
+            "entries": 3,
+            "nodes": 1282,
+            "posters": 114
+          }
+        },
+        {
+          "label": "Избранное",
+          "first": false,
+          "reaction": 1,
+          "elapsed": 467.3000000000029,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 1346,
+            "posters": 124
+          }
+        },
+        {
+          "label": "Главная",
+          "first": false,
+          "reaction": 1,
+          "elapsed": 196.3000000000029,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 947,
+            "posters": 90
+          }
+        },
+        {
+          "label": "Фильмы",
+          "first": false,
+          "reaction": 0.8000000000029104,
+          "elapsed": 337,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 1061,
+            "posters": 94
+          }
+        },
+        {
+          "label": "Главная",
+          "first": false,
+          "reaction": 0.8000000000029104,
+          "elapsed": 295.5,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 947,
+            "posters": 90
+          }
+        },
+        {
+          "label": "Фильмы",
+          "first": false,
+          "reaction": 0.8999999999941792,
+          "elapsed": 174.6999999999971,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 1061,
+            "posters": 94
+          }
+        }
+      ],
+      "long": [
+        89,
+        165,
+        50,
+        88,
+        64,
+        105,
+        76,
+        62,
+        175,
+        200,
+        71,
+        91,
+        78,
+        208,
+        167,
+        64,
+        126,
+        94,
+        53,
+        136,
+        240,
+        91,
+        130,
+        254,
+        74,
+        119,
+        74,
+        181,
+        145,
+        85,
+        229,
+        102,
+        134,
+        139,
+        134,
+        184,
+        59,
+        197,
+        54,
+        224,
+        214,
+        94,
+        90,
+        159,
+        72,
+        174,
+        100,
+        158,
+        86,
+        150,
+        100,
+        50,
+        75,
+        62,
+        234,
+        217,
+        136,
+        58,
+        210,
+        50,
+        143,
+        63,
+        72,
+        114,
+        134,
+        193,
+        62,
+        146,
+        175,
+        78,
+        144,
+        109
+      ],
+      "intervals": [
+        33.408000000000015,
+        83.29999999999995,
+        116.70000000000005,
+        133.29999999999995,
+        116.60000000000014,
+        100,
+        133.29999999999973,
+        133.29999999999973,
+        116.69999999999982,
+        99.89999999999964,
+        116.69999999999982,
+        99.89999999999964,
+        116.60000000000036,
+        83.29999999999927,
+        116.69999999999982,
+        216.69999999999982,
+        133.30000000000018,
+        166.59999999999945,
+        116.60000000000036,
+        66.70000000000073,
+        150,
+        83.29999999999927,
+        116.70000000000073,
+        150,
+        116.59999999999854,
+        66.79999999999927,
+        133.3000000000011,
+        133.29999999999927,
+        300.09999999999854,
+        66.60000000000036,
+        133.3000000000011,
+        100,
+        66.70000000000073,
+        99.89999999999964,
+        149.89999999999964,
+        100,
+        133.3000000000011,
+        150,
+        133.29999999999927,
+        149.90000000000146,
+        99.94000000000233,
+        116.70000000000073,
+        133.29999999999927,
+        183.29999999999927,
+        133.29999999999927,
+        100.10000000000218,
+        99.90000000000146,
+        100,
+        83.29999999999927,
+        66.60000000000218,
+        133.29999999999927,
+        133.39999999999782,
+        183.3000000000029,
+        150,
+        149.90000000000146,
+        116.80000000000291,
+        116.59999999999854,
+        66.70000000000073,
+        100,
+        150,
+        133.3060000000005,
+        83.29999999999927,
+        183.20000000000073,
+        133.39999999999782,
+        150,
+        66.59999999999854,
+        99.89999999999782,
+        66.59999999999854,
+        116.59999999999854,
+        116.69999999999709,
+        99.90000000000146,
+        100,
+        83.29999999999927,
+        116.69999999999709,
+        149.90000000000146,
+        150.09999999999854,
+        100,
+        66.59999999999854,
+        166.70000000000073,
+        166.60000000000582,
+        116.60000000000582,
+        233.3000000000029,
+        250,
+        83.30000000000291,
+        100,
+        100,
+        116.69999999999709,
+        116.60000000000582,
+        183.40000000000146,
+        83.40000000000146,
+        150.09999999999854,
+        100,
+        233.1999999999971,
+        66.59999999999854,
+        183.20000000000437,
+        216.59999999999854,
+        99.90000000000146,
+        166.6999999999971,
+        133.40000000000146,
+        150
+      ],
+      "trace": {
+        "js": {
+          "count": 262,
+          "total_ms": 413.01399999999967,
+          "n": 262,
+          "p50": 0.008,
+          "p95": 11.52,
+          "p99": 19.146,
+          "max": 19.496
+        },
+        "style": {
+          "count": 98,
+          "total_ms": 97.43599999999998,
+          "n": 98,
+          "p50": 0.241,
+          "p95": 7.916,
+          "p99": 9.722,
+          "max": 9.722
+        },
+        "layout": {
+          "count": 54,
+          "total_ms": 71.283,
+          "n": 54,
+          "p50": 0.159,
+          "p95": 7.799,
+          "p99": 8.502,
+          "max": 8.502
+        },
+        "paint": {
+          "count": 53,
+          "total_ms": 34.68200000000001,
+          "n": 53,
+          "p50": 0.026,
+          "p95": 2.411,
+          "p99": 6.696,
+          "max": 6.696
+        },
+        "raster": {
+          "count": 4027,
+          "total_ms": 5795.3839999999955,
+          "n": 4027,
+          "p50": 0.802,
+          "p95": 6.002,
+          "p99": 9.211,
+          "max": 40.201
+        },
+        "composite": {
+          "count": 24,
+          "total_ms": 7.772000000000002,
+          "n": 24,
+          "p50": 0.186,
+          "p95": 0.68,
+          "p99": 2.651,
+          "max": 2.651
+        },
+        "decode": {
+          "count": 0,
+          "total_ms": 0,
+          "n": 0,
+          "p50": null,
+          "p95": null,
+          "p99": null,
+          "max": null
+        }
+      },
+      "traceSwitch": {
+        "out": [
+          261.3999999999942,
+          197.90000000000873,
+          362.79999999998836,
+          240.3000000000029,
+          321.6999999999971,
+          208.10000000000582,
+          276.3000000000029,
+          428.3000000000029,
+          262.3999999999942,
+          441.1999999999971,
+          265.1000000000058,
+          252
+        ],
+        "measurements": {
+          "fragmentAppend": [
+            0.39999999999417923,
+            0.10000000000582077,
+            0,
+            0.5,
+            0,
+            0.39999999999417923,
+            0.10000000000582077,
+            0.19999999999708962,
+            0.6000000000058208,
+            0.10000000000582077,
+            0,
+            0.5,
+            0,
+            0.40000000000873115,
+            0,
+            0.39999999999417923,
+            0.6000000000058208,
+            0.20000000001164153,
+            0,
+            0.39999999999417923,
+            0,
+            0.5,
+            0,
+            0.39999999999417923,
+            0.6000000000058208,
+            0.19999999999708962,
+            0,
+            0.5,
+            0,
+            0.3000000000029104,
+            0,
+            1.1000000000058208,
+            0.5999999999912689,
+            0.19999999999708962,
+            0,
+            0.40000000000873115,
+            0,
+            0.5999999999912689,
+            0,
+            0.3000000000029104,
+            0.5,
+            0.10000000000582077,
+            0.10000000000582077,
+            0.39999999999417923,
+            0,
+            0.39999999999417923,
+            0,
+            0.3000000000029104
+          ],
+          "detachScreen": [
+            0.6000000000058208,
+            1.5999999999912689,
+            0.7999999999883585,
+            1.6999999999970896,
+            0.6000000000058208,
+            1.8000000000029104,
+            0.6999999999970896,
+            2.3000000000029104,
+            0.6999999999970896,
+            1.8000000000029104,
+            0.8000000000029104,
+            1.5
+          ],
+          "attachDOM": [
+            0.10000000000582077,
+            0.10000000000582077,
+            0.20000000001164153,
+            0.09999999999126885,
+            0.29999999998835847,
+            0.09999999999126885,
+            0.3000000000029104,
+            0,
+            0.19999999999708962,
+            0.09999999999126885,
+            0.29999999998835847,
+            0.09999999999126885
+          ],
+          "virtualRange": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "syncVirtualGrids": [
+            0.09999999999126885,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0.09999999999126885,
+            0,
+            0,
+            0
+          ],
+          "createGenrePicker": [
+            0.19999999999708962,
+            0.20000000001164153,
+            0.29999999998835847,
+            0.3000000000029104,
+            0.3000000000029104,
+            0.19999999999708962,
+            0.20000000001164153,
+            0.3000000000029104,
+            0.3000000000029104,
+            0.19999999999708962,
+            0.3000000000029104,
+            0.19999999999708962
+          ],
+          "restoreScreen": [
+            15.099999999991269,
+            5.400000000008731,
+            16.5,
+            8.69999999999709,
+            17.89999999999418,
+            6.2999999999883585,
+            18.5,
+            8.80000000000291,
+            16.80000000000291,
+            8.5,
+            17.09999999999127,
+            7.5
+          ],
+          "render": [
+            16.09999999999127,
+            7.30000000000291,
+            17.59999999999127,
+            10.69999999999709,
+            19,
+            8.299999999988358,
+            19.5,
+            11.39999999999418,
+            17.70000000001164,
+            10.60000000000582,
+            18.09999999999127,
+            9.30000000000291
+          ]
+        },
+        "hits": 12,
+        "geometrySkips": 0
+      },
+      "background": {
+        "out": [
+          75.30000000000291,
+          300.5,
+          297.1999999999971,
+          490.6999999999971,
+          262.90000000000873,
+          272.6999999999971,
+          282.6999999999971,
+          543.6000000000058,
+          345.59999999999127,
+          512.9000000000087,
+          229.1999999999971,
+          331.8999999999942,
+          313.1000000000058,
+          383.8999999999942,
+          355.3999999999942,
+          213,
+          494.8999999999942,
+          394.8000000000029,
+          244,
+          652.5,
+          186.1999999999971,
+          483,
+          229.90000000000873,
+          428,
+          219.8000000000029,
+          644.8999999999942,
+          272.6999999999971,
+          204.6999999999971,
+          417.90000000000873,
+          311.5
+        ],
+        "long": [
+          231,
+          127,
+          168,
+          153,
+          113,
+          132,
+          210,
+          255,
+          128,
+          114,
+          74,
+          138,
+          206,
+          73,
+          239,
+          125,
+          227,
+          97,
+          186,
+          213,
+          98,
+          89,
+          180,
+          69,
+          148,
+          109,
+          306,
+          141,
+          182
+        ],
+        "refreshes": 1,
+        "metrics": {
+          "n": 30,
+          "p50": 311.5,
+          "p95": 644.8999999999942,
+          "p99": 652.5,
+          "max": 652.5
+        }
+      },
+      "scrollQA": {
+        "leftBefore": 447718,
+        "yBefore": 1086,
+        "reset": "PASS",
+        "focus": "PASS"
+      }
+    },
+    {
+      "kind": "layer006",
+      "width": 3840,
+      "profile": "plain",
+      "rate": 1,
+      "variant": "layer",
+      "metrics": {
+        "all": {
+          "n": 100,
+          "p50": 230.40000000000873,
+          "p95": 351.3000000000029,
+          "p99": 400.1000000000058,
+          "max": 400.1000000000058
+        },
+        "cold": {
+          "n": 5,
+          "p50": 254.1999999999971,
+          "p95": 268.1999999999971,
+          "p99": 268.1999999999971,
+          "max": 268.1999999999971
+        },
+        "repeat": {
+          "n": 95,
+          "p50": 230.40000000000873,
+          "p95": 352.4000000000233,
+          "p99": 400.1000000000058,
+          "max": 400.1000000000058
+        },
+        "cacheHits": {
+          "n": 68,
+          "p50": 230.40000000000873,
+          "p95": 352.4000000000233,
+          "p99": 400.1000000000058,
+          "max": 400.1000000000058
+        },
+        "reaction": {
+          "n": 100,
+          "p50": 1,
+          "p95": 2.1999999999825377,
+          "p99": 4,
+          "max": 4.099999999991269
+        },
+        "raf": {
+          "n": 100,
+          "p50": 116.69999999999709,
+          "p95": 200,
+          "p99": 233.3000000000029,
+          "max": 300
+        },
+        "longTasks": 39,
+        "longTaskMax": 233
+      },
+      "mem": [
+        {
+          "switches": 0,
+          "bytes": 2139772
+        },
+        {
+          "switches": 20,
+          "bytes": 2365156
+        },
+        {
+          "switches": 40,
+          "bytes": 2348820
+        },
+        {
+          "switches": 60,
+          "bytes": 2365560
+        },
+        {
+          "switches": 80,
+          "bytes": 2383456
+        },
+        {
+          "switches": 100,
+          "bytes": 2383676
+        }
+      ],
+      "qa": {
+        "reused": true,
+        "favReused": true,
+        "providerRefreshDeferred": true,
+        "favorite": "PASS",
+        "history": "PASS",
+        "filters": "PASS",
+        "catalog": "PASS",
+        "detailBack": "PASS",
+        "stats": {
+          "hits": 76,
+          "misses": 42,
+          "evictions": 37,
+          "stores": 114,
+          "refreshes": 0
+        }
+      },
+      "rows": [
+        {
+          "label": "Избранное",
+          "first": true,
+          "reaction": 1.6000000000058208,
+          "elapsed": 268.1999999999971,
+          "hit": false,
+          "stats": {
+            "entries": 1,
+            "nodes": 730,
+            "posters": 64
+          }
+        },
+        {
+          "label": "Главная",
+          "first": false,
+          "reaction": 0.8999999999941792,
+          "elapsed": 258.3000000000029,
+          "hit": true,
+          "stats": {
+            "entries": 1,
+            "nodes": 331,
+            "posters": 30
+          }
+        },
+        {
+          "label": "Фильмы",
+          "first": true,
+          "reaction": 1.1000000000058208,
+          "elapsed": 254.1999999999971,
+          "hit": false,
+          "stats": {
+            "entries": 2,
+            "nodes": 1061,
+            "posters": 94
+          }
+        },
+        {
+          "label": "Главная",
+          "first": false,
+          "reaction": 1.0999999999912689,
+          "elapsed": 209.6999999999971,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 947,
+            "posters": 90
+          }
+        },
+        {
+          "label": "Избранное",
+          "first": false,
+          "reaction": 1.1000000000058208,
+          "elapsed": 146.60000000000582,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 1346,
+            "posters": 124
+          }
+        },
+        {
+          "label": "Фильмы",
+          "first": false,
+          "reaction": 1,
+          "elapsed": 219.10000000000582,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 1061,
+            "posters": 94
+          }
+        },
+        {
+          "label": "Избранное",
+          "first": false,
+          "reaction": 1,
+          "elapsed": 200.1999999999971,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 1346,
+            "posters": 124
+          }
+        },
+        {
+          "label": "Главная",
+          "first": false,
+          "reaction": 1.3000000000029104,
+          "elapsed": 103.60000000000582,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 947,
+            "posters": 90
+          }
+        },
+        {
+          "label": "Популярное",
+          "first": true,
+          "reaction": 1,
+          "elapsed": 217.8000000000029,
+          "hit": false,
+          "stats": {
+            "entries": 3,
+            "nodes": 1677,
+            "posters": 154
+          }
+        },
+        {
+          "label": "Новинки",
+          "first": true,
+          "reaction": 1.1000000000058208,
+          "elapsed": 265.3999999999942,
+          "hit": false,
+          "stats": {
+            "entries": 2,
+            "nodes": 1219,
+            "posters": 200
+          }
+        },
+        {
+          "label": "История",
+          "first": true,
+          "reaction": 1,
+          "elapsed": 224,
+          "hit": false,
+          "stats": {
+            "entries": 1,
+            "nodes": 491,
+            "posters": 136
+          }
+        },
+        {
+          "label": "Главная",
+          "first": false,
+          "reaction": 0.6999999999970896,
+          "elapsed": 192.6999999999971,
+          "hit": false,
+          "stats": {
+            "entries": 2,
+            "nodes": 712,
+            "posters": 156
+          }
+        },
+        {
+          "label": "Избранное",
+          "first": false,
+          "reaction": 1.6999999999970896,
+          "elapsed": 123.19999999999709,
+          "hit": false,
+          "stats": {
+            "entries": 3,
+            "nodes": 1442,
+            "posters": 220
+          }
+        },
+        {
+          "label": "Главная",
+          "first": false,
+          "reaction": 1,
+          "elapsed": 265.5,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 552,
+            "posters": 50
+          }
+        },
+        {
+          "label": "Фильмы",
+          "first": false,
+          "reaction": 0.8999999999941792,
+          "elapsed": 281.5,
+          "hit": false,
+          "stats": {
+            "entries": 3,
+            "nodes": 1282,
+            "posters": 114
+          }
+        },
+        {
+          "label": "Избранное",
+          "first": false,
+          "reaction": 0.8999999999941792,
+          "elapsed": 345.8999999999942,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 1346,
+            "posters": 124
+          }
+        },
+        {
+          "label": "Главная",
+          "first": false,
+          "reaction": 1,
+          "elapsed": 221.5,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 947,
+            "posters": 90
+          }
+        },
+        {
+          "label": "Фильмы",
+          "first": false,
+          "reaction": 0.8999999999941792,
+          "elapsed": 342,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 1061,
+            "posters": 94
+          }
+        },
+        {
+          "label": "Главная",
+          "first": false,
+          "reaction": 1,
+          "elapsed": 230.40000000000873,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 947,
+            "posters": 90
+          }
+        },
+        {
+          "label": "Фильмы",
+          "first": false,
+          "reaction": 0.9000000000087311,
+          "elapsed": 330.20000000001164,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 1061,
+            "posters": 94
+          }
+        },
+        {
+          "label": "Избранное",
+          "first": false,
+          "reaction": 0.7999999999883585,
+          "elapsed": 185.6999999999971,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 1346,
+            "posters": 124
+          }
+        },
+        {
+          "label": "Главная",
+          "first": false,
+          "reaction": 0.6999999999970896,
+          "elapsed": 180.6999999999971,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 947,
+            "posters": 90
+          }
+        },
+        {
+          "label": "Фильмы",
+          "first": false,
+          "reaction": 2.3000000000029104,
+          "elapsed": 302.8000000000029,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 1061,
+            "posters": 94
+          }
+        },
+        {
+          "label": "Главная",
+          "first": false,
+          "reaction": 1,
+          "elapsed": 248.40000000000873,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 947,
+            "posters": 90
+          }
+        },
+        {
+          "label": "Избранное",
+          "first": false,
+          "reaction": 4,
+          "elapsed": 308,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 1346,
+            "posters": 124
+          }
+        },
+        {
+          "label": "Фильмы",
+          "first": false,
+          "reaction": 0.9000000000087311,
+          "elapsed": 259.1000000000058,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 1061,
+            "posters": 94
+          }
+        },
+        {
+          "label": "Избранное",
+          "first": false,
+          "reaction": 0.8999999999941792,
+          "elapsed": 178.6999999999971,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 1346,
+            "posters": 124
+          }
+        },
+        {
+          "label": "Главная",
+          "first": false,
+          "reaction": 0.8000000000029104,
+          "elapsed": 131.89999999999418,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 947,
+            "posters": 90
+          }
+        },
+        {
+          "label": "Популярное",
+          "first": false,
+          "reaction": 1,
+          "elapsed": 252.40000000000873,
+          "hit": false,
+          "stats": {
+            "entries": 3,
+            "nodes": 1677,
+            "posters": 154
+          }
+        },
+        {
+          "label": "Новинки",
+          "first": false,
+          "reaction": 1,
+          "elapsed": 227.5,
+          "hit": false,
+          "stats": {
+            "entries": 2,
+            "nodes": 1219,
+            "posters": 200
+          }
+        },
+        {
+          "label": "История",
+          "first": false,
+          "reaction": 0.7999999999883585,
+          "elapsed": 162.39999999999418,
+          "hit": false,
+          "stats": {
+            "entries": 1,
+            "nodes": 491,
+            "posters": 136
+          }
+        },
+        {
+          "label": "Главная",
+          "first": false,
+          "reaction": 1.1000000000058208,
+          "elapsed": 274.1000000000058,
+          "hit": false,
+          "stats": {
+            "entries": 2,
+            "nodes": 712,
+            "posters": 156
+          }
+        },
+        {
+          "label": "Избранное",
+          "first": false,
+          "reaction": 1,
+          "elapsed": 310.8000000000029,
+          "hit": false,
+          "stats": {
+            "entries": 3,
+            "nodes": 1442,
+            "posters": 220
+          }
+        },
+        {
+          "label": "Главная",
+          "first": false,
+          "reaction": 0.8999999999941792,
+          "elapsed": 216.1999999999971,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 552,
+            "posters": 50
+          }
+        },
+        {
+          "label": "Фильмы",
+          "first": false,
+          "reaction": 0.8000000000029104,
+          "elapsed": 115.60000000000582,
+          "hit": false,
+          "stats": {
+            "entries": 3,
+            "nodes": 1282,
+            "posters": 114
+          }
+        },
+        {
+          "label": "Избранное",
+          "first": false,
+          "reaction": 3.3999999999941792,
+          "elapsed": 245.89999999999418,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 1346,
+            "posters": 124
+          }
+        },
+        {
+          "label": "Главная",
+          "first": false,
+          "reaction": 1,
+          "elapsed": 230.8000000000029,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 947,
+            "posters": 90
+          }
+        },
+        {
+          "label": "Фильмы",
+          "first": false,
+          "reaction": 1.1999999999970896,
+          "elapsed": 96,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 1061,
+            "posters": 94
+          }
+        },
+        {
+          "label": "Главная",
+          "first": false,
+          "reaction": 1.8000000000029104,
+          "elapsed": 302.8000000000029,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 947,
+            "posters": 90
+          }
+        },
+        {
+          "label": "Фильмы",
+          "first": false,
+          "reaction": 0.8000000000029104,
+          "elapsed": 330,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 1061,
+            "posters": 94
+          }
+        },
+        {
+          "label": "Избранное",
+          "first": false,
+          "reaction": 1.1999999999970896,
+          "elapsed": 206.60000000000582,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 1346,
+            "posters": 124
+          }
+        },
+        {
+          "label": "Главная",
+          "first": false,
+          "reaction": 0.8000000000029104,
+          "elapsed": 197.3000000000029,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 947,
+            "posters": 90
+          }
+        },
+        {
+          "label": "Фильмы",
+          "first": false,
+          "reaction": 0.8000000000029104,
+          "elapsed": 400.1000000000058,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 1061,
+            "posters": 94
+          }
+        },
+        {
+          "label": "Главная",
+          "first": false,
+          "reaction": 0.8999999999941792,
+          "elapsed": 224.3000000000029,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 947,
+            "posters": 90
+          }
+        },
+        {
+          "label": "Избранное",
+          "first": false,
+          "reaction": 0.8999999999941792,
+          "elapsed": 237.09999999999127,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 1346,
+            "posters": 124
+          }
+        },
+        {
+          "label": "Фильмы",
+          "first": false,
+          "reaction": 0.8999999999941792,
+          "elapsed": 199.60000000000582,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 1061,
+            "posters": 94
+          }
+        },
+        {
+          "label": "Избранное",
+          "first": false,
+          "reaction": 1.1999999999970896,
+          "elapsed": 143.39999999999418,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 1346,
+            "posters": 124
+          }
+        },
+        {
+          "label": "Главная",
+          "first": false,
+          "reaction": 0.7999999999883585,
+          "elapsed": 264.5,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 947,
+            "posters": 90
+          }
+        },
+        {
+          "label": "Популярное",
+          "first": false,
+          "reaction": 1.1999999999970896,
+          "elapsed": 190.6999999999971,
+          "hit": false,
+          "stats": {
+            "entries": 3,
+            "nodes": 1677,
+            "posters": 154
+          }
+        },
+        {
+          "label": "Новинки",
+          "first": false,
+          "reaction": 1.1000000000058208,
+          "elapsed": 345.6000000000058,
+          "hit": false,
+          "stats": {
+            "entries": 2,
+            "nodes": 1219,
+            "posters": 200
+          }
+        },
+        {
+          "label": "История",
+          "first": false,
+          "reaction": 0.8999999999941792,
+          "elapsed": 200,
+          "hit": false,
+          "stats": {
+            "entries": 1,
+            "nodes": 491,
+            "posters": 136
+          }
+        },
+        {
+          "label": "Главная",
+          "first": false,
+          "reaction": 1.1999999999970896,
+          "elapsed": 208.6999999999971,
+          "hit": false,
+          "stats": {
+            "entries": 2,
+            "nodes": 712,
+            "posters": 156
+          }
+        },
+        {
+          "label": "Избранное",
+          "first": false,
+          "reaction": 1.0999999999912689,
+          "elapsed": 214.8000000000029,
+          "hit": false,
+          "stats": {
+            "entries": 3,
+            "nodes": 1442,
+            "posters": 220
+          }
+        },
+        {
+          "label": "Главная",
+          "first": false,
+          "reaction": 1.1000000000058208,
+          "elapsed": 206,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 552,
+            "posters": 50
+          }
+        },
+        {
+          "label": "Фильмы",
+          "first": false,
+          "reaction": 1.3000000000029104,
+          "elapsed": 281.8000000000029,
+          "hit": false,
+          "stats": {
+            "entries": 3,
+            "nodes": 1282,
+            "posters": 114
+          }
+        },
+        {
+          "label": "Избранное",
+          "first": false,
+          "reaction": 3.3000000000029104,
+          "elapsed": 242.89999999999418,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 1346,
+            "posters": 124
+          }
+        },
+        {
+          "label": "Главная",
+          "first": false,
+          "reaction": 1.1000000000058208,
+          "elapsed": 215.6999999999971,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 947,
+            "posters": 90
+          }
+        },
+        {
+          "label": "Фильмы",
+          "first": false,
+          "reaction": 1.0999999999912689,
+          "elapsed": 256.1999999999971,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 1061,
+            "posters": 94
+          }
+        },
+        {
+          "label": "Главная",
+          "first": false,
+          "reaction": 1,
+          "elapsed": 226.6999999999971,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 947,
+            "posters": 90
+          }
+        },
+        {
+          "label": "Фильмы",
+          "first": false,
+          "reaction": 0.9000000000087311,
+          "elapsed": 238.5,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 1061,
+            "posters": 94
+          }
+        },
+        {
+          "label": "Избранное",
+          "first": false,
+          "reaction": 1,
+          "elapsed": 203.5,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 1346,
+            "posters": 124
+          }
+        },
+        {
+          "label": "Главная",
+          "first": false,
+          "reaction": 0.9000000000087311,
+          "elapsed": 186.8000000000029,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 947,
+            "posters": 90
+          }
+        },
+        {
+          "label": "Фильмы",
+          "first": false,
+          "reaction": 0.8000000000029104,
+          "elapsed": 265.5,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 1061,
+            "posters": 94
+          }
+        },
+        {
+          "label": "Главная",
+          "first": false,
+          "reaction": 4.099999999991269,
+          "elapsed": 257.8000000000029,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 947,
+            "posters": 90
+          }
+        },
+        {
+          "label": "Избранное",
+          "first": false,
+          "reaction": 1,
+          "elapsed": 299.8000000000029,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 1346,
+            "posters": 124
+          }
+        },
+        {
+          "label": "Фильмы",
+          "first": false,
+          "reaction": 0.6999999999970896,
+          "elapsed": 199.89999999999418,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 1061,
+            "posters": 94
+          }
+        },
+        {
+          "label": "Избранное",
+          "first": false,
+          "reaction": 0.7999999999883585,
+          "elapsed": 106,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 1346,
+            "posters": 124
+          }
+        },
+        {
+          "label": "Главная",
+          "first": false,
+          "reaction": 1,
+          "elapsed": 193.5,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 947,
+            "posters": 90
+          }
+        },
+        {
+          "label": "Популярное",
+          "first": false,
+          "reaction": 0.7999999999883585,
+          "elapsed": 266.5,
+          "hit": false,
+          "stats": {
+            "entries": 3,
+            "nodes": 1677,
+            "posters": 154
+          }
+        },
+        {
+          "label": "Новинки",
+          "first": false,
+          "reaction": 1,
+          "elapsed": 227.09999999999127,
+          "hit": false,
+          "stats": {
+            "entries": 2,
+            "nodes": 1219,
+            "posters": 200
+          }
+        },
+        {
+          "label": "История",
+          "first": false,
+          "reaction": 0.8999999999941792,
+          "elapsed": 213.79999999998836,
+          "hit": false,
+          "stats": {
+            "entries": 1,
+            "nodes": 491,
+            "posters": 136
+          }
+        },
+        {
+          "label": "Главная",
+          "first": false,
+          "reaction": 0.8000000000029104,
+          "elapsed": 134.70000000001164,
+          "hit": false,
+          "stats": {
+            "entries": 2,
+            "nodes": 712,
+            "posters": 156
+          }
+        },
+        {
+          "label": "Избранное",
+          "first": false,
+          "reaction": 0.9000000000087311,
+          "elapsed": 254.10000000000582,
+          "hit": false,
+          "stats": {
+            "entries": 3,
+            "nodes": 1442,
+            "posters": 220
+          }
+        },
+        {
+          "label": "Главная",
+          "first": false,
+          "reaction": 1,
+          "elapsed": 351.3000000000029,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 552,
+            "posters": 50
+          }
+        },
+        {
+          "label": "Фильмы",
+          "first": false,
+          "reaction": 1.1999999999970896,
+          "elapsed": 285,
+          "hit": false,
+          "stats": {
+            "entries": 3,
+            "nodes": 1282,
+            "posters": 114
+          }
+        },
+        {
+          "label": "Избранное",
+          "first": false,
+          "reaction": 0.8999999999941792,
+          "elapsed": 369.5,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 1346,
+            "posters": 124
+          }
+        },
+        {
+          "label": "Главная",
+          "first": false,
+          "reaction": 1.1999999999970896,
+          "elapsed": 225.09999999999127,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 947,
+            "posters": 90
+          }
+        },
+        {
+          "label": "Фильмы",
+          "first": false,
+          "reaction": 1,
+          "elapsed": 92.30000000000291,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 1061,
+            "posters": 94
+          }
+        },
+        {
+          "label": "Главная",
+          "first": false,
+          "reaction": 1.3999999999941792,
+          "elapsed": 362,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 947,
+            "posters": 90
+          }
+        },
+        {
+          "label": "Фильмы",
+          "first": false,
+          "reaction": 1.1000000000058208,
+          "elapsed": 185.10000000000582,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 1061,
+            "posters": 94
+          }
+        },
+        {
+          "label": "Избранное",
+          "first": false,
+          "reaction": 0.8999999999941792,
+          "elapsed": 177.3000000000029,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 1346,
+            "posters": 124
+          }
+        },
+        {
+          "label": "Главная",
+          "first": false,
+          "reaction": 1.0999999999912689,
+          "elapsed": 322.09999999999127,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 947,
+            "posters": 90
+          }
+        },
+        {
+          "label": "Фильмы",
+          "first": false,
+          "reaction": 1,
+          "elapsed": 204.10000000000582,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 1061,
+            "posters": 94
+          }
+        },
+        {
+          "label": "Главная",
+          "first": false,
+          "reaction": 1.1000000000058208,
+          "elapsed": 211.3000000000029,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 947,
+            "posters": 90
+          }
+        },
+        {
+          "label": "Избранное",
+          "first": false,
+          "reaction": 0.9000000000087311,
+          "elapsed": 253.89999999999418,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 1346,
+            "posters": 124
+          }
+        },
+        {
+          "label": "Фильмы",
+          "first": false,
+          "reaction": 0.7000000000116415,
+          "elapsed": 237.20000000001164,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 1061,
+            "posters": 94
+          }
+        },
+        {
+          "label": "Избранное",
+          "first": false,
+          "reaction": 0.8999999999941792,
+          "elapsed": 295.0999999999767,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 1346,
+            "posters": 124
+          }
+        },
+        {
+          "label": "Главная",
+          "first": false,
+          "reaction": 1,
+          "elapsed": 251.20000000001164,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 947,
+            "posters": 90
+          }
+        },
+        {
+          "label": "Популярное",
+          "first": false,
+          "reaction": 1,
+          "elapsed": 400.1000000000058,
+          "hit": false,
+          "stats": {
+            "entries": 3,
+            "nodes": 1677,
+            "posters": 154
+          }
+        },
+        {
+          "label": "Новинки",
+          "first": false,
+          "reaction": 0.6999999999825377,
+          "elapsed": 224.19999999998254,
+          "hit": false,
+          "stats": {
+            "entries": 2,
+            "nodes": 1219,
+            "posters": 200
+          }
+        },
+        {
+          "label": "История",
+          "first": false,
+          "reaction": 1.1999999999825377,
+          "elapsed": 258,
+          "hit": false,
+          "stats": {
+            "entries": 1,
+            "nodes": 491,
+            "posters": 136
+          }
+        },
+        {
+          "label": "Главная",
+          "first": false,
+          "reaction": 1,
+          "elapsed": 270.9000000000233,
+          "hit": false,
+          "stats": {
+            "entries": 2,
+            "nodes": 712,
+            "posters": 156
+          }
+        },
+        {
+          "label": "Избранное",
+          "first": false,
+          "reaction": 0.9000000000232831,
+          "elapsed": 337.70000000001164,
+          "hit": false,
+          "stats": {
+            "entries": 3,
+            "nodes": 1442,
+            "posters": 220
+          }
+        },
+        {
+          "label": "Главная",
+          "first": false,
+          "reaction": 2.1999999999825377,
+          "elapsed": 332.6000000000058,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 552,
+            "posters": 50
+          }
+        },
+        {
+          "label": "Фильмы",
+          "first": false,
+          "reaction": 0.8999999999941792,
+          "elapsed": 175.89999999999418,
+          "hit": false,
+          "stats": {
+            "entries": 3,
+            "nodes": 1282,
+            "posters": 114
+          }
+        },
+        {
+          "label": "Избранное",
+          "first": false,
+          "reaction": 0.7999999999883585,
+          "elapsed": 232.69999999998254,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 1346,
+            "posters": 124
+          }
+        },
+        {
+          "label": "Главная",
+          "first": false,
+          "reaction": 1.1999999999825377,
+          "elapsed": 247.39999999999418,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 947,
+            "posters": 90
+          }
+        },
+        {
+          "label": "Фильмы",
+          "first": false,
+          "reaction": 1.2000000000116415,
+          "elapsed": 352.4000000000233,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 1061,
+            "posters": 94
+          }
+        },
+        {
+          "label": "Главная",
+          "first": false,
+          "reaction": 1,
+          "elapsed": 210,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 947,
+            "posters": 90
+          }
+        },
+        {
+          "label": "Фильмы",
+          "first": false,
+          "reaction": 0.7999999999883585,
+          "elapsed": 194.29999999998836,
+          "hit": true,
+          "stats": {
+            "entries": 2,
+            "nodes": 1061,
+            "posters": 94
+          }
+        }
+      ],
+      "long": [
+        133,
+        61,
+        119,
+        76,
+        135,
+        172,
+        151,
+        154,
+        125,
+        127,
+        104,
+        60,
+        92,
+        50,
+        157,
+        102,
+        56,
+        183,
+        163,
+        99,
+        137,
+        55,
+        143,
+        83,
+        157,
+        137,
+        147,
+        55,
+        155,
+        127,
+        107,
+        144,
+        149,
+        233,
+        80,
+        129,
+        117,
+        80,
+        52
+      ],
+      "intervals": [
+        216.67399999999998,
+        133.29999999999995,
+        116.60000000000014,
+        100,
+        133.29999999999973,
+        83.40000000000009,
+        100,
+        83.30000000000018,
+        99.90000000000009,
+        116.59999999999991,
+        116.69999999999982,
+        116.59999999999945,
+        66.69999999999982,
+        133.30000000000018,
+        183.40000000000055,
+        83.30000000000018,
+        100,
+        300,
+        133.39999999999964,
+        183.39999999999964,
+        116.69999999999891,
+        116.60000000000036,
+        183.3000000000011,
+        133.29999999999927,
+        150.10000000000036,
+        183.39999999999964,
+        83.29999999999927,
+        83.29999999999927,
+        116.69999999999891,
+        100,
+        83.29999999999927,
+        99.89999999999964,
+        183.29999999999927,
+        116.60000000000036,
+        49.900000000001455,
+        116.60000000000036,
+        116.69999999999891,
+        49.899999999999636,
+        166.70000000000073,
+        166.6999999999989,
+        116.69999999999891,
+        133.29999999999927,
+        166.60000000000036,
+        116.70000000000073,
+        133.29999999999927,
+        100,
+        83.30000000000291,
+        100,
+        100,
+        83.29999999999927,
+        99.89999999999782,
+        100,
+        100,
+        83.29999999999927,
+        83.39999999999782,
+        133.40000000000146,
+        100,
+        200,
+        100,
+        150,
+        116.67199999999866,
+        116.70000000000073,
+        166.70000000000073,
+        116.79999999999927,
+        183.29999999999927,
+        100,
+        66.70000000000073,
+        116.5,
+        166.70000000000073,
+        99.90000000000146,
+        116.70000000000073,
+        66.70000000000073,
+        133.39999999999782,
+        83.29999999999927,
+        200,
+        100,
+        116.70000000000073,
+        50.099999999998545,
+        216.6999999999971,
+        150,
+        83.20000000000073,
+        200,
+        133.29999999999927,
+        116.59999999999854,
+        150.10000000000218,
+        100,
+        183.40000000000146,
+        100.09999999999854,
+        166.70000000000437,
+        100.09999999999854,
+        100.10000000000582,
+        133.40000000000146,
+        183.40000000000146,
+        116.69999999999709,
+        150,
+        116.69999999999709,
+        116.70000000000437,
+        233.3000000000029,
+        100,
+        133.1999999999971
+      ],
+      "trace": {
+        "js": {
+          "count": 271,
+          "total_ms": 451.5259999999999,
+          "n": 271,
+          "p50": 0.011,
+          "p95": 12.808,
+          "p99": 21.461,
+          "max": 21.76
+        },
+        "style": {
+          "count": 98,
+          "total_ms": 109.16999999999996,
+          "n": 98,
+          "p50": 0.265,
+          "p95": 8.294,
+          "p99": 11.184,
+          "max": 11.184
+        },
+        "layout": {
+          "count": 48,
+          "total_ms": 78.104,
+          "n": 48,
+          "p50": 0.167,
+          "p95": 8.439,
+          "p99": 9.173,
+          "max": 9.173
+        },
+        "paint": {
+          "count": 53,
+          "total_ms": 36.74800000000001,
+          "n": 53,
+          "p50": 0.027,
+          "p95": 3.017,
+          "p99": 7.491,
+          "max": 7.491
+        },
+        "raster": {
+          "count": 4487,
+          "total_ms": 6335.260999999981,
+          "n": 4487,
+          "p50": 0.826,
+          "p95": 6.126,
+          "p99": 9.171,
+          "max": 19.07
+        },
+        "composite": {
+          "count": 24,
+          "total_ms": 5.520000000000001,
+          "n": 24,
+          "p50": 0.161,
+          "p95": 0.647,
+          "p99": 0.777,
+          "max": 0.777
+        },
+        "decode": {
+          "count": 0,
+          "total_ms": 0,
+          "n": 0,
+          "p50": null,
+          "p95": null,
+          "p99": null,
+          "max": null
+        }
+      },
+      "traceSwitch": {
+        "out": [
+          316.5,
+          314.5,
+          242.69999999998254,
+          230.5,
+          292.8999999999942,
+          406.30000000001746,
+          365.6000000000058,
+          248.19999999998254,
+          311.6000000000058,
+          283.20000000001164,
+          321.19999999998254,
+          446.3999999999942
+        ],
+        "measurements": {
+          "fragmentAppend": [
+            0.7999999999883585,
+            0.10000000000582077,
+            0.10000000000582077,
+            0.39999999999417923,
+            0,
+            0.39999999999417923,
+            0,
+            0.29999999998835847,
+            0.6000000000058208,
+            0.10000000000582077,
+            0.10000000000582077,
+            0.39999999999417923,
+            0,
+            0.5,
+            0.10000000000582077,
+            0.1999999999825377,
+            0.7000000000116415,
+            0.20000000001164153,
+            0,
+            0.5,
+            0,
+            1.5,
+            0,
+            0.29999999998835847,
+            0.6000000000058208,
+            0.10000000000582077,
+            0,
+            0.39999999999417923,
+            0,
+            0.29999999998835847,
+            0,
+            0.20000000001164153,
+            0.5,
+            0,
+            0.10000000000582077,
+            0.5,
+            0,
+            0.5,
+            0,
+            0.8999999999941792,
+            0.6999999999825377,
+            0.09999999997671694,
+            0,
+            0.5,
+            0,
+            0.5,
+            0,
+            0.20000000001164153
+          ],
+          "detachScreen": [
+            0.8999999999941792,
+            1.5,
+            0.7000000000116415,
+            1.6000000000058208,
+            0.8000000000174623,
+            2.8000000000174623,
+            0.7000000000116415,
+            1.3000000000174623,
+            0.6000000000058208,
+            2.1999999999825377,
+            1,
+            1.6000000000058208
+          ],
+          "attachDOM": [
+            0.10000000000582077,
+            0.10000000000582077,
+            0.20000000001164153,
+            0,
+            0.09999999997671694,
+            0,
+            0.1999999999825377,
+            0.09999999997671694,
+            0.20000000001164153,
+            0.20000000001164153,
+            0.20000000001164153,
+            0.09999999997671694
+          ],
+          "virtualRange": [
+            0.10000000000582077,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "syncVirtualGrids": [
+            0.20000000001164153,
+            0,
+            0,
+            0,
+            0.10000000000582077,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "createGenrePicker": [
+            0.1999999999825377,
+            0.3000000000174623,
+            0.1999999999825377,
+            0.3000000000174623,
+            0.29999999998835847,
+            0.20000000001164153,
+            0.29999999998835847,
+            0.20000000001164153,
+            0.1999999999825377,
+            0.29999999998835847,
+            0.1999999999825377,
+            0.29999999998835847
+          ],
+          "restoreScreen": [
+            18,
+            10.800000000017462,
+            17.29999999998836,
+            8.699999999982538,
+            18.29999999998836,
+            9.10000000000582,
+            20.29999999998836,
+            5.899999999994179,
+            20.89999999999418,
+            9.10000000000582,
+            17.5,
+            9.699999999982538
+          ],
+          "render": [
+            19.20000000001164,
+            12.60000000000582,
+            18.29999999998836,
+            10.699999999982538,
+            19.5,
+            12.10000000000582,
+            21.29999999998836,
+            7.5,
+            21.699999999982538,
+            11.60000000000582,
+            18.70000000001164,
+            11.5
+          ]
+        },
+        "hits": 12,
+        "geometrySkips": 0
+      },
+      "background": {
+        "out": [
+          119.20000000001164,
+          404.5,
+          149.39999999999418,
+          321.3999999999942,
+          253.30000000001746,
+          394.3999999999942,
+          276.3999999999942,
+          335,
+          268.29999999998836,
+          498.80000000001746,
+          237.79999999998836,
+          304.6000000000058,
+          268.3999999999942,
+          380.8999999999942,
+          357.70000000001164,
+          377.5,
+          411.29999999998836,
+          162.5,
+          277.20000000001164,
+          415.79999999998836,
+          286.6000000000058,
+          363.3999999999942,
+          367.30000000001746,
+          384.8999999999942,
+          332.3999999999942,
+          281.1000000000058,
+          331.8999999999942,
+          368.20000000001164,
+          274.69999999998254,
+          281.3999999999942
+        ],
+        "long": [
+          88,
+          184,
+          138,
+          50,
+          168,
+          72,
+          125,
+          107,
+          108,
+          143,
+          111,
+          50,
+          280,
+          203,
+          76,
+          84,
+          253,
+          60,
+          237,
+          200,
+          197
+        ],
+        "refreshes": 0,
+        "metrics": {
+          "n": 30,
+          "p50": 321.3999999999942,
+          "p95": 415.79999999998836,
+          "p99": 498.80000000001746,
+          "max": 498.80000000001746
+        }
+      },
+      "scrollQA": {
+        "leftBefore": 447718,
+        "yBefore": 1086,
+        "reset": "PASS",
+        "focus": "PASS"
+      }
+    }
+  ],
+  "animation": {
+    "kind": "layer-animation006",
+    "width": 3840,
+    "profile": "cpu4",
+    "rows": [
+      {
+        "variant": "before",
+        "idle": {
+          "events": {
+            "style": {
+              "count": 15,
+              "total_ms": 5.207,
+              "p95": 0.876
+            },
+            "layout": {
+              "count": 0,
+              "total_ms": 0,
+              "p95": null
+            },
+            "paint": {
+              "count": 0,
+              "total_ms": 0,
+              "p95": null
+            },
+            "raster": {
+              "count": 0,
+              "total_ms": 0,
+              "p95": null
+            },
+            "composite": {
+              "count": 15,
+              "total_ms": 3.3460000000000005,
+              "p95": 1.044
+            }
+          },
+          "raf_p95": 66.70000000000027
+        },
+        "animation": {
+          "events": {
+            "style": {
+              "count": 12,
+              "total_ms": 3.656,
+              "p95": 0.745
+            },
+            "layout": {
+              "count": 2,
+              "total_ms": 1.2930000000000001,
+              "p95": 0.766
+            },
+            "paint": {
+              "count": 4,
+              "total_ms": 17.349,
+              "p95": 4.53
+            },
+            "raster": {
+              "count": 380,
+              "total_ms": 537.8899999999998,
+              "p95": 5.894
+            },
+            "composite": {
+              "count": 11,
+              "total_ms": 4.181,
+              "p95": 1.396
+            }
+          },
+          "raf_p95": 100,
+          "keyframes": [
+            {
+              "duration": 240,
+              "keyframes": [
+                {
+                  "offset": 0,
+                  "opacity": "0.55"
+                },
+                {
+                  "offset": 1,
+                  "opacity": "1"
+                }
+              ]
+            }
+          ]
+        },
+        "midDiff": {
+          "pixels": 8294400,
+          "changed": 0,
+          "over10": 0,
+          "fraction": 0
+        },
+        "endDiff": {
+          "pixels": 8294400,
+          "changed": 0,
+          "over10": 0,
+          "fraction": 0
+        }
+      },
+      {
+        "variant": "layer",
+        "idle": {
+          "events": {
+            "style": {
+              "count": 15,
+              "total_ms": 5.836000000000001,
+              "p95": 0.908
+            },
+            "layout": {
+              "count": 0,
+              "total_ms": 0,
+              "p95": null
+            },
+            "paint": {
+              "count": 0,
+              "total_ms": 0,
+              "p95": null
+            },
+            "raster": {
+              "count": 0,
+              "total_ms": 0,
+              "p95": null
+            },
+            "composite": {
+              "count": 15,
+              "total_ms": 2.611,
+              "p95": 0.815
+            }
+          },
+          "raf_p95": 66.70000000000005
+        },
+        "animation": {
+          "events": {
+            "style": {
+              "count": 15,
+              "total_ms": 8.814,
+              "p95": 0.963
+            },
+            "layout": {
+              "count": 0,
+              "total_ms": 0,
+              "p95": null
+            },
+            "paint": {
+              "count": 0,
+              "total_ms": 0,
+              "p95": null
+            },
+            "raster": {
+              "count": 0,
+              "total_ms": 0,
+              "p95": null
+            },
+            "composite": {
+              "count": 14,
+              "total_ms": 4.502,
+              "p95": 1.678
+            }
+          },
+          "raf_p95": 100,
+          "keyframes": [
+            {
+              "duration": 240,
+              "keyframes": [
+                {
+                  "offset": 0,
+                  "opacity": "0.55"
+                },
+                {
+                  "offset": 1,
+                  "opacity": "1"
+                }
+              ]
+            }
+          ]
+        },
+        "midDiff": {
+          "pixels": 8294400,
+          "changed": 0,
+          "over10": 0,
+          "fraction": 0
+        },
+        "endDiff": {
+          "pixels": 8294400,
+          "changed": 1859563,
+          "over10": 36,
+          "fraction": 0.000004340277777777778
+        }
+      }
+    ]
+  }
+}
