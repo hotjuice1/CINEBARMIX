@@ -13,7 +13,7 @@ async function setup(browser,html){
  const cdp=await page.context().newCDPSession(page);await cdp.send('Emulation.setCPUThrottlingRate',{rate});return {page,errors};
 }
 async function threshold(browser,mode){
- const html=after.replace('const VIRTUAL_CATALOG_MIN=256;','const VIRTUAL_CATALOG_MIN='+(mode==='window'?100:999999)+';');assert.notEqual(html,after);
+ const html=after.replace(/const VIRTUAL_CATALOG_MIN=\d+;/,'const VIRTUAL_CATALOG_MIN='+(mode==='window'?100:999999)+';');assert.notEqual(html,after);
  const {page,errors}=await setup(browser,html);try{
  const trials=[];
  for(let rep=0;rep<3;rep++)for(const size of (rep%2?[...sizes].reverse():sizes)){

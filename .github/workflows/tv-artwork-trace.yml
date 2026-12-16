@@ -4,6 +4,7 @@ on:
     branches: [performance/tv-optimization]
     paths:
       - 'performance/artwork-trace.cjs'
+      - 'performance/catalog-cache-004.cjs'
       - '.github/workflows/tv-artwork-trace.yml'
 permissions:
   contents: read
@@ -29,6 +30,8 @@ jobs:
       - run: node performance/artwork-trace.cjs
       - if: matrix.width == 1920
         run: node performance/window-layout.cjs
+      - if: matrix.width == 3840
+        run: node performance/catalog-cache-004.cjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:

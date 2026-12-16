@@ -44,7 +44,7 @@ async function run(browser,html,variant,size){
  return {sync,rafIntervals,inputToRaf,long,mounted,tailMounted,tailGeometry,focusBefore,saved,opened,restored,scrollDelta,reused,refreshFocus,logical:newGrid._virtual?.list.length||size};
  },{size,variant});
  assert.equal(nav.focusBefore,true);assert.equal(nav.saved,true);assert.equal(nav.opened,true);assert.equal(nav.restored,true);assert.equal(nav.refreshFocus,true);assert.ok(nav.scrollDelta<=2,'scroll drift '+nav.scrollDelta);
- if(variant==='after'){if(size>=256)assert.ok(Math.max(settled.mounted,nav.tailMounted,...nav.mounted)<=100,'unbounded mounted cards');assert.equal(nav.reused,true,'unchanged catalog lost focused node')}
+ if(variant==='after'){if(size>=200)assert.ok(Math.max(settled.mounted,nav.tailMounted,...nav.mounted)<=100,'unbounded mounted cards');assert.equal(nav.reused,true,'unchanged catalog lost focused node')}
  assert.deepEqual(errors,[]);
  return {size,width,profile,rate,variant,render:result,settled,heap_delta_bytes:heapDelta,nav_handler_layout_ms:summary(nav.sync),raf_interval_ms:summary(nav.rafIntervals),input_to_next_raf_ms:summary(nav.inputToRaf),long_task_ms:nav.long,max_mounted:Math.max(settled.mounted,nav.tailMounted,...nav.mounted),tailGeometry:nav.tailGeometry,focus_restored:nav.restored,scroll_delta_px:nav.scrollDelta,reused_on_refresh:nav.reused};
  }finally{await page.close()}
