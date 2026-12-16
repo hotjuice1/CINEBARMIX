@@ -86,7 +86,7 @@ try{for(const viewport of [{width:1920,height:1080},{width:3840,height:2160}]){
      const status=document.querySelector('.channel-status').textContent;
      channelCards.push(channelVideoCard({id:'b'.repeat(32),title:'Fixture two',duration:3600},'Fixture'));channelRender();
      const appended=poster===document.querySelector('.poster')&&heart===document.querySelector('.card-favorite')&&document.querySelectorAll('.poster').length===2&&document.activeElement===poster;
-     channelReset();return {unchanged,status,appended};
+     channelReset();closeChannelPanel();return {unchanged,status,appended};
    });
    assert.deepEqual(result,{unchanged:true,status:'Поиск продолжается',appended:true});
  });
