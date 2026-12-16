@@ -1,7 +1,7 @@
 name: Owner TV APK
 on:
   push:
-    branches: [owner-only/web-prototype]
+    branches: [owner-only/web-prototype, fix/playback-source-identity]
     paths:
       - 'web-prototype/android-tv/**'
       - 'web-prototype/index.html'
@@ -73,7 +73,7 @@ jobs:
       - run: node web-prototype/qa/packaged-tv.cjs
   publish:
     needs: [build, qa]
-    if: github.ref == 'refs/heads/owner-only/web-prototype'
+    if: github.ref == 'refs/heads/owner-only/web-prototype' || github.ref == 'refs/heads/fix/playback-source-identity'
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -90,7 +90,9 @@ jobs:
         run: |
           set -euo pipefail
           (cd dist && sha256sum -c SHA256SUMS.txt)
-          tag="owner-tv-0.9.44-${GITHUB_RUN_NUMBER}-${GITHUB_SHA:0:8}"
+          prefix=owner-tv
+          if [[ "$GITHUB_REF_NAME" == "fix/playback-source-identity" ]]; then prefix=source-fix-tv; fi
+          tag="${prefix}-0.9.44-${GITHUB_RUN_NUMBER}-${GITHUB_SHA:0:8}"
           mv dist/CINEBARMIX-0.9.44-tv-dev.apk "dist/CINEBARMIX-${tag}.apk"
           (cd dist && sha256sum *.apk > SHA256SUMS.txt)
           printf 'Owner WebView TV debug preview.\n\nCommit: %s\nBuild and browser QA passed. Physical TV playback not certified. Debug signing may require uninstalling an earlier APK.\n' "$GITHUB_SHA" > release-notes.txt
