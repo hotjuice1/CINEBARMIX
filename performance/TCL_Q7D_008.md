@@ -14,3 +14,16 @@ adb shell dumpsys SurfaceFlinger > perf008-surfaces.txt
 ```
 
 Record WebView Performance trace (chrome://inspect/#devices), screenshots, frame timeline/Perfetto and GPU/native PSS. Inspect actual video metadata and layer buffers; distinguish decoded resolution from physical presentation. Do not lower UI if already 1080p. Use 007 separate surface probe only for diagnostic experiment, not provider integration. Remove diagnostic APK and disable debugging after testing. No app data sharing with normal package.
+
+## Controlled same-package A/B
+Default launches the byte-identical owner release 45 HTML. The diagnostic APK also carries pinned 008 experimental HTML variants; they are not active unless explicitly selected via intent. Run identical sequences, force-stop before every arm, alternate order and repeat at least three times. No physical 4K viewport hint activates if innerWidth<3000.
+
+```sh
+adb shell am force-stop com.cinebarmix.personal.tv.perf008
+adb shell am start -n com.cinebarmix.personal.tv.perf008/com.cinebarmix.personal.tv.MainActivity --es perf_variant baseline
+adb shell am force-stop com.cinebarmix.personal.tv.perf008
+adb shell am start -n com.cinebarmix.personal.tv.perf008/com.cinebarmix.personal.tv.MainActivity --es perf_variant combined
+# Also available: nav, layer
+```
+
+Local build: first run python3 performance/build-perf008-assets.py from repository root (requires pinned Git history), then Gradle assemblePerf008. CI generates and checks every asset. Standard builds cannot select experimental HTML.

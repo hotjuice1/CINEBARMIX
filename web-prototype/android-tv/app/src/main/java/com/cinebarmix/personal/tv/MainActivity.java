@@ -21,6 +21,7 @@ public final class MainActivity extends Activity {
     private final Semaphore slots=new Semaphore(4);
     private WebView web;
     private Perf008Diagnostics perf008;
+    private String perf008Asset="index.html";
     private FrameLayout root;
     private View custom;
     private WebChromeClient.CustomViewCallback customCallback;
@@ -33,7 +34,7 @@ public final class MainActivity extends Activity {
         web=new WebView(this);
         root.addView(web,new FrameLayout.LayoutParams(-1,-1));
         setContentView(root);
-        if(BuildConfig.PERF_008){WebView.setWebContentsDebuggingEnabled(true);perf008=new Perf008Diagnostics(this,root,web);}
+        if(BuildConfig.PERF_008){String variant=getIntent().getStringExtra("perf_variant");if("layer".equals(variant)||"combined".equals(variant)||"nav".equals(variant))perf008Asset="perf008-"+variant+".html";android.util.Log.i("CinePerf008","variant_asset="+perf008Asset);WebView.setWebContentsDebuggingEnabled(true);perf008=new Perf008Diagnostics(this,root,web);}
         WebSettings settings=web.getSettings();
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
@@ -55,7 +56,7 @@ public final class MainActivity extends Activity {
                 try {
                     switch(u.getPath()) {
                         case "/": case "/index.html":
-                            return new WebResourceResponse("text/html","UTF-8",getAssets().open("index.html"));
+                            return new WebResourceResponse("text/html","UTF-8",getAssets().open(perf008Asset));
                         case "/_catalog/health": return json(200,"{\"ok\":true}");
                         case "/_catalog/rutube": return catalog(u.getQueryParameter("url"));
                         case "/_catalog/aniliberty": return animeCatalog(u.getQueryParameter("path"));

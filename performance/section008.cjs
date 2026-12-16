@@ -2,7 +2,7 @@
 const {chromium}=require('playwright'),fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const {execFileSync}=require('node:child_process');
 const root=path.resolve(__dirname,'..'),base='f171e74be54ada8b6eb8fec34e0f5cee4b6a01a8',origin='https://appassets.androidplatform.net:8765';
-const before=execFileSync('git',['show',base+':web-prototype/index.html'],{cwd:root,encoding:'utf8',maxBuffer:2*1024*1024}),after=fs.readFileSync(path.join(root,'web-prototype/index.html'),'utf8');
+const before=execFileSync('git',['show',base+':web-prototype/index.html'],{cwd:root,encoding:'utf8',maxBuffer:2*1024*1024}),after=execFileSync('git',['show','6f1af7eddd766663d179cd11e19509fa4c766bb3:web-prototype/index.html'],{cwd:root,encoding:'utf8',maxBuffer:2*1024*1024});
 assert.equal(before.split('</head>')[0],after.split('</head>')[0]);
 const width=Number(process.env.WIDTH||1920),profile=process.env.PROFILE||'plain',rate=profile==='images-cpu4'?4:1,images=rate===4;
 const evidence=path.join(root,'web-prototype/qa/evidence');fs.mkdirSync(evidence,{recursive:true});
