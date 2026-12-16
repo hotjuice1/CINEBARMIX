@@ -19,21 +19,6 @@ move("DPAD_DOWN", "nav", "Поиск")
 move("DPAD_DOWN", "catalog", "Фильмы")
 press("DPAD_CENTER")
 move("DPAD_RIGHT", "controls", "Фильтры")
-press("DPAD_DOWN")
-for _ in range(8):
-    time.sleep(.45)
-    press("DPAD_RIGHT")
-title = "Бриллиантовая рука"
-focus("right-edge", title)
-def bounds(step):
-    root = ET.parse(out / (step + ".xml"))
-    return next(n.get("bounds") for n in root.iter("node") if n.get("content-desc")==title)
-move("DPAD_CENTER", "metadata", "В избранное")
-assert "Смотреть" not in (out / "metadata.xml").read_text()
-move("BACK", "restored", title)
-assert bounds("restored")==bounds("right-edge"), (bounds("restored"),bounds("right-edge"))
-print("MVP PASS offline cold catalog, last card and exact return", bounds("restored"))
-move("DPAD_UP", "up", "Фильтры")
 move("DPAD_CENTER", "filters", "Любой")
 for i in range(2):
     move("DPAD_DOWN", "source"+str(i), "Любой")
@@ -50,12 +35,22 @@ press("DPAD_LEFT")
 time.sleep(.45)
 move("DPAD_LEFT", "apply", "Применить")
 move("DPAD_CENTER", "applied", "Фильтры")
+root = ET.parse(out / "applied.xml")
+cards = [n for n in root.iter("node") if n.get("content-desc") in {
+    "Большой Бак","Слёзы стали","Мечта слонов","Начало","Тёмный рыцарь"}]
+assert cards and cards[0].get("content-desc") == "Слёзы стали"
+print("MVP PASS offline year sort")
 press("DPAD_DOWN")
-for _ in range(6):
-    time.sleep(.4)
-    press("DPAD_LEFT")
-    data = adb("exec-out","uiautomator dump /sdcard/left.xml >/dev/null && cat /sdcard/left.xml")
-    if "Слёзы стали" in helpers["focused_labels"](data):
-        break
-focus("latest", "Слёзы стали")
-print("MVP PASS offline filter order")
+for _ in range(8):
+    time.sleep(.45)
+    press("DPAD_RIGHT")
+title = "Бриллиантовая рука"
+focus("right-edge", title)
+def bounds(step):
+    root = ET.parse(out / (step + ".xml"))
+    return next(n.get("bounds") for n in root.iter("node") if n.get("content-desc")==title)
+move("DPAD_CENTER", "metadata", "В избранное")
+assert "Смотреть" not in (out / "metadata.xml").read_text()
+move("BACK", "restored", title)
+assert bounds("restored")==bounds("right-edge"), (bounds("restored"),bounds("right-edge"))
+print("MVP PASS offline cold catalog, last card and exact return", bounds("restored"))

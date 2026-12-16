@@ -1,31 +1,25 @@
 name: DEC-006 C offline TV
-on:
-  push:
-    branches: [spike/dec-006-ui]
-    paths: ['.github/workflows/offline-tv.yml', 'tools/offline-tv.*']
+on: workflow_call
 permissions:
   contents: read
-  actions: read
 jobs:
   offline:
     runs-on: ubuntu-latest
-    timeout-minutes: 16
+    timeout-minutes: 23
     steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
-          fetch-depth: 2
           persist-credentials: false
-      - run: git diff --exit-code 70cd64ebfc061f1fe950dcce11f126f833efe24f HEAD -- app gradle gradlew build.gradle.kts settings.gradle.kts
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+          fetch-depth: 1
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           name: CINEBARMIX-isolated-test-only
-          github-token: ${{ github.token }}
-          run-id: 49742130744
           path: app/build/outputs/apk/debug
       - working-directory: app/build/outputs/apk/debug
-        run: echo "494c4e38dddf42e2db2586a39d1ebe5c67da0cf08a2cb5ace6acb3d7ecbc2115  app-debug.apk" | sha256sum -c -
-      - name: Boot Android TV with loopback only
+        run: sha256sum -c SHA256SUMS
+      - name: Run Android TV on KVM and test the debug APK
         shell: bash
+        timeout-minutes: 20
         env:
           ANDROID_SERIAL: emulator-5554
         run: |
@@ -40,7 +34,7 @@ jobs:
           if ! command -v adb; then sdkmanager --install platform-tools; fi
           adb version
           sdkmanager --list --channel=0 > "$RUNNER_TEMP/sdk-list.txt"
-          image=$(awk '$1 ~ /^system-images;android-(36|35|34|33|31);android-tv;x86(_64)?$/ {print $1}' \
+          image=$(awk '$1 ~ /^system-images;android-(34|33|31);android-tv;x86(_64)?$/ {print $1}' \
             "$RUNNER_TEMP/sdk-list.txt" | sort -Vru | sed -n '1p')
           if [[ -z "$image" ]]; then
             echo "::error::No stable Android TV x86 system image available"

@@ -792,8 +792,7 @@ private fun Details(item: RatedTitle, playable: Boolean, favorite: Boolean, togg
         }
     }
     androidx.compose.runtime.DisposableEffect(Unit) {
-        if (android.util.Log.isLoggable("CINEBARMIX", android.util.Log.INFO))
-            android.util.Log.i("CINEBARMIX", "DETAIL_OPEN")
+        android.util.Log.i("CINEBARMIX", "DETAIL_OPEN")
         onDispose { android.util.Log.i("CINEBARMIX", "DETAIL_CLOSE") }
     }
     LaunchedEffect(Unit) { first.requestFocus() }
