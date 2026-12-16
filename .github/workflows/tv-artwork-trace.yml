@@ -1,0 +1,36 @@
+name: TV 004 artwork and rendering trace
+on:
+  push:
+    branches: [performance/tv-optimization]
+    paths:
+      - 'performance/artwork-trace.cjs'
+      - '.github/workflows/tv-artwork-trace.yml'
+permissions:
+  contents: read
+jobs:
+  trace:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        width: [1920, 3840]
+    env:
+      WIDTH: ${{ matrix.width }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --package-lock=false playwright@1.52.0 pngjs@7.0.0
+      - run: npx playwright install --with-deps chromium
+      - run: node performance/artwork-trace.cjs
+      - if: matrix.width == 1920
+        run: node performance/window-layout.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: artwork-trace-${{ matrix.width }}
+          path: web-prototype/qa/evidence/
