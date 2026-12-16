@@ -758,10 +758,12 @@ private fun ShelfRow(entries: List<RatedTitle>, wide: Boolean, menu: FocusReques
                             }
                         }
                     }
+                    .onPreviewKeyEvent {
+                        // Consume repeats at the right boundary before spatial focus search.
+                        index == entries.lastIndex && it.key == Key.DirectionRight
+                    }
                     .focusProperties {
                         if (index == 0) left = menu
-                        // Prevent spatial focus search from jumping diagonally to Filters.
-                        if (index == entries.lastIndex) right = FocusRequester.Cancel
                         if (upTarget != null) up = upTarget
                     }, { toggle(item.title) }) {
                     // D-pad scrolling can finish after focus was assigned.
