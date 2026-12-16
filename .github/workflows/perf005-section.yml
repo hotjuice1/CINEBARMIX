@@ -1,0 +1,41 @@
+name: Performance 005 section switching
+on:
+  push:
+    branches: [performance/tv-optimization]
+    paths:
+      - 'web-prototype/index.html'
+      - 'performance/section005.cjs'
+      - '.github/workflows/perf005-section.yml'
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    strategy:
+      fail-fast: false
+      matrix:
+        width: [1920, 3840]
+        profile: [plain, images-cpu4]
+    env:
+      WIDTH: ${{ matrix.width }}
+      PROFILE: ${{ matrix.profile }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --package-lock=false playwright@1.52.0
+      - run: npx playwright install --with-deps chromium
+      - if: matrix.width == 1920 && matrix.profile == 'plain'
+        run: |
+          node web-prototype/qa/tv-functional.cjs
+          node web-prototype/qa/packaged-tv.cjs
+      - run: node performance/section005.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: section005-${{ matrix.width }}-${{ matrix.profile }}
+          path: web-prototype/qa/evidence/
