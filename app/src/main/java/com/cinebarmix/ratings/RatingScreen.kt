@@ -759,9 +759,11 @@ private fun ShelfRow(entries: List<RatedTitle>, wide: Boolean, menu: FocusReques
                         }
                     }
                     .focusProperties {
-                    if (index == 0) left = menu
-                    if (upTarget != null) up = upTarget
-                }, { toggle(item.title) }) {
+                        if (index == 0) left = menu
+                        // Prevent spatial focus search from jumping diagonally to Filters.
+                        if (index == entries.lastIndex) right = FocusRequester.Cancel
+                        if (upTarget != null) up = upTarget
+                    }, { toggle(item.title) }) {
                     // D-pad scrolling can finish after focus was assigned.
                     onCard(row, item.title.key, index, state)
                     open(item.title)

@@ -45,6 +45,10 @@ for _ in range(8):
     press("DPAD_RIGHT")
 title = "Бриллиантовая рука"
 focus("right-edge", title)
+# Hold at the boundary, then ensure the opposite direction remains functional.
+move("DPAD_RIGHT", "edge-guard", title)
+move("DPAD_LEFT", "previous-card", "Иван Васильевич меняет профессию")
+move("DPAD_RIGHT", "last-again", title)
 def bounds(step):
     root = ET.parse(out / (step + ".xml"))
     return next(n.get("bounds") for n in root.iter("node") if n.get("content-desc")==title)

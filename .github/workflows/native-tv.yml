@@ -2,7 +2,7 @@ name: Native Android TV
 on:
   push:
     branches: [performance/native-overnight]
-    paths: ['app/**', 'tools/**', 'gradle/**', '*.gradle.kts', '.github/workflows/**']
+    paths: ['app/**', 'tools/**', 'gradle/**', '*.gradle.kts', '.github/workflows/native-tv.yml', '.github/workflows/uhd-tv.yml', '.github/workflows/offline-tv.yml']
 permissions:
   contents: read
 concurrency:

@@ -16,18 +16,11 @@ jobs:
             sudo apt-get update -qq
             sudo apt-get install -y -qq --no-install-recommends ffmpeg
           fi
-          for version in 1080p 720p; do
-            url="https://download.blender.org/durian/movies/Sintel.2010.$version.mkv"
-            echo "Inspecting $url"
-            if ! curl --proto '=https' -fsS --max-time 40 --max-filesize 2097152 --range 0-2097151 -D headers -o sample.mkv "$url"; then
-              echo "::notice::No bounded sample for $version"
-              continue
-            fi
-            grep -Ei '^(HTTP/|Content-Type:|Content-Range:)' headers
-            if ! grep -Eiq '^Content-Range: bytes 0-2097151/[0-9]+' headers || ! grep -Eq '^HTTP/[^ ]+ 206' headers; then
-              echo "::notice::Range request unsupported for $version"
-              continue
-            fi
-            test "$(stat -c %s sample.mkv)" = 2097152
-            ffprobe -v error -protocol_whitelist file -f matroska -show_entries stream=codec_name,profile,width,height,channels:stream_tags=language:format=duration -of json sample.mkv
-          done
+          url="https://download.blender.org/demo/movies/Sintel.2010.1080p.mkv"
+          curl --proto '=https' -fsS --max-time 40 --max-filesize 2097152 --range 0-2097151 -D headers -o sample.mkv "$url"
+          grep -Ei '^(HTTP/|Content-Type:|Content-Range:)' headers
+          grep -Eiq '^Content-Range: bytes 0-2097151/1172428172' headers
+          grep -Eq '^HTTP/[^ ]+ 206' headers
+          test "$(stat -c %s sample.mkv)" = 2097152
+          ffprobe -v error -protocol_whitelist file -f matroska -show_entries stream=codec_name,profile,width,height,channels:stream_tags=language:format=duration -of json sample.mkv | tee tracks.json
+          jq -e '(.format.duration|tonumber|.>800 and .<1000) and any(.streams[]; .width>=1280) and any(.streams[]; .channels>0)' tracks.json
