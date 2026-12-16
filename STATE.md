@@ -1,5 +1,13 @@
 # DEC-006-R01 · 15–21 декабря 2026
 
+## 16.12.2026 · №006.4
+
+P0 без изменений. Действует утверждённый веб-эталон 0df4091. [1080p](https://github.com/hotjuice1/CINEBARMIX/actions/runs/49598605685/artifacts/16908167151) и [2160p](https://github.com/hotjuice1/CINEBARMIX/actions/runs/49746803992/artifacts/16973953570) сняты без сети, с теми же тремя работами Blender. Код A f181cbc, проверенный blob a6e39aef41da192982f90036eaaa55d85cdf8c58. Визуальная приёмка и физический TCL открыты.
+
+B [950e7eb](https://github.com/hotjuice1/CINEBARMIX/blob/950e7eb2ceb046461a295e954a8d600a2f7c3b8e/STATE.md) — один полнометражный фильм прошёл запуск и перемотку в отдельной пробе, одобрено 0/10. C [текущая точка](https://github.com/hotjuice1/CINEBARMIX/blob/spike/dec-006-ui/STATE.md). [Проверка 2bff721](https://github.com/hotjuice1/CINEBARMIX/actions/runs/49748147788) после ANR при быстрых открытиях. Не переносить изменения в PR №1 до принятия P0.
+
+## Базовые результаты
+
 [Решение №006 и дополнение №006.1](https://github.com/hotjuice1/CINEBARMIX/blob/team/knowledge/docs/team/COORDINATOR.md) согласованы. DEC-005-R01 заменено без сигнала завершения. Изолированная работа до принятия P0. В feature/playback не переносить.
 
 Оба [push](https://github.com/hotjuice1/CINEBARMIX/actions/runs/49492193645) и [PR](https://github.com/hotjuice1/CINEBARMIX/actions/runs/49492201849) завершены успешно. HEAD 25daf3939f512c095b0bf29eaae135cc83fc276c, merge 4bed5cebb865c32c7e0ac8342b4c788cca62e728. Verify, security, tv PASS. OSV 0/478, 43 JVM PASS и один пропуск. Независимая инкрементальная проверка не выявила регрессий миграции. [Пара 1162 и 1164](https://github.com/hotjuice1/CINEBARMIX/actions/runs/49497349951/artifacts/16857214628) готова к локальной подписи. Ожидаются общий сертификат, обновление без потери данных, допуск к TCL, физические испытания, независимая финальная приёмка и решение владельца с координатором. PR №1 не сливать.
