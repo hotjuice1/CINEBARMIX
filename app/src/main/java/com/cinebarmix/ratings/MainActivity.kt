@@ -28,11 +28,13 @@ class MainActivity : ComponentActivity() {
             }
         }
         val initial = catalog.map { RatedTitle(it, emptyMap()) }
+        val supports: (Title) -> Boolean = sources::supports
         setContent {
             val items by updates.collectAsStateWithLifecycle(initialValue = initial)
-            RatingScreen(items, orderedIds = emptyList(), supports = sources::supports) { title ->
+            RatingScreen(items, orderedIds = emptyList(), supports = supports) { title, restart ->
                 if (sources.supports(title)) {
-                    startActivity(Intent(this, PlayerActivity::class.java).putExtra("titleKey", title.key))
+                    startActivity(Intent(this, PlayerActivity::class.java).putExtra("titleKey", title.key)
+                        .putExtra("startOver", restart))
                 }
             }
         }

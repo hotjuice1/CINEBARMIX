@@ -6,8 +6,8 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: native-tv-${{ github.ref }}
-  cancel-in-progress: true
+  group: native-tv-${{ github.sha }}
+  cancel-in-progress: false
 jobs:
   security:
     needs: verify
@@ -199,7 +199,7 @@ jobs:
           timeout 90 adb wait-for-device install --no-streaming app/build/outputs/apk/debug/app-debug.apk
           adb logcat -v threadtime -T 1 'CINEBARMIX:I' 'AndroidRuntime:E' 'ActivityManager:W' 'HWUI:W' '*:E' > tv-results/live.log &
           status=0
-          for phase in playback poster; do
+          for phase in resume poster; do
             timeout 205 python3 -u tools/mvp-tv.py "$phase" || status=1
             timeout 8 adb shell echo ready || exit 1
           done

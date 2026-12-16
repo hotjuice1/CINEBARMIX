@@ -1,4 +1,4 @@
-"""Smoke test only for the disposable DEC-006 catalog + UI checkout."""
+"""Smoke test for the native TV debug build in a disposable emulator."""
 import sys
 import runpy
 import subprocess
@@ -130,6 +130,22 @@ elif phase=="resume":
     assert not failed
     play("Q1173161","Подробнее",[(1280,534)],resume=True)
     assert not failed
+    move("DPAD_CENTER","again","Смотреть")
+    move("DPAD_RIGHT","favorite","В избранное")
+    move("DPAD_RIGHT","from-start","С начала")
+    adb("logcat","-c")
+    press("DPAD_CENTER")
+    deadline=time.monotonic()+50
+    while time.monotonic()<deadline:
+        logs=adb("logcat","-d","-v","raw","CINEBARMIX:I","*:S")
+        if "PLAYING " in logs:
+            assert re.search(r"START titleKey=Q1173161 .*resumeMs=0\b",logs),logs
+            print("RESTART PASS")
+            break
+        time.sleep(1)
+    else:
+        raise RuntimeError("No playback after restart")
+    press("BACK")
 elif phase=="visual":
     time.sleep(2)
     capture("home")

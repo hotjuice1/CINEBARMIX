@@ -107,7 +107,7 @@ private val Source.tint get() = when (this) {
 private fun Double.scoreText() = String.format(Locale.ROOT, "%.1f", this)
 
 @Composable
-fun RatingScreen(items: List<RatedTitle>, orderedIds: List<String>, supports: (Title) -> Boolean, onPlay: (Title) -> Unit) {
+fun RatingScreen(items: List<RatedTitle>, orderedIds: List<String>, supports: (Title) -> Boolean, onPlay: (Title, Boolean) -> Unit) {
     var section by rememberSaveable { mutableStateOf<Section>(Section.HOME) }
     var shelf by rememberSaveable { mutableStateOf<Shelf>(Shelf.CATALOG) }
     var query by rememberSaveable { mutableStateOf<String>("") }
@@ -137,6 +137,10 @@ fun RatingScreen(items: List<RatedTitle>, orderedIds: List<String>, supports: (T
     val catalogTab = remember { FocusRequester() }
     val hero = remember { FocusRequester() }
     val scroll = rememberScrollState()
+    val context = LocalContext.current
+    val settings = remember(context) { context.getSharedPreferences("settings", 0) }
+    var onlyUhd by remember(settings) { mutableStateOf(settings.getBoolean("only4k", false)) }
+    val uhd = remember { SmartSourceEngine(only4k = true) }
     val bookmarks = playbackKeys()
     val hasTop = orderedIds.any { it.isNotBlank() }
     val active = if (!hasTop && shelf == Shelf.IMDB) Shelf.CATALOG else shelf
@@ -152,11 +156,12 @@ fun RatingScreen(items: List<RatedTitle>, orderedIds: List<String>, supports: (T
             Shelf.IMDB -> imdbTop250(snapshot, orderedIds)
         }
     }
-    val results = remember(collection, section, query, filters, years, bookmarks, favorites) {
+    val results = remember(collection, section, query, filters, years, bookmarks, favorites, onlyUhd) {
         val matches = collection.filter { (title) ->
-            when (section) {
+            (!onlyUhd || uhd.supports(title)) && when (section) {
                 Section.HOME -> true
-                Section.MOVIES, Section.SEARCH -> true
+                Section.MOVIES -> title.kind == Kind.MOVIE
+                Section.SEARCH -> true
                 Section.FAVORITES -> title.key in favorites
                 Section.HISTORY -> title.key in bookmarks
                 else -> false
@@ -165,14 +170,22 @@ fun RatingScreen(items: List<RatedTitle>, orderedIds: List<String>, supports: (T
         }
         val ordered = selectTitles(matches, filters)
         val sorted = if (years.latest) ordered.sortedByDescending { it.title.year } else ordered
-        if (section == Section.SEARCH) searchTitles(sorted, query) else sorted
+        when {
+            section == Section.SEARCH -> searchTitles(sorted, query)
+            section == Section.HISTORY && !years.latest && filters.sortBy == null -> recentTitles(sorted, bookmarks)
+            else -> sorted
+        }
     }
     val home = section == Section.HOME
     val search = section == Section.SEARCH
-    val featured = results.filter { supports(it.title) }.sortedByDescending { it.title.year }.take(4)
+    val featured = remember(home, results, supports) {
+        if (home) results.filter { supports(it.title) }.sortedByDescending { it.title.year }.take(4) else emptyList()
+    }
     val lead = if (home && featured.isNotEmpty()) hero else if (search) field else catalogTab
     val nav = menu.getValue(section)
-    val continued = if (home) results.filter { it.title.key in bookmarks } else emptyList()
+    val continued = remember(home, results, bookmarks) {
+        if (home) recentTitles(results, bookmarks) else emptyList()
+    }
     val scrollKey = remember(section, filters, years, active) { Any() }
     // A changed sort must start at the first result. Reusing the previous lazy
     // state pins its first visible ID even when that film now ranks third.
@@ -270,13 +283,33 @@ fun RatingScreen(items: List<RatedTitle>, orderedIds: List<String>, supports: (T
                                 val index = banner.coerceIn(featured.indices)
                                 val film = featured[index].title
                                 Hero(film, hero, info, nav, catalogTab, ::rememberButton, index, featured.size,
-                                    { banner = it }, { open(film) }, { onPlay(film) },
+                                    { banner = it }, { open(film) }, { onPlay(film, false) },
                                     film.key in favorites, { toggle(film) })
                             }
                             if (!home) {
                                 Spacer(Modifier.height(if (large) 12.dp else 24.dp))
                                 Txt(section.label, if (large) 30 else 46, FontWeight.Bold)
                                 if (search) Txt("Найди то, что хочется посмотреть", if (large) 13 else 20, color = Muted)
+                            }
+                            if (section == Section.SETTINGS) {
+                                Spacer(Modifier.height(48.dp))
+                                GlassButton(if (onlyUhd) "Только 4K · Вкл" else "Только 4K · Выкл",
+                                    Modifier.size(340.dp, 72.dp).focusRequester(catalogTab)
+                                        .focusProperties { left = nav }, primary = onlyUhd) {
+                                    onlyUhd = !onlyUhd
+                                    settings.edit().putBoolean("only4k", onlyUhd).apply()
+                                }
+                                Spacer(Modifier.height(20.dp))
+                                Txt("В каталоге останутся фильмы с подтверждённой версией 4K.", 24)
+                                Txt("Если телевизор не поддерживает 4K, доступна резервная версия 1080p.", 22, color = Muted)
+                                Spacer(Modifier.height(42.dp))
+                                GlassButton("Перезагрузить приложение", Modifier.size(430.dp, 72.dp)
+                                    .focusProperties { left = nav; up = catalogTab }) {
+                                    context.startActivity(android.content.Intent(context, MainActivity::class.java)
+                                        .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or
+                                            android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK))
+                                }
+                                return@Column
                             }
                             val heading = when {
                                 home && (filters != Filters() || years != Years()) -> "Результаты фильтра · " + results.size
@@ -331,7 +364,9 @@ fun RatingScreen(items: List<RatedTitle>, orderedIds: List<String>, supports: (T
                     detailKey?.let { id ->
                         snapshot.firstOrNull { it.title.key == id }?.let { item ->
                             Details(item, supports(item.title), item.title.key in favorites,
-                                { toggle(item.title) }, ::closeDetails) { onPlay(item.title) }
+                                { toggle(item.title) }, ::closeDetails, item.title.key in bookmarks) {
+                                restart -> onPlay(item.title, restart)
+                            }
                         }
                     }
                 }
@@ -353,11 +388,11 @@ private enum class Section(val label: String, val empty: String? = null) {
     POPULAR("Популярное", "Нет данных о популярности"), NEW("Новинки", "Нет подтверждённых данных о премьерах"),
     FAVORITES("Избранное"), RUTUBE("RUTUBE", "Нет подтверждённых источников для просмотра"),
     ANIME("AniLiberty", "Нет подтверждённых источников для просмотра"),
-    HISTORY("История"), SETTINGS("Настройки", "Дополнительных настроек пока нет")
+    HISTORY("История"), SETTINGS("Настройки")
 }
 
 @Composable
-private fun playbackKeys(): Set<String> {
+private fun playbackKeys(): Map<String, Long> {
     val prefs = LocalContext.current.getSharedPreferences("playback", 0)
     var revision by remember(prefs) { mutableIntStateOf(0) }
     DisposableEffect(prefs) {
@@ -366,7 +401,12 @@ private fun playbackKeys(): Set<String> {
         onDispose { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
     }
     return remember(prefs, revision) {
-        prefs.all.filterValues { it is Long && it > 0L }.keys.toSet()
+        val values = prefs.all
+        values.mapNotNull { (key, value) ->
+            if (value is Long && value > 0 && !key.startsWith("seen/"))
+                key to (values["seen/$key"] as? Long ?: 0L)
+            else null
+        }.toMap()
     }
 }
 
@@ -712,13 +752,14 @@ private fun CatalogCard(title: Title, wide: Boolean, available: Boolean, favorit
 private fun RowScope.SearchDialog(query: String, field: FocusRequester, nav: FocusRequester,
                                   filters: FocusRequester, first: FocusRequester?, editing: (Boolean) -> Unit, change: (String) -> Unit) {
     var focused by remember { mutableStateOf<Boolean>(false) }
+    val clear = remember { FocusRequester() }
     Row(Modifier.weight(1f).fillMaxHeight().glassFocus(focusIntensity(focused))
         .background(ClearGlass, CircleShape).border(1.dp, Color(0x44FFFFFF), CircleShape)
         .padding(horizontal = 24.dp), verticalAlignment = Alignment.CenterVertically) {
         Symbol(Section.SEARCH)
         Spacer(Modifier.width(14.dp))
         BasicTextField(query, { change(it.take(160)) },
-            Modifier.weight(1f).focusRequester(field).focusProperties { left = nav; right = filters; down = first ?: filters }
+            Modifier.weight(1f).focusRequester(field).focusProperties { left = nav; right = if (query.isBlank()) filters else clear; down = first ?: filters }
                 .onFocusChanged { focused = it.hasFocus; editing(it.hasFocus) }.semantics { contentDescription = "Поиск по названию" },
             singleLine = true, textStyle = androidx.compose.ui.text.TextStyle(color = Color.White,fontSize = 24.sp),
             keyboardActions = androidx.compose.foundation.text.KeyboardActions(onSearch = { (first ?: filters).requestFocus() }),
@@ -726,7 +767,11 @@ private fun RowScope.SearchDialog(query: String, field: FocusRequester, nav: Foc
             decorationBox = { input ->
                 Box { if (query.isEmpty()) Txt("Фильм, сериал или аниме",24,color = Muted); input() }
             })
-        if (query.isNotBlank()) GlassButton("Очистить поиск",Modifier.size(54.dp),icon = "×",compact = true) { change("") }
+        if (query.isNotBlank()) GlassButton("Очистить поиск", Modifier.size(54.dp).focusRequester(clear)
+            .focusProperties { left = field; right = filters }, icon = "×", compact = true) {
+            field.requestFocus()
+            change("")
+        }
     }
 }
 
@@ -884,13 +929,14 @@ private fun Modifier.backdropBlur(): Modifier = layout { measurable, bounds ->
 
 @Composable
 private fun Details(item: RatedTitle, playable: Boolean, favorite: Boolean, toggle: () -> Unit,
-                    close: () -> Unit, play: () -> Unit) {
+                    close: () -> Unit, canRestart: Boolean, play: (Boolean) -> Unit) {
     val density = LocalDensity.current
     val detailHeight = (756f * density.density.coerceAtLeast(1f)).coerceAtMost(880f)
     val title = item.title
     val first = remember { FocusRequester() }
     val closeTarget = remember { FocusRequester() }
     val favoriteTarget = remember { FocusRequester() }
+    val restartTarget = remember { FocusRequester() }
     val saveTarget = if (playable) favoriteTarget else first
     BackHandler(onBack = close)
     // The prototype caps the dialog at 1800px including its border, even on UHD.
@@ -919,14 +965,24 @@ private fun Details(item: RatedTitle, playable: Boolean, favorite: Boolean, togg
                             .focusProperties {
                                 left = first; right = favoriteTarget
                                 up = closeTarget; down = first
-                            },true,"▶",click = play)
+                            },true,"▶") { play(false) }
                         GlassButton(if (favorite) "В избранном" else "В избранное", Modifier.size(236.dp,77.dp)
                             .focusRequester(saveTarget)
                             .focusProperties {
                                 left = if (playable) first else saveTarget
-                                right = saveTarget; up = closeTarget; down = saveTarget
+                                right = if (playable && canRestart) restartTarget else saveTarget
+                                up = closeTarget; down = saveTarget
                             },
                             icon = if (favorite) "♥\uFE0E" else "♡",click = toggle)
+                        if (playable && canRestart) {
+                            GlassButton("С начала", Modifier.size(190.dp, 77.dp).focusRequester(restartTarget)
+                                .focusProperties {
+                                    left = saveTarget
+                                    right = restartTarget
+                                    up = closeTarget
+                                    down = restartTarget
+                                }) { play(true) }
+                        }
                     }
                 }
                 if (title.credit.isNotBlank()) Box(Modifier.align(Alignment.BottomStart).padding(horizontal = 95.dp,vertical = 14.dp)) {

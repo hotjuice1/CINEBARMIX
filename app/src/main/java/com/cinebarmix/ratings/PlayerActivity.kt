@@ -40,11 +40,13 @@ class PlayerActivity : ComponentActivity() {
     private var session: Job? = null
     private var player: ExoPlayer? = null
     private var autoplay = true
+    private var startOver = false
     private var showUntil = 0L
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         autoplay = savedInstanceState?.getBoolean("autoplay", true) ?: true
+        startOver = savedInstanceState?.getBoolean("startOver") ?: intent.getBooleanExtra("startOver", false)
         video = PlayerView(this).apply {
             useController = false
             isFocusable = true
@@ -103,7 +105,7 @@ class PlayerActivity : ComponentActivity() {
             } catch (_: Exception) {
                 return@launch show("Не удалось проверить источники. Проверьте сеть и повторите попытку.")
             }
-            val engine = PlayerEngine(sources, bookmarks.getLong(title.key, 0))
+            val engine = PlayerEngine(sources, if (startOver) 0L else bookmarks.getLong(title.key, 0))
             while (true) {
                 val source = engine.next() ?: break
                 val failure = play(title, source, engine)
@@ -148,6 +150,7 @@ class PlayerActivity : ComponentActivity() {
                 override fun onVideoSizeChanged(videoSize: VideoSize) = measure(videoSize, false)
 
                 private fun measure(size: VideoSize, first: Boolean) {
+                    if (first) startOver = false
                     if (engine.observeFrame(size.width, size.height, first)) {
                         showUntil = elapsedRealtime() + 5_000
                         Log.i("CINEBARMIX", "FIRST_FRAME titleKey=${title.key} width=${size.width} " +
@@ -206,9 +209,18 @@ class PlayerActivity : ComponentActivity() {
     }
 
     private fun savePosition(title: Title, current: ExoPlayer, engine: PlayerEngine) {
+        if (!engine.rendered) return
         engine.remember(current.currentPosition, current.playbackState == Player.STATE_ENDED)
         if (bookmarks.getLong(title.key, 0) != engine.positionMs) {
-            bookmarks.edit().putLong(title.key, engine.positionMs).apply()
+            bookmarks.edit().apply {
+                if (engine.positionMs > 0L) {
+                    putLong(title.key, engine.positionMs)
+                    putLong("seen/${title.key}", System.currentTimeMillis())
+                } else {
+                    remove(title.key)
+                    remove("seen/${title.key}")
+                }
+            }.apply()
         }
     }
 
@@ -267,6 +279,7 @@ class PlayerActivity : ComponentActivity() {
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
+        outState.putBoolean("startOver", startOver)
         outState.putBoolean("autoplay", player?.playWhenReady ?: autoplay)
         super.onSaveInstanceState(outState)
     }
