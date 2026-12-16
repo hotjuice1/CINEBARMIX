@@ -755,6 +755,7 @@ private fun Details(item: RatedTitle, playable: Boolean, favorite: Boolean, togg
     val first = remember { FocusRequester() }
     val closeTarget = remember { FocusRequester() }
     val favoriteTarget = remember { FocusRequester() }
+    val saveTarget = if (playable) favoriteTarget else first
     BackHandler(onBack = close)
     // Keep the detail surface on the same RenderRoot as the catalog.
     Box(Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures { close() } }
@@ -764,7 +765,7 @@ private fun Details(item: RatedTitle, playable: Boolean, favorite: Boolean, togg
             Art(title,true)
             GlassButton("Закрыть",Modifier.align(Alignment.TopEnd).padding(22.dp).size(54.dp)
                 .focusRequester(closeTarget).focusProperties {
-                    left = first; down = first; right = FocusRequester.Cancel; up = FocusRequester.Cancel
+                    left = first; down = first; right = closeTarget; up = closeTarget
                 },icon = "×",compact = true,click = close)
             Column(Modifier.align(Alignment.BottomStart).padding(start = 95.dp,bottom = 94.dp).width(820.dp),
                 verticalArrangement = Arrangement.spacedBy(17.dp)) {
@@ -779,14 +780,14 @@ private fun Details(item: RatedTitle, playable: Boolean, favorite: Boolean, togg
                 Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                     if (playable) GlassButton("Смотреть",Modifier.size(200.dp,77.dp).focusRequester(first)
                         .focusProperties {
-                            left = FocusRequester.Cancel; right = favoriteTarget
-                            up = closeTarget; down = FocusRequester.Cancel
+                            left = first; right = favoriteTarget
+                            up = closeTarget; down = first
                         },true,"▶",click = play)
                     GlassButton(if (favorite) "В избранном" else "В избранное", Modifier.size(236.dp,77.dp)
-                        .focusRequester(if (playable) favoriteTarget else first)
+                        .focusRequester(saveTarget)
                         .focusProperties {
-                            left = if (playable) first else FocusRequester.Cancel
-                            right = FocusRequester.Cancel; up = closeTarget; down = FocusRequester.Cancel
+                            left = if (playable) first else saveTarget
+                            right = saveTarget; up = closeTarget; down = saveTarget
                         },
                         icon = if (favorite) "♥" else "♡",click = toggle)
                 }
