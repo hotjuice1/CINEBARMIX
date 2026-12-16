@@ -55,6 +55,23 @@ try{for(const viewport of [{width:1920,height:1080},{width:3840,height:2160}]){
      finally{page=before;for(const [k,v] of saved){if(v===null)localStorage.removeItem('cineweb.'+k);else localStorage.setItem('cineweb.'+k,v)}}
    });assert.deepEqual(result,['FAU','RUTUBE']);
  });
+ await check('Search preserves curated catalogue video on equal title relevance',async()=>{
+   const result=await page.evaluate(()=>{
+     const original=films.find(f=>f.id==='sannikov');
+     const duplicate={...original,id:'rt:'+'e'.repeat(32),rutube:['e'.repeat(32)]};
+     return {ids:smartSearch([duplicate,original],original.name).map(f=>f.id),original:original.rutube[0]};
+   });
+   assert.deepEqual(result.ids,['sannikov','rt:'+'e'.repeat(32)]);
+   await nav('Главная').click();
+   await page.evaluate(()=>openFilm(catalog().find(f=>f.id==='sannikov'),true));
+   const frame=page.locator('#embedSlot iframe');await frame.waitFor({state:'attached'});
+   const home=await frame.getAttribute('src');assert.ok(home.includes(result.original));
+   await page.evaluate(()=>closeFilm());
+   await nav('Поиск').click();await page.locator('#search').fill('Земля Санникова');await page.keyboard.press('Enter');
+   const card=page.locator('.poster[data-film-id="sannikov"]').first();await card.focus();await page.keyboard.press('Enter');await page.keyboard.press('Enter');
+   await frame.waitFor({state:'attached'});assert.equal(await frame.getAttribute('src'),home);
+   await page.evaluate(()=>closeFilm());
+ });
  await check('RUTUBE identical embed path and ad event isolation',async()=>{
    await nav('Фильмы').click();
    const card=page.locator('.poster[data-film-id="sannikov"]').first();
