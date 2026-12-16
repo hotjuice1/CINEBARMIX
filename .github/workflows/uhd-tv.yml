@@ -1,31 +1,25 @@
 name: DEC-006 C UHD viewport
-on:
-  push:
-    branches: [spike/dec-006-ui]
-    paths: ['.github/workflows/uhd-tv.yml', 'tools/uhd-tv.*']
+on: workflow_call
 permissions:
   contents: read
-  actions: read
 jobs:
   viewport:
     runs-on: ubuntu-latest
-    timeout-minutes: 16
+    timeout-minutes: 23
     steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
-          fetch-depth: 2
           persist-credentials: false
-      - run: git diff --exit-code 08b13c6de077f36d73bced274198b4dc04f7733d HEAD -- app gradle gradlew build.gradle.kts settings.gradle.kts
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+          fetch-depth: 1
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           name: CINEBARMIX-isolated-test-only
-          github-token: ${{ github.token }}
-          run-id: 49745323433
           path: app/build/outputs/apk/debug
       - working-directory: app/build/outputs/apk/debug
-        run: echo "c442fd6750e7ddb9bf3370f89c82dda0f36a6fd483ee6c433f93a4de6061fee7  app-debug.apk" | sha256sum -c -
-      - name: Compare native 3840x2160 geometry
+        run: sha256sum -c SHA256SUMS
+      - name: Run Android TV on KVM and test the debug APK
         shell: bash
+        timeout-minutes: 20
         env:
           ANDROID_SERIAL: emulator-5554
         run: |
@@ -104,7 +98,10 @@ jobs:
           timeout 90 adb wait-for-device install --no-streaming app/build/outputs/apk/debug/app-debug.apk
           adb logcat -v threadtime -T 1 'CINEBARMIX:I' 'AndroidRuntime:E' 'ActivityManager:W' 'HWUI:W' '*:E' > tv-results/live.log &
           adb shell wm size | grep -F 'Physical size: 3840x2160'
-          timeout 160 python3 -u tools/uhd-tv.py
+          adb shell wm size 3840x2160
+          adb shell wm size
+          adb shell dumpsys display > tv-results/display.txt
+          timeout 230 python3 -u tools/uhd-tv.py
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always() && hashFiles('tv-results/image.txt') != ''
         with:

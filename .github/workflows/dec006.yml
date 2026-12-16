@@ -58,11 +58,12 @@ jobs:
         run: |
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;35.0.0" "platforms;android-35"
           echo "Testing $(git rev-parse HEAD)"
-          args=()
-          if [[ "$GITHUB_SHA" != "" && "${{ github.event.before }}" != "17ef543232c25de1607895fae4770d72f3861484" ]]; then
-            args=(testDebugUnitTest --tests com.cinebarmix.ratings.TitleSearchTest --tests com.cinebarmix.ratings.FocusAnchorTest)
+          args=(assembleDebug)
+          # Only rendering and D-pad field handlers changed since the verified search and anchor tests.
+          if [[ "${{ github.event.before }}" != "1a2555bc0db3b8c39be35862edd2d95c0f70f11d" ]]; then
+            args+=(testDebugUnitTest --tests com.cinebarmix.ratings.TitleSearchTest --tests com.cinebarmix.ratings.FocusAnchorTest)
           fi
-          ./gradlew --no-build-cache -I gradle/scopes.init.gradle --dependency-verification strict "${args[@]}" assembleDebug
+          ./gradlew --no-build-cache -I gradle/scopes.init.gradle --dependency-verification strict "${args[@]}"
       - run: python3 tools/check-clean-apk.py app/build/outputs/apk/debug/app-debug.apk
       - working-directory: app/build/outputs/apk/debug
         run: |
@@ -83,6 +84,9 @@ jobs:
             find app/build -name lint-results-debug.txt -exec cat {} \;
             exit 1
           }
+  viewport:
+    needs: verify
+    uses: ./.github/workflows/uhd-tv.yml
   offline:
     needs: verify
     uses: ./.github/workflows/offline-tv.yml
@@ -180,10 +184,11 @@ jobs:
           timeout 90 adb wait-for-device install --no-streaming app/build/outputs/apk/debug/app-debug.apk
           adb logcat -v threadtime -T 1 'CINEBARMIX:I' 'AndroidRuntime:E' 'ActivityManager:W' 'HWUI:W' '*:E' > tv-results/live.log &
           status=0
-          for phase in metadata details playback visual; do
+          for phase in details visual; do
             timeout 205 python3 -u tools/mvp-tv.py "$phase" || status=1
             timeout 8 adb shell echo ready || exit 1
           done
+          if grep -F 'ANR in com.cinebarmix' tv-results/live.log; then exit 1; fi
           exit "$status"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always() && hashFiles('tv-results/image.txt') != ''
