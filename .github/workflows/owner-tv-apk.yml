@@ -70,6 +70,7 @@ jobs:
       - run: python -m py_compile web-prototype/server.py
       - run: node web-prototype/qa/navigation-perf.cjs
       - run: node web-prototype/qa/tv-functional.cjs
+      - run: node web-prototype/qa/packaged-tv.cjs
   publish:
     needs: [build, qa]
     if: github.ref == 'refs/heads/owner-only/web-prototype'
