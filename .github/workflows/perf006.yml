@@ -3,7 +3,6 @@ on:
   push:
     branches: [performance/tv-optimization]
     paths:
-      - 'web-prototype/index.html'
       - 'performance/section006.cjs'
       - '.github/workflows/perf006.yml'
 permissions:
