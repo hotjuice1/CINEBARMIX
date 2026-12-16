@@ -1,0 +1,111 @@
+name: DEC-006 C UHD viewport
+on: workflow_call
+permissions:
+  contents: read
+jobs:
+  viewport:
+    runs-on: ubuntu-latest
+    timeout-minutes: 23
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: CINEBARMIX-isolated-test-only
+          path: app/build/outputs/apk/debug
+      - working-directory: app/build/outputs/apk/debug
+        run: sha256sum -c SHA256SUMS
+      - name: Run Android TV on KVM and test the debug APK
+        shell: bash
+        timeout-minutes: 20
+        env:
+          ANDROID_SERIAL: emulator-5554
+        run: |
+          mkdir -p tv-results
+          sudo chgrp "$(id -gn)" /dev/kvm
+          sudo chmod g+rw /dev/kvm
+          export ANDROID_USER_HOME="$HOME/.android"
+          export ANDROID_EMULATOR_HOME="$ANDROID_USER_HOME"
+          export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/emulator:$PATH"
+          if ! command -v adb; then sdkmanager --install platform-tools; fi
+          adb version
+          adb start-server
+          sdkmanager --list --channel=0 > "$RUNNER_TEMP/sdk-list.txt"
+          image=$(awk '$1 ~ /^system-images;android-(33|31);android-tv;x86(_64)?$/ {print $1}' \
+            "$RUNNER_TEMP/sdk-list.txt" | sort -Vru | sed -n '1p')
+          if [[ -z "$image" ]]; then
+            echo "::error::No stable Android TV x86 system image available"
+            exit 1
+          fi
+          echo "$image" | tee tv-results/image.txt
+          sdkmanager --install --channel=0 "emulator" "$image"
+          # Only this disposable TV job needs extra disk. The build runs on a separate VM.
+          if (( $(df -Pm "$ANDROID_AVD_HOME" | awk 'END {print $4}') < 8500 )); then
+            mapfile -t ndks < <(sdkmanager --list_installed | awk '$1 ~ /^ndk;[0-9.]+$/ {print $1}')
+            if (( ${#ndks[@]} )); then sdkmanager --uninstall "${ndks[@]}"; fi
+          fi
+          df -h "$ANDROID_AVD_HOME"
+          avdmanager create avd -f -n cinebar -p "$ANDROID_AVD_HOME/cinebar.avd" -k "$image" -d tv_1080p <<< no
+          config="$ANDROID_AVD_HOME/cinebar.avd/config.ini"
+          sed -i -E '/^(hw.lcd.(width|height|density)|skin.(name|path))[[:space:]]*=/d' "$config"
+          printf 'hw.lcd.width=3840\nhw.lcd.height=2160\nhw.lcd.density=320\nskin.name=3840x2160\nskin.path=3840x2160\n' >> "$config"
+          avdmanager list avd
+          test -s "$ANDROID_AVD_HOME/cinebar.avd/config.ini"
+          if [[ ! -s "$ANDROID_AVD_HOME/cinebar.ini" ]]; then
+            target=$(cut -d ';' -f2 <<< "$image")
+            printf 'avd.ini.encoding=UTF-8\npath=%s\ntarget=%s\n' "$ANDROID_AVD_HOME/cinebar.avd" "$target" > "$ANDROID_AVD_HOME/cinebar.ini"
+          fi
+          emulator -list-avds | tee tv-results/avds.txt
+          grep -Fx cinebar tv-results/avds.txt
+          finish() {
+            if [[ $? != 0 ]]; then
+              tail -40 tv-results/emulator.log || true
+              adb devices
+              for dump in tv-results/*.xml; do
+                if [[ -s "$dump" ]]; then echo "$dump"; head -c 1200 "$dump"; echo; fi
+              done
+              timeout 10 adb shell dumpsys window | grep -E "mCurrentFocus|mFocusedApp" || true
+              timeout 10 adb exec-out screencap -p > tv-results/failure.png || true
+              timeout 10 adb logcat -d -t 500 > tv-results/logcat.txt || true
+            fi
+            timeout 10 adb logcat -d CINEBARMIX:I AndroidRuntime:E '*:S' | tee tv-results/player.log || true
+            timeout 10 adb emu kill || true
+          }
+          trap finish EXIT
+          emulator -avd cinebar -no-metrics -cores 2 -memory 4096 -partition-size 3072 -port 5554 -accel on -no-window -no-snapshot -no-audio \
+            -no-boot-anim -gpu swangle > tv-results/emulator.log 2>&1 &
+          pid=$!
+          deadline=$((SECONDS + 300))
+          until [[ "$(timeout 5 adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)" == 1 ]]; do
+            kill -0 "$pid" || { echo "::error::TV emulator exited during boot"; exit 1; }
+            (( SECONDS < deadline )) || { echo "::error::TV boot timed out"; exit 1; }
+            sleep 3
+          done
+          timeout 90 adb wait-for-device
+          until timeout 6 adb shell pm path android | grep -q '^package:' && timeout 5 adb shell wm size | grep -q 'Physical size'; do
+            (( SECONDS < deadline )) || exit 1
+            sleep 3
+          done
+          adb shell settings put global device_provisioned 1
+          adb shell settings put secure user_setup_complete 1
+          adb shell input keyevent KEYCODE_WAKEUP
+          adb shell wm dismiss-keyguard
+          # Each phase starts from the launcher. Keep diagnostics if a different phase fails.
+          timeout 90 adb wait-for-device install --no-streaming app/build/outputs/apk/debug/app-debug.apk
+          adb logcat -v threadtime -T 1 'CINEBARMIX:I' 'AndroidRuntime:E' 'ActivityManager:W' 'HWUI:W' '*:E' > tv-results/live.log &
+          adb shell wm size | grep -F 'Physical size: 3840x2160'
+          adb shell wm size reset
+          adb shell wm size
+          adb shell dumpsys display > tv-results/display.txt
+          timeout 230 python3 -u tools/uhd-tv.py
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always() && hashFiles('tv-results/image.txt') != ''
+        with:
+          name: Android-TV-UHD
+          path: tv-results/
+          overwrite: true
+          retention-days: 30

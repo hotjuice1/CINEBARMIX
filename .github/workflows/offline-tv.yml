@@ -1,0 +1,67 @@
+name: DEC-006 C offline TV
+on: workflow_call
+permissions:
+  contents: read
+jobs:
+  offline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 23
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: CINEBARMIX-isolated-test-only
+          path: app/build/outputs/apk/debug
+      - working-directory: app/build/outputs/apk/debug
+        run: sha256sum -c SHA256SUMS
+      - name: Run Android TV on KVM and test the debug APK
+        shell: bash
+        timeout-minutes: 20
+        env:
+          ANDROID_SERIAL: emulator-5554
+        run: |
+          mkdir -p tv-results
+          sudo chgrp "$(id -gn)" /dev/kvm
+          sudo chmod g+rw /dev/kvm
+          export ANDROID_USER_HOME="$HOME/.android"
+          export ANDROID_EMULATOR_HOME="$ANDROID_USER_HOME"
+          export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/emulator:$PATH"
+          if ! command -v adb; then sdkmanager --install platform-tools; fi
+          adb version
+          sdkmanager --list --channel=0 > "$RUNNER_TEMP/sdk-list.txt"
+          image=$(awk '$1 ~ /^system-images;android-(34|33|31);android-tv;x86(_64)?$/ {print $1}' \
+            "$RUNNER_TEMP/sdk-list.txt" | sort -Vru | sed -n '1p')
+          if [[ -z "$image" ]]; then
+            echo "::error::No stable Android TV x86 system image available"
+            exit 1
+          fi
+          echo "$image" | tee tv-results/image.txt
+          sdkmanager --install --channel=0 "emulator" "$image"
+          # Only this disposable TV job needs extra disk. The build runs on a separate VM.
+          if (( $(df -Pm "$ANDROID_AVD_HOME" | awk 'END {print $4}') < 8500 )); then
+            mapfile -t ndks < <(sdkmanager --list_installed | awk '$1 ~ /^ndk;[0-9.]+$/ {print $1}')
+            if (( ${#ndks[@]} )); then sdkmanager --uninstall "${ndks[@]}"; fi
+          fi
+          df -h "$ANDROID_AVD_HOME"
+          avdmanager create avd -f -n cinebar -p "$ANDROID_AVD_HOME/cinebar.avd" -k "$image" -d tv_1080p <<< no
+          avdmanager list avd
+          test -s "$ANDROID_AVD_HOME/cinebar.avd/config.ini"
+          if [[ ! -s "$ANDROID_AVD_HOME/cinebar.ini" ]]; then
+            target=$(cut -d ';' -f2 <<< "$image")
+            printf 'avd.ini.encoding=UTF-8\npath=%s\ntarget=%s\n' "$ANDROID_AVD_HOME/cinebar.avd" "$target" > "$ANDROID_AVD_HOME/cinebar.ini"
+          fi
+          emulator -list-avds | tee tv-results/avds.txt
+          grep -Fx cinebar tv-results/avds.txt
+          sudo unshare --net bash -ec 'ip link set lo up; exec runuser -u "$1" -- env PATH="$2" ANDROID_SERIAL=emulator-5554 ANDROID_HOME="$3" ANDROID_USER_HOME="$4" ANDROID_EMULATOR_HOME="$4" ANDROID_AVD_HOME="$5" bash tools/offline-tv.sh' _ "$(id -un)" "$PATH" "$ANDROID_HOME" "$ANDROID_USER_HOME" "$ANDROID_AVD_HOME"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always() && hashFiles('tv-results/image.txt') != ''
+        with:
+          name: Android-TV-offline
+          path: tv-results/
+          overwrite: true
+          retention-days: 30

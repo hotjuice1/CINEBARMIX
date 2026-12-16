@@ -1,6 +1,10 @@
 package com.cinebarmix.ratings
 
 import android.graphics.Color
+import android.graphics.LinearGradient
+import android.graphics.Shader
+import android.graphics.drawable.ShapeDrawable
+import android.graphics.drawable.shapes.RectShape
 import android.os.Bundle
 import android.os.SystemClock.elapsedRealtime
 import android.text.format.DateUtils
@@ -51,9 +55,27 @@ class PlayerActivity : ComponentActivity() {
         panel = TextView(this).apply {
             setTextColor(Color.WHITE)
             textSize = 17f
-            setBackgroundColor(0xDF0B0C10.toInt())
-            val margin = (20 * resources.displayMetrics.density).toInt()
-            setPadding(2 * margin, margin, 2 * margin, margin)
+            // .cinema-bottom and #cinemaNotice from the shared player overlay.
+            background = ShapeDrawable(RectShape()).apply {
+                shaderFactory = object : ShapeDrawable.ShaderFactory() {
+                    override fun resize(width: Int, height: Int) = LinearGradient(
+                        0f, 0f, 0f, height.coerceAtLeast(1).toFloat(),
+                        intArrayOf(Color.TRANSPARENT, 0xBB000000.toInt(), 0xEE000000.toInt()),
+                        floatArrayOf(0f, 0.45f, 1f), Shader.TileMode.CLAMP
+                    )
+                }
+            }
+            val density = resources.displayMetrics.density
+            setShadowLayer(5f * density, 0f, density, Color.BLACK)
+            fontFeatureSettings = "'tnum'"
+            val widthDp = resources.configuration.screenWidthDp
+            val heightDp = resources.configuration.screenHeightDp
+            val compact = widthDp <= 700
+            val side = if (compact) 10f else (widthDp * 0.02f).coerceIn(16f, 60f)
+            val top = heightDp * (if (compact) 0.05f else 0.07f)
+            val bottom = if (compact) 12f else (heightDp * 0.03f).coerceIn(18f, 60f)
+            fun px(dp: Float) = (dp * density).toInt()
+            setPadding(px(side), px(top), px(side), px(bottom))
         }
         setContentView(FrameLayout(this).apply {
             addView(video)
@@ -106,6 +128,7 @@ class PlayerActivity : ComponentActivity() {
                 override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
                     watchdog.reset()
                     if (!engine.rendered) return
+                    if (!playWhenReady) savePosition(title, current, engine)
                     val counters = current.videoDecoderCounters ?: return
                     counters.ensureUpdated()
                     Log.i("CINEBARMIX", "${if (playWhenReady) "RESUME" else "PAUSED"} atMs=${elapsedRealtime()} width=${current.videoSize.width} height=${current.videoSize.height} " +
@@ -143,16 +166,21 @@ class PlayerActivity : ComponentActivity() {
                 current.playerError?.let { return it.errorCodeName }
                 val now = elapsedRealtime()
                 val ready = current.playbackState == Player.STATE_READY
-                val active = engine.rendered && current.playWhenReady &&
-                    current.playbackSuppressionReason == Player.PLAYBACK_SUPPRESSION_REASON_NONE &&
+                val ended = current.playbackState == Player.STATE_ENDED
+                val requested = current.playWhenReady &&
+                    current.playbackSuppressionReason == Player.PLAYBACK_SUPPRESSION_REASON_NONE
+                if (!engine.rendered) {
+                    if (ended) return "ENDED_BEFORE_FIRST_FRAME"
+                    if (watchdog.firstFrameTimedOut(now, requested)) return "FIRST_FRAME_TIMEOUT"
+                }
+                val active = engine.rendered && requested &&
                     (ready || current.playbackState == Player.STATE_BUFFERING)
                 val decoder = current.videoDecoderCounters
                 decoder?.ensureUpdated()
                 val renderedCount = decoder?.renderedOutputBufferCount
                 watchdog.failure(now, current.currentPosition, active, renderedCount, decoder)?.let { return it }
                 if (ready && !current.currentTracks.isTypeSelected(C.TRACK_TYPE_VIDEO)) return "NO_VIDEO"
-                if (!engine.rendered && now - start > 30_000) return "FIRST_FRAME_TIMEOUT"
-                if (now - savedAt >= 15_000 || current.playbackState == Player.STATE_ENDED) {
+                if (now - savedAt >= 15_000 || ended) {
                     savePosition(title, current, engine)
                     savedAt = now
                 }

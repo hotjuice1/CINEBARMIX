@@ -34,20 +34,36 @@ internal class PlayerEngine(sources: List<VideoSource>, resumeMs: Long) {
     }
 
     fun remember(position: Long, ended: Boolean) {
-        // An unsuccessful decoder can report zero during prepare. Keep the last good position.
-        if (ended) positionMs = 0 else if (rendered) positionMs = position.coerceAtLeast(0)
+        // An empty or truncated fallback can end before displaying any video.
+        if (!rendered) return
+        positionMs = if (ended) 0 else position.coerceAtLeast(0)
     }
 }
 
 /** Monotonic, independent deadlines. A small clock tick cannot hide a frozen video. */
 internal class PlaybackWatchdog(private val timeoutMs: Long = 20_000) {
+    private var waitingSince: Long? = null
     private var positionSince: Long? = null
     private var anchor = 0L
     private var framesSince: Long? = null
     private var lastFrames = 0
     private var decoder: Any? = null
 
+    fun firstFrameTimedOut(now: Long, requested: Boolean): Boolean {
+        if (!requested) {
+            waitingSince = null
+            return false
+        }
+        val start = waitingSince ?: now.also { waitingSince = it }
+        return now - start >= 30_000
+    }
+
     fun reset() {
+        waitingSince = null
+        resetProgress()
+    }
+
+    private fun resetProgress() {
         positionSince = null
         framesSince = null
         decoder = null
@@ -55,7 +71,7 @@ internal class PlaybackWatchdog(private val timeoutMs: Long = 20_000) {
 
     fun failure(now: Long, position: Long, active: Boolean, rendered: Int?, counters: Any?): String? {
         if (!active) {
-            reset()
+            resetProgress()
             return null
         }
         val start = positionSince

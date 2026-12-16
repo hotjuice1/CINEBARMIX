@@ -1,16 +1,60 @@
 package com.cinebarmix.ratings
 
+import android.content.SharedPreferences
+import androidx.activity.compose.BackHandler
+import androidx.compose.ui.draw.blur
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Size
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.shape.CircleShape
+import android.media.AudioManager
+import android.provider.Settings
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectTapGestures
+import kotlinx.coroutines.flow.first
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.background
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.withStyle
+import java.util.concurrent.atomic.AtomicBoolean
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
@@ -40,11 +84,10 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import coil.compose.AsyncImage
-import java.text.NumberFormat
 import java.util.Locale
 
-private val Gold = Color(0xFFFFD278)
-private val Ink = Color(0xFF0B0C10)
+private val Gold = Color(0xFFFFC04A)
+private val Ink = Color(0xFF101010)
 private val Panel = Color(0xFF17191F)
 private val Muted = Color(0xFFBBC0CD)
 private val Tile = RoundedCornerShape(10.dp)
@@ -56,121 +99,634 @@ private val Source.label get() = when (this) {
     Source.IMDB -> "IMDb"
     Source.TMDB -> "TMDB"
 }
-private val Source.badge get() = if (this == Source.KINOPOISK) "КП" else label
 private val Source.tint get() = when (this) {
-    Source.KINOPOISK -> Color(0xFFFF994D)
+    Source.KINOPOISK -> Color(0xFFFF580A)
     Source.IMDB -> Gold
     Source.TMDB -> Color(0xFFD0D5E0)
 }
 private fun Double.scoreText() = String.format(Locale.ROOT, "%.1f", this)
-private fun Title.caption() = listOfNotNull(
-    if (kind == Kind.MOVIE) "Фильм" else "Сериал",
-    year.takeIf { it > 0 }
-).joinToString("  ·  ")
 
 @Composable
 fun RatingScreen(items: List<RatedTitle>, orderedIds: List<String>, supports: (Title) -> Boolean, onPlay: (Title) -> Unit) {
-    var kind by rememberSaveable { mutableStateOf<Kind?>(null) }
-    var shelf by rememberSaveable { mutableStateOf(Shelf.CATALOG) }
-    var query by rememberSaveable { mutableStateOf("") }
-    var filters by remember { mutableStateOf(Filters()) }
-    var searching by remember { mutableStateOf(false) }
-    var filtering by remember { mutableStateOf(false) }
+    var section by rememberSaveable { mutableStateOf<Section>(Section.HOME) }
+    var shelf by rememberSaveable { mutableStateOf<Shelf>(Shelf.CATALOG) }
+    var query by rememberSaveable { mutableStateOf<String>("") }
+    var filters by remember { mutableStateOf<Filters>(Filters()) }
+    var years by remember { mutableStateOf<Years>(Years()) }
+    val prefs = LocalContext.current.getSharedPreferences("favorites", 0)
+    var revision by remember { mutableIntStateOf(0) }
+    val favorites = remember(revision) { prefs.all.keys.toSet() }
+    fun toggle(title: Title) {
+        val key = title.key
+        if (key in favorites) prefs.edit().remove(key).apply() else prefs.edit().putBoolean(key, true).apply()
+        revision++
+    }
+    val keyboard = LocalSoftwareKeyboardController.current
+    var editing by remember { mutableStateOf<Boolean>(false) }
+    val info = remember { FocusRequester() }
+    val cardTargets = remember { mutableMapOf<Pair<String, String>, FocusRequester>() }
+    var anchor by remember { mutableStateOf<FocusAnchor?>(null) }
+    var restoring by remember { mutableStateOf<Boolean>(false) }
+    var lastControl by remember { mutableStateOf<FocusRequester?>(null) }
+    val field = remember { FocusRequester() }
+    var banner by rememberSaveable { mutableIntStateOf(0) }
+    var filtering by remember { mutableStateOf<Boolean>(false) }
     var detailKey by rememberSaveable { mutableStateOf<String?>(null) }
-    val first = remember { FocusRequester() }
-    LaunchedEffect(Unit) { first.requestFocus() }
-
+    var splash by remember { mutableStateOf<Boolean>(coldStart.compareAndSet(true, false)) }
+    val menu = remember { Section.values().associateWith { FocusRequester() } }
     val catalogTab = remember { FocusRequester() }
-    val firstCard = remember { FocusRequester() }
+    val hero = remember { FocusRequester() }
+    val scroll = rememberScrollState()
+    val bookmarks = playbackKeys()
     val hasTop = orderedIds.any { it.isNotBlank() }
     val active = if (!hasTop && shelf == Shelf.IMDB) Shelf.CATALOG else shelf
-    // Build the curated list before narrowing it, preserving its order until a sort is chosen.
-    val collection = remember(items, orderedIds, active) {
+    // Hold ranking changes while the keyboard or a modal owns focus.
+    var snapshot by remember { mutableStateOf<List<RatedTitle>>(items) }
+    LaunchedEffect(items, editing, detailKey, filtering) {
+        if (!editing && detailKey == null && !filtering) snapshot = items
+    }
+    val collection = remember(snapshot, orderedIds, active) {
         when (active) {
-            Shelf.CATALOG -> items
-            Shelf.KINOPOISK -> bestKinopoisk(items)
-            Shelf.IMDB -> imdbTop250(items, orderedIds)
+            Shelf.CATALOG -> snapshot
+            Shelf.KINOPOISK -> bestKinopoisk(snapshot)
+            Shelf.IMDB -> imdbTop250(snapshot, orderedIds)
         }
     }
-    val results = remember(collection, kind, query, filters) {
-        selectTitles(collection.filter { (title) ->
-            (kind == null || kind == title.kind) &&
-                (title.name.contains(query, ignoreCase = true) ||
-                    title.original?.contains(query, ignoreCase = true) == true)
-        }, filters)
+    val results = remember(collection, section, query, filters, years, bookmarks, favorites) {
+        val matches = collection.filter { (title) ->
+            when (section) {
+                Section.HOME -> true
+                Section.MOVIES, Section.SEARCH -> true
+                Section.FAVORITES -> title.key in favorites
+                Section.HISTORY -> title.key in bookmarks
+                else -> false
+            } && (years.from?.let { title.year >= it } ?: true) &&
+                (years.to?.let { title.year in 1..it } ?: true)
+        }
+        val ordered = selectTitles(matches, filters)
+        val sorted = if (years.latest) ordered.sortedByDescending { it.title.year } else ordered
+        if (section == Section.SEARCH) searchTitles(sorted, query) else sorted
     }
-
+    val home = section == Section.HOME
+    val search = section == Section.SEARCH
+    val featured = results.filter { supports(it.title) }.sortedByDescending { it.title.year }.take(4)
+    val lead = if (home && featured.isNotEmpty()) hero else if (search) field else catalogTab
+    val nav = menu.getValue(section)
+    val continued = if (home) results.filter { it.title.key in bookmarks } else emptyList()
+    val scrollKey = remember(section, filters, years, active) { Any() }
+    // A changed sort must start at the first result. Reusing the previous lazy
+    // state pins its first visible ID even when that film now ranks third.
+    val mainRow = key(scrollKey) { rememberLazyListState() }
+    val resumeRow = key(scrollKey) { rememberLazyListState() }
+    val firstResult = results.firstOrNull()?.let { cardTargets.getOrPut("main" to it.title.key) { FocusRequester() } }
+    fun open(title: Title) {
+        if (detailKey == null && !restoring) detailKey = title.key
+    }
+    fun closeDetails() {
+        if (detailKey == null) return
+        detailKey = null
+        restoring = true
+    }
+    fun rememberCard(row: String, key: String, index: Int, state: LazyListState) {
+        lastControl = null
+        anchor = FocusAnchor(section.name, row, key, index, state.firstVisibleItemIndex,
+            state.firstVisibleItemScrollOffset, scroll.value)
+    }
+    fun rememberButton(target: FocusRequester) {
+        anchor = null
+        lastControl = target
+    }
+    LaunchedEffect(scrollKey, query) {
+        if (!restoring || anchor == null) {
+            scroll.scrollTo(0)
+            if (results.isNotEmpty()) mainRow.scrollToItem(0)
+            if (continued.isNotEmpty()) resumeRow.scrollToItem(0)
+        }
+    }
+    LaunchedEffect(restoring) {
+        if (!restoring) return@LaunchedEffect
+        val origin = anchor
+        if (origin != null && origin.screen == section.name) {
+            val row = if (origin.row == "resume") continued else results
+            val state = if (origin.row == "resume") resumeRow else mainRow
+            val target = origin.resolve(row.map { it.title.key })
+            if (target != null) {
+                scroll.scrollTo(origin.verticalOffset)
+                state.scrollToItem(origin.firstVisible.coerceAtMost(row.lastIndex), origin.horizontalOffset)
+                if (state.layoutInfo.visibleItemsInfo.none { it.index == target }) state.scrollToItem(target)
+                val id = row[target].title.key
+                snapshotFlow { state.layoutInfo.visibleItemsInfo.any { it.key == id } }.first { it }
+                (cardTargets[origin.row to id] ?: catalogTab).requestFocus()
+            } else catalogTab.requestFocus()
+        } else (lastControl ?: lead).requestFocus()
+        restoring = false
+    }
+    LaunchedEffect(Unit) {
+        nav.requestFocus()
+        if (splash) {
+            val start = withFrameNanos { it }
+            delay(900) // The 300 ms lead-in and 580 ms fade run concurrently with this deadline.
+            splash = false
+            val end = withFrameNanos { it }
+            android.util.Log.i("CINEBARMIX", "SPLASH ms=" + (end - start) / 1_000_000)
+        }
+    }
+    fun go(page: Section) {
+        anchor = null
+        lastControl = null
+        query = ""
+        section = page
+        filters = Filters()
+        years = Years()
+        shelf = Shelf.CATALOG
+        banner = 0
+    }
+    BackHandler(!home && detailKey == null && !filtering) {
+        go(Section.HOME)
+        menu.getValue(Section.HOME).requestFocus()
+    }
     MaterialTheme(colorScheme = Colors) {
-        Column(
-            Modifier.fillMaxSize().background(Ink).padding(horizontal = 32.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            Row(
-                Modifier.fillMaxWidth().padding(top = 18.dp).horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text("CINEBARMIX", Modifier.padding(end = 20.dp), color = Gold, fontSize = 22.sp,
-                    fontWeight = FontWeight.Black, letterSpacing = 2.sp)
-                Choice("Все", kind == null, Modifier.focusRequester(first).focusProperties { down = catalogTab }) { kind = null }
-                Choice("Фильмы", kind == Kind.MOVIE) { kind = Kind.MOVIE }
-                Choice("Сериалы", kind == Kind.SERIES) { kind = Kind.SERIES }
-                Choice("Поиск", query.isNotEmpty()) { searching = true }
-                Choice("Фильтры и сортировка", filters != Filters()) { filtering = true }
-            }
-            Options {
-                Choice("Каталог", active == Shelf.CATALOG, Modifier.focusRequester(catalogTab).focusProperties {
-                    up = first
-                    if (results.isNotEmpty()) down = firstCard
-                }) { shelf = Shelf.CATALOG }
-                Choice("Лучшее на Кинопоиске", active == Shelf.KINOPOISK) { shelf = Shelf.KINOPOISK }
-                if (hasTop) {
-                    Choice("IMDb Top 250", active == Shelf.IMDB) { shelf = Shelf.IMDB }
-                }
-            }
-            val summary = buildList {
-                add("Найдено ${results.size}")
-                if (query.isNotEmpty()) add("«$query»")
-                for ((source, minimum) in filters.minimums) add("${source.badge} ${minimum.scoreText()}+")
-                filters.sortBy?.let { add(it.badge + if (filters.byVotes) " по голосам ↓" else " по рейтингу ↓") }
-            }
-            Text(summary.joinToString("    ·    "), color = Muted, fontSize = 15.sp,
-                maxLines = 1, overflow = TextOverflow.Ellipsis)
-            if (results.isEmpty()) {
-                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text(if (items.isEmpty()) "Каталог пуст" else "Ничего не найдено. Измените запрос или фильтры.",
-                        color = Muted, fontSize = 19.sp)
-                }
-            } else {
-                key(active, kind, query, filters) {
-                    LazyVerticalGrid(
-                        GridCells.Adaptive(146.dp),
-                        contentPadding = PaddingValues(bottom = 24.dp),
-                        horizontalArrangement = Arrangement.spacedBy(14.dp),
-                        verticalArrangement = Arrangement.spacedBy(18.dp)
-                    ) {
-                        items(results, key = { it.title.key }) { item ->
-                            CatalogCard(item, if (item == results.first()) Modifier.focusRequester(firstCard) else Modifier) {
-                                detailKey = item.title.key
+        BoxWithConstraints(Modifier.fillMaxSize().background(Ink)) {
+            val scale = constraints.maxWidth / 1920f
+            val large = scale >= 2f
+            // Use the reference viewport as logical units, independent of TV pixel density.
+            CompositionLocalProvider(LocalDensity provides Density(scale, LocalDensity.current.fontScale)) {
+                Box(Modifier.fillMaxSize().onPreviewKeyEvent {
+                    if (splash) splash = false
+                    if (editing && search && detailKey == null && !filtering &&
+                        (it.key == Key.DirectionDown || it.key == Key.Enter)) {
+                        if (it.type == KeyEventType.KeyDown) {
+                            keyboard?.hide()
+                            (firstResult ?: catalogTab).requestFocus()
+                        }
+                        true
+                    } else false
+                }) {
+                    Box(Modifier.fillMaxSize().then(if (detailKey != null) Modifier.backdropBlur().clearAndSetSemantics { } else Modifier)) {
+                        if (search) Box(Modifier.fillMaxSize().background(Brush.radialGradient(
+                            listOf(Color(0xFF55301F), Ink), Offset(1560 * scale, 0f), 1050 * scale)))
+                        Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(start = 372.dp, end = 31.dp)) {
+                            if (home && featured.isNotEmpty()) {
+                                val index = banner.coerceIn(featured.indices)
+                                val film = featured[index].title
+                                Hero(film, hero, info, nav, catalogTab, ::rememberButton, index, featured.size,
+                                    { banner = it }, { open(film) }, { onPlay(film) },
+                                    film.key in favorites, { toggle(film) })
                             }
+                            if (!home) {
+                                Spacer(Modifier.height(if (large) 12.dp else 24.dp))
+                                Txt(section.label, if (large) 30 else 46, FontWeight.Bold)
+                                if (search) Txt("Найди то, что хочется посмотреть", if (large) 13 else 20, color = Muted)
+                            }
+                            val heading = when {
+                                home && (filters != Filters() || years != Years()) -> "Результаты фильтра · " + results.size
+                                home -> "Остальная коллекция"
+                                search && query.isNotBlank() -> "Результаты поиска · " + results.size
+                                search -> "Рекомендуем посмотреть"
+                                else -> ""
+                            }
+                            Spacer(Modifier.height(if (large) (if (home) 6.dp else 25.dp) else if (home) 12.dp else 30.dp))
+                            Row(Modifier.fillMaxWidth().height(if (large) (if (search) 42.dp else 59.dp) else if (search) 78.dp else 68.dp),
+                                verticalAlignment = Alignment.CenterVertically) {
+                                if (search) {
+                                    SearchDialog(query, field, nav, catalogTab, firstResult, {
+                                        editing = it
+                                        if (it) rememberButton(field)
+                                    }) { query = it }
+                                    Spacer(Modifier.width(20.dp))
+                                } else {
+                                    Txt(heading, if (large) 22 else 35, FontWeight.SemiBold)
+                                    Spacer(Modifier.weight(1f))
+                                }
+                                GlassButton("Фильтры", Modifier.size(if (large) 154.dp else 212.dp, if (large) (if (search) 42.dp else 59.dp) else 68.dp).focusRequester(catalogTab)
+                                    .onFocusChanged { if (it.isFocused) rememberButton(catalogTab) }
+                                    .focusProperties {
+                                        left = if (search) field else nav
+                                        if (home && featured.isNotEmpty()) up = hero
+                                    }, icon = "☷") { filtering = true }
+                            }
+                            if (search) {
+                                Spacer(Modifier.height(26.dp))
+                                Txt(heading, if (large) 15 else 29, FontWeight.SemiBold)
+                            }
+                            key(scrollKey) {
+                                if (results.isEmpty()) Txt(section.empty ?: if (query.isBlank()) "Пока здесь ничего нет."
+                                    else "Ничего не найдено в загруженном каталоге. Попробуйте другое название или меньше слов.", 24)
+                                else ShelfRow(results, section == Section.HISTORY, nav,
+                                    if (search) field else catalogTab, favorites, ::toggle, supports,
+                                    "main", mainRow, cardTargets, ::rememberCard, ::open)
+                                if (home && continued.isNotEmpty()) {
+                                    Txt("Продолжить просмотр", 35, FontWeight.SemiBold)
+                                    ShelfRow(continued, true, nav, null, favorites, ::toggle, supports,
+                                        "resume", resumeRow, cardTargets, ::rememberCard, ::open)
+                                }
+                            }
+                            Spacer(Modifier.height(60.dp))
+                        }
+                        Sidebar(section, menu, lead, {
+                            if (anchor != null || lastControl != null) restoring = true else lead.requestFocus()
+                        }, ::go)
+                    }
+                    if (splash) Splash()
+                    detailKey?.let { id ->
+                        snapshot.firstOrNull { it.title.key == id }?.let { item ->
+                            Details(item, supports(item.title), item.title.key in favorites,
+                                { toggle(item.title) }, ::closeDetails) { onPlay(item.title) }
                         }
                     }
                 }
             }
         }
-        if (searching) SearchDialog(query, { searching = false }) {
-            query = it.trim()
-            searching = false
-        }
-        if (filtering) FiltersDialog(filters, { filtering = false }) {
-            filters = it
+        if (filtering) FiltersDialog(filters, years, active, hasTop, { filtering = false }) { rating, period, tab ->
+            filters = rating
+            years = period
+            shelf = tab
             filtering = false
+            restoring = true
         }
-        detailKey?.let { key ->
-            items.firstOrNull { it.title.key == key }?.let { item ->
-                Details(item, supports(item.title), { detailKey = null }) { onPlay(item.title) }
+    }
+}
+
+private data class Years(val from: Int? = null, val to: Int? = null, val latest: Boolean = false)
+private enum class Section(val label: String, val empty: String? = null) {
+    HOME("Главная"), SEARCH("Поиск"), MOVIES("Фильмы"),
+    POPULAR("Популярное", "Нет данных о популярности"), NEW("Новинки", "Нет подтверждённых данных о премьерах"),
+    FAVORITES("Избранное"), RUTUBE("RUTUBE", "Нет подтверждённых источников для просмотра"),
+    ANIME("AniLiberty", "Нет подтверждённых источников для просмотра"),
+    HISTORY("История"), SETTINGS("Настройки", "Дополнительных настроек пока нет")
+}
+
+@Composable
+private fun playbackKeys(): Set<String> {
+    val prefs = LocalContext.current.getSharedPreferences("playback", 0)
+    var revision by remember(prefs) { mutableIntStateOf(0) }
+    DisposableEffect(prefs) {
+        val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, _ -> revision++ }
+        prefs.registerOnSharedPreferenceChangeListener(listener)
+        onDispose { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
+    }
+    return remember(prefs, revision) {
+        prefs.all.filterValues { it is Long && it > 0L }.keys.toSet()
+    }
+}
+
+private val coldStart = AtomicBoolean(true)
+
+@Composable
+private fun Splash() {
+    val context = LocalContext.current
+    val fade = remember { Animatable(0f) }
+
+    LaunchedEffect(Unit) {
+        delay(300)
+        fade.animateTo(1f, tween(580))
+        val audio = context.getSystemService(AudioManager::class.java)
+        if (audio != null && audio.ringerMode == AudioManager.RINGER_MODE_NORMAL &&
+            !audio.isStreamMute(AudioManager.STREAM_SYSTEM) &&
+            Settings.System.getInt(context.contentResolver, Settings.System.SOUND_EFFECTS_ENABLED, 0) == 1
+        ) audio.playSoundEffect(AudioManager.FX_KEY_CLICK, .15f)
+    }
+    Box(Modifier.fillMaxSize().background(Color.Black), contentAlignment = Alignment.Center) {
+        Brand(72, fade.value)
+    }
+}
+
+@Composable
+private fun Brand(size: Int, alpha: Float = 1f) {
+    Text(buildAnnotatedString {
+        append("CINE")
+        withStyle(SpanStyle(color = Gold)) { append("BARM") }
+        append("IX")
+    }, color = Color.White.copy(alpha = alpha), fontSize = size.sp, letterSpacing = (-.6).sp,
+        maxLines = 1, fontWeight = FontWeight.Black)
+}
+
+@Composable
+private fun Txt(label: String, size: Int, weight: FontWeight = FontWeight.Normal,
+                color: Color = Color(0xFFF5F5F7), lines: Int = 1) {
+    Text(label, color = color, fontSize = size.sp, fontWeight = weight,
+        lineHeight = (size * 1.25f).sp, maxLines = lines, overflow = TextOverflow.Ellipsis)
+}
+
+@Composable
+private fun Sidebar(active: Section, menu: Map<Section, FocusRequester>, lead: FocusRequester, enter: () -> Unit, select: (Section) -> Unit) {
+    val rail = RoundedCornerShape(39.dp)
+    val d = LocalDensity.current.density
+    Column(Modifier.padding(start = 21.dp, top = 13.dp, bottom = 13.dp).width(311.dp).fillMaxHeight()
+        .clip(rail).background(Brush.linearGradient(listOf(Color(0xFF49382F), Color(0xFF252526),Color(0xFF352C27))))
+        .background(Brush.radialGradient(listOf(Color(0xCCD38B47),Color(0x664D3021),Color.Transparent),
+            Offset(122*d,980*d), 141*d)).border(1.dp,Color(0x33FFFFFF),rail).padding(horizontal = 15.dp),
+        horizontalAlignment = Alignment.CenterHorizontally) {
+        Spacer(Modifier.height(41.dp))
+        Text(buildAnnotatedString {
+            append("CINE")
+            withStyle(SpanStyle(color = Gold)) { append("BAR") }
+            append("MIX")
+        },color = Color.White,fontWeight = FontWeight.ExtraBold,fontSize = 38.sp,
+            lineHeight = 46.sp,maxLines = 1)
+        Spacer(Modifier.height(49.dp))
+        Box(Modifier.fillMaxWidth()) {
+            SelectionLens(active)
+            Column {
+                for (entry in Section.values()) {
+                    if (entry == Section.RUTUBE || entry == Section.HISTORY) Spacer(Modifier.height(10.dp))
+                    val current = entry == active
+                    var focused by remember { mutableStateOf<Boolean>(false) }
+                    val intensity = focusIntensity(focused)
+                    Row(Modifier.fillMaxWidth().height(76.dp).focusRequester(menu.getValue(entry))
+                        .onPreviewKeyEvent {
+                            if (it.key != Key.DirectionRight) false else {
+                                if (it.type == KeyEventType.KeyDown) enter()
+                                true
+                            }
+                        }.focusProperties { right = lead }.clip(CircleShape)
+                        .glassFocus(intensity, tint = !current).onFocusChanged { focused = it.isFocused }
+                        .semantics { selected = current }.clickable(role = Role.Button) { select(entry) }
+                        .padding(start = 31.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Symbol(entry)
+                        Spacer(Modifier.width(28.dp))
+                        Txt(entry.label,25,if (current || entry in listOf(Section.RUTUBE,Section.ANIME)) FontWeight.Bold else FontWeight.Medium)
+                    }
+                    Spacer(Modifier.height(5.dp))
+                }
             }
         }
+    }
+}
+
+@Composable
+private fun Symbol(section: Section) {
+    Canvas(Modifier.size(32.dp)) {
+        val u = size.width / 24f
+        val pen = Stroke(1.65f * u)
+        fun p(x: Int, y: Int) = Offset(x * u, y * u)
+        fun ring(radius: Int, x: Int = 12, y: Int = 12) =
+            drawCircle(Color.White, radius * u, p(x,y), style = pen)
+        fun line(vararg points: Int) {
+            val path = Path()
+            path.moveTo(points[0]*u, points[1]*u)
+            for (i in 2 until points.size step 2) path.lineTo(points[i]*u, points[i+1]*u)
+            drawPath(path, Color.White, style = pen)
+        }
+        when (section) {
+            Section.HOME -> { line(1,11,12,2,23,11); line(4,9,4,21,10,21,10,14,14,14,14,21,20,21,20,9) }
+            Section.SEARCH -> { ring(7,10,10); line(15,15,22,22) }
+            Section.MOVIES -> {
+                line(2,2,22,2,22,22,2,22,2,2); line(6,2,6,22); line(18,2,18,22)
+                for (i in 7..17 step 5) { line(2,i,6,i); line(18,i,22,i) }
+                line(6,12,18,12)
+            }
+            Section.RUTUBE -> line(4,2,21,12,4,22,4,2)
+            Section.ANIME -> { line(4,20,12,4,20,20); line(8,13,16,13); line(17,4,17,10); line(14,7,20,7) }
+            Section.NEW -> line(12,1,15,9,23,12,15,15,12,23,9,15,1,12,9,9,12,1)
+            Section.POPULAR -> line(12,1,17,12,20,8,21,15,18,20,12,22,6,20,3,15,5,8,8,12,12,1)
+            Section.FAVORITES -> line(12,21,2,11,2,7,5,4,9,4,12,7,15,4,19,4,22,7,22,11,12,21)
+            Section.HISTORY -> { ring(10); line(12,5,12,12,17,15) }
+            Section.SETTINGS -> {
+                ring(8); ring(3)
+                for (i in 0..7) {
+                    val angle = i * Math.PI / 4
+                    val v = Offset(kotlin.math.cos(angle).toFloat(), kotlin.math.sin(angle).toFloat())
+                    drawLine(Color.White, center + v * (8*u), center + v * (11*u), 3*u)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun GlassButton(label: String, modifier: Modifier = Modifier, primary: Boolean = false,
+                        icon: String = "", compact: Boolean = false, click: () -> Unit) {
+    var focus by remember { mutableStateOf<Boolean>(false) }
+    val intensity = focusIntensity(focus)
+    Box(modifier.onFocusChanged { focus = it.isFocused }
+        .glassFocus(intensity, primary = primary).clip(CircleShape)
+        .background(if (primary) PlayGlass else ClearGlass)
+        .border(1.dp, if (primary) Color(0xFFFFF0C7) else Color(0x57F6D5BD), CircleShape)
+        .semantics { contentDescription = label }
+        .clickable(role = Role.Button, onClick = click), contentAlignment = Alignment.Center) {
+        Txt(if (compact) icon else if (icon.isBlank()) label else "$icon  $label",
+            if (LocalDensity.current.density >= 2f) (if (compact) 27 else 15) else if (compact) 35 else 22, if (primary) FontWeight.ExtraBold else FontWeight.Medium,
+            if (primary) Color(0xFF171009) else Color.White)
+    }
+}
+
+private val PlayGlass = Brush.linearGradient(
+    0f to Color(0xFFFFF5DC), .76f to Color(0xFFFFCB77), 1f to Color(0xFFFFD68A)
+)
+private val ClearGlass = Brush.linearGradient(
+    0f to Color(0x32FFFFFF), .46f to Color(0x0EFFFFFF), 1f to Color(0x23D9AA80)
+)
+private val GlassEase = CubicBezierEasing(.22f, .8f, .25f, 1f)
+
+// The selected section stays visible while D-pad focus moves independently.
+@Composable
+private fun SelectionLens(active: Section) {
+    val offset = with(LocalDensity.current) {
+        // Round each spacer separately, as Column does on 720p panels.
+        val gaps = listOf(Section.RUTUBE, Section.HISTORY).count { it.ordinal <= active.ordinal }
+        active.ordinal * (76.dp.roundToPx() + 5.dp.roundToPx()) + gaps * 10.dp.roundToPx()
+    }
+    val y = animateFloatAsState(offset.toFloat(), tween(320, easing = GlassEase), label = "section")
+    Box(Modifier.fillMaxWidth().height(76.dp).graphicsLayer { translationY = y.value }
+        .shadow(10.dp, CircleShape, ambientColor = Gold, spotColor = Gold)
+        .drawWithCache {
+            val left = Brush.radialGradient(
+                0f to Color(0xE3FF9708), .49f to Color(0x4AEF910F), 1f to Color.Transparent,
+                center = Offset(size.width * .02f, size.height * .54f), radius = size.width * .73f)
+            val right = Brush.radialGradient(listOf(Color(0x70FFA916), Color.Transparent),
+                Offset(size.width * .85f, size.height * 1.15f), size.width * .65f)
+            val sheen = Brush.linearGradient(
+                0f to Color(0x35FFD58F), .23f to Color.Transparent, .46f to Color(0x2BFFEBB6),
+                .68f to Color.Transparent, 1f to Color(0x2ED98D25))
+            onDrawBehind {
+                drawRect(right)
+                drawRect(left)
+                drawRect(sheen)
+            }
+        }.border(1.dp, Color(0x7AFFC763), CircleShape))
+}
+
+@Composable
+private fun focusIntensity(focused: Boolean) = animateFloatAsState(
+    if (focused) 1f else 0f, tween(if (focused) 180 else 120, easing = GlassEase), label = "focus"
+)
+
+// Read animation values in the draw phase. Keep focus bounds fixed and avoid
+// recomposing the poster, its image request or the navigation tree on each frame.
+private fun Modifier.glassFocus(intensity: State<Float>, poster: Boolean = false,
+                               primary: Boolean = false, tint: Boolean = false) = drawWithCache {
+    val radius = if (poster) 26.dp.toPx() else size.minDimension / 2f
+    val rim = Stroke(3.dp.toPx())
+    val inset = rim.width / 2f
+    val inner = Size(size.width - rim.width, size.height - rim.width)
+    val corner = CornerRadius(radius - inset)
+    val light = Brush.verticalGradient(listOf(Color(0xFFFFF3CC), Gold, Color(0xFFFFE5A0)))
+    val halo = Stroke(12.dp.toPx())
+    val reflection = Stroke(6.dp.toPx())
+    onDrawWithContent {
+        val amount = intensity.value
+        if (amount > 0f || primary) {
+            drawRoundRect(Gold, cornerRadius = CornerRadius(radius),
+                alpha = .12f * amount + if (primary) .08f else 0f, style = halo)
+            if (tint) drawRoundRect(ClearGlass, cornerRadius = CornerRadius(radius), alpha = amount)
+        }
+        drawContent()
+        if (amount > 0f) {
+            drawRoundRect(Gold, cornerRadius = CornerRadius(radius), alpha = .32f * amount, style = reflection)
+            drawRoundRect(light, Offset(inset, inset), inner, corner, alpha = amount, style = rim)
+        }
+    }
+}
+
+private fun Title.quality() = when (key) {
+    "Q282456" -> "4K*"
+    "Q1173161" -> "1280×534"
+    "Q825197" -> "1024×576"
+    else -> ""
+}
+
+@Composable
+private fun BoxScope.Art(title: Title, detail: Boolean = false) {
+    AsyncImage(title.backdropUrl ?: title.posterUrl, null, contentScale = ContentScale.Crop,
+        modifier = Modifier.align(Alignment.CenterEnd).fillMaxHeight().fillMaxWidth(if (detail) 1f else .72f))
+    Box(Modifier.matchParentSize().background(Brush.horizontalGradient(
+        0f to Ink, (if (detail) .15f else .28f) to Ink, .46f to Ink.copy(alpha = .7f), .73f to Color.Transparent))
+        .background(Brush.verticalGradient(0f to Color.Transparent, .54f to Color.Transparent,
+            1f to if (detail) Ink.copy(alpha = .93f) else Ink)))
+}
+
+@Composable
+private fun Hero(title: Title, first: FocusRequester, info: FocusRequester, nav: FocusRequester, filters: FocusRequester,
+                 rememberButton: (FocusRequester) -> Unit,
+                 index: Int, count: Int, choose: (Int) -> Unit, details: () -> Unit, play: () -> Unit,
+                 favorite: Boolean, toggle: () -> Unit) {
+    val uhd = LocalDensity.current.density >= 2f
+    Box(Modifier.fillMaxWidth().height(497.dp)) {
+        Art(title)
+        Column(Modifier.padding(top = if (uhd) 108.dp else 67.dp).width(if (uhd) 910.dp else 641.dp)) {
+            Txt(title.name,if (uhd) 50 else 57,FontWeight.SemiBold)
+            Txt("${title.year}  •  ${title.genre()}",if (uhd) 15 else 22,color = Color(0xFFD8CCBD))
+            Spacer(Modifier.height(if (uhd) 10.dp else 16.dp))
+            Box(Modifier.clip(Tile).background(Color(0x13FFFFFF)).border(1.dp,Color(0x44FFFFFF),Tile)
+                .padding(horizontal = 13.dp, vertical = 6.dp)) {
+                Txt(title.quality()+"  •  OPEN",if (uhd) 15 else 22,FontWeight.SemiBold,Color(0xFFFFD18B))
+            }
+            Spacer(Modifier.height(if (uhd) 5.dp else 9.dp))
+            Box(Modifier.width(if (uhd) 401.dp else 641.dp)) { Txt(title.description,if (uhd) 15 else 24,lines = 2) }
+        }
+        Row(Modifier.offset(y = if (uhd) 289.5.dp else 322.dp),horizontalArrangement = Arrangement.spacedBy(if (uhd) 18.dp else 22.dp), verticalAlignment = Alignment.CenterVertically) {
+            GlassButton("Смотреть", Modifier.size(if (uhd) 171.dp else 227.dp,if (uhd) 70.dp else 79.dp).focusRequester(first).onFocusChanged { if (it.isFocused) rememberButton(first) }
+                .focusProperties { left = nav; down = filters }, true,"▶",click = play)
+            GlassButton("Подробнее", Modifier.size(if (uhd) 66.dp else 77.dp).focusRequester(info).onFocusChanged { if (it.isFocused) rememberButton(info) }, icon = "ⓘ", compact = true, click = details)
+            GlassButton("Избранное", Modifier.size(if (uhd) 66.dp else 77.dp), icon = if (favorite) "♥\uFE0E" else "♡", compact = true, click = toggle)
+        }
+        Row(Modifier.align(Alignment.BottomCenter).padding(bottom = 7.dp)) {
+            repeat(count) { i ->
+                var focus by remember { mutableStateOf<Boolean>(false) }
+                Box(Modifier.size(32.dp,38.dp).onFocusChanged { focus = it.isFocused }
+                    .semantics { contentDescription = "Баннер " + (i+1) }.clickable { choose(i) },
+                    contentAlignment = Alignment.Center) {
+                    Box(Modifier.size(14.dp).background(if (focus) Gold else if (index == i) Color.White else
+                        Color.White.copy(alpha = .4f),CircleShape))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ShelfRow(entries: List<RatedTitle>, wide: Boolean, menu: FocusRequester, upTarget: FocusRequester?,
+                     favorites: Set<String>, toggle: (Title) -> Unit, supports: (Title) -> Boolean, row: String, state: LazyListState,
+                     targets: MutableMap<Pair<String, String>, FocusRequester>,
+                     onCard: (String, String, Int, LazyListState) -> Unit, open: (Title) -> Unit) {
+    val large = LocalDensity.current.density >= 2f
+    val scope = rememberCoroutineScope()
+    LazyRow(state = state, horizontalArrangement = Arrangement.spacedBy(if (large) 14.dp else 27.dp), contentPadding = PaddingValues(
+        horizontal = if (wide) 0.dp else if (large) 14.dp else 24.dp, vertical = if (large) 14.dp else 24.dp)) {
+        itemsIndexed(entries, key = { _, item -> item.title.key }) { index, item ->
+            CatalogCard(item.title, wide, supports(item.title), item.title.key in favorites,
+                Modifier.width(if (large) (if (wide) 495.dp else 285.dp) else if (wide) 487.dp else 272.dp)
+                    .focusRequester(targets.getOrPut(row to item.title.key) { FocusRequester() })
+                    .onFocusChanged {
+                        if (it.isFocused) {
+                            onCard(row, item.title.key, index, state)
+                            // Reveal the outer gutter too, so the scaled focus ring stays inside the row.
+                            if (index == entries.lastIndex && index > 0) scope.launch {
+                                state.scrollToItem(index)
+                            }
+                        }
+                    }
+                    .focusProperties {
+                    if (index == 0) left = menu
+                    if (upTarget != null) up = upTarget
+                }, { toggle(item.title) }) {
+                    // D-pad scrolling can finish after focus was assigned.
+                    onCard(row, item.title.key, index, state)
+                    open(item.title)
+                }
+        }
+    }
+}
+
+@Composable
+private fun CatalogCard(title: Title, wide: Boolean, available: Boolean, favorite: Boolean,
+                        modifier: Modifier, toggle: () -> Unit, open: () -> Unit) {
+    var focused by remember { mutableStateOf<Boolean>(false) }
+    val shape = RoundedCornerShape(26.dp)
+    val intensity = focusIntensity(focused)
+    Box(modifier.aspectRatio(if (wide) 16f / 9 else 2f / 3).glassFocus(intensity, poster = true).clip(shape)
+        .onFocusChanged { focused = it.hasFocus }.background(Brush.linearGradient(listOf(Panel, Ink)))
+        .border(1.dp, Color(0x48FFFFFF), shape)
+        .onPreviewKeyEvent {
+            if (it.key != Key.Menu) false else {
+                if (it.type == KeyEventType.KeyUp) toggle()
+                true
+            }
+        }.semantics { contentDescription = title.name }.clickable(role = Role.Button, onClick = open)) {
+        AsyncImage(if (wide) title.backdropUrl else title.posterUrl, null, Modifier.matchParentSize().graphicsLayer {
+            scaleX = 1f + .025f * intensity.value
+            scaleY = scaleX
+        },
+            contentScale = ContentScale.Crop)
+        Box(Modifier.matchParentSize().background(Brush.verticalGradient(0f to Color.Transparent,
+            .4f to Color.Transparent, 1f to Color(0xF5101010))))
+        Column(Modifier.align(Alignment.BottomStart).padding(18.dp),verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Txt(title.name,24,FontWeight.SemiBold,lines = 2)
+            Txt(title.year.toString(),17)
+            Box(Modifier.background(Color(0x18FFFFFF),CircleShape).border(1.dp,Color(0x33FFE0A3),CircleShape)
+                .padding(horizontal = 8.dp,vertical = 3.dp)) {
+                Txt(if (available) "OPEN" else "КАТАЛОГ",15,FontWeight.Bold,Color(0xFFFFE0B0))
+            }
+        }
+        if (available && title.quality() == "4K*") Box(Modifier.align(Alignment.TopEnd).padding(9.dp)
+            .background(Color(0xBB000000),CircleShape).padding(horizontal = 9.dp,vertical = 4.dp)) {
+            Txt("4K*",16,FontWeight.ExtraBold,Gold)
+        }
+        if (favorite || focused) Box(Modifier.padding(10.dp).size(52.dp).background(Color(0x88000000),CircleShape),
+            contentAlignment = Alignment.Center) { Txt(if (favorite) "♥\uFE0E" else "♡",32) }
+    }
+}
+
+@Composable
+private fun RowScope.SearchDialog(query: String, field: FocusRequester, nav: FocusRequester,
+                                  filters: FocusRequester, first: FocusRequester?, editing: (Boolean) -> Unit, change: (String) -> Unit) {
+    var focused by remember { mutableStateOf<Boolean>(false) }
+    Row(Modifier.weight(1f).fillMaxHeight().glassFocus(focusIntensity(focused))
+        .background(ClearGlass, CircleShape).border(1.dp, Color(0x44FFFFFF), CircleShape)
+        .padding(horizontal = 24.dp), verticalAlignment = Alignment.CenterVertically) {
+        Symbol(Section.SEARCH)
+        Spacer(Modifier.width(14.dp))
+        BasicTextField(query, { change(it.take(160)) },
+            Modifier.weight(1f).focusRequester(field).focusProperties { left = nav; right = filters; down = first ?: filters }
+                .onFocusChanged { focused = it.hasFocus; editing(it.hasFocus) }.semantics { contentDescription = "Поиск по названию" },
+            singleLine = true, textStyle = androidx.compose.ui.text.TextStyle(color = Color.White,fontSize = 24.sp),
+            keyboardActions = androidx.compose.foundation.text.KeyboardActions(onSearch = { (first ?: filters).requestFocus() }),
+            cursorBrush = SolidColor(Gold),keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+            decorationBox = { input ->
+                Box { if (query.isEmpty()) Txt("Фильм, сериал или аниме",24,color = Muted); input() }
+            })
+        if (query.isNotBlank()) GlassButton("Очистить поиск",Modifier.size(54.dp),icon = "×",compact = true) { change("") }
     }
 }
 
@@ -183,7 +739,7 @@ private fun Options(content: @Composable RowScope.() -> Unit) {
 
 @Composable
 private fun Choice(label: String, active: Boolean = false, modifier: Modifier = Modifier, click: () -> Unit) {
-    var focused by remember { mutableStateOf(false) }
+    var focused by remember { mutableStateOf<Boolean>(false) }
     val background = when {
         focused -> Gold
         active -> Color(0xFF463921)
@@ -203,61 +759,13 @@ private fun Choice(label: String, active: Boolean = false, modifier: Modifier = 
 }
 
 @Composable
-private fun CatalogCard(item: RatedTitle, modifier: Modifier, open: () -> Unit) {
-    var focused by remember { mutableStateOf(false) }
-    Column(
-        modifier.clip(Tile).onFocusChanged { focused = it.isFocused }
-            .clickable(role = Role.Button, onClick = open)
-    ) {
-        Box(Modifier.fillMaxWidth().aspectRatio(2f / 3).clip(Tile)) {
-            Poster(item.title)
-            Row(
-                Modifier.align(Alignment.BottomCenter).fillMaxWidth()
-                    .background(Brush.verticalGradient(listOf(Color.Transparent, Ink, Ink)))
-                    .padding(start = 6.dp, end = 6.dp, top = 24.dp, bottom = 6.dp),
-                horizontalArrangement = Arrangement.spacedBy(3.dp)
-            ) {
-                for (source in Source.values()) {
-                    val score = item.ratings[source]?.score
-                    Column(
-                        Modifier.weight(1f).background(if (score == null) Panel else source.tint,
-                            RoundedCornerShape(5.dp)).padding(vertical = 2.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        Text(source.badge, color = if (score == null) source.tint else Ink,
-                            fontSize = 12.sp, lineHeight = 14.sp, fontWeight = FontWeight.Bold)
-                        Text(score?.scoreText() ?: "—", color = if (score == null) Muted else Ink,
-                            fontSize = 16.sp, lineHeight = 19.sp, fontWeight = FontWeight.Bold)
-                    }
-                }
-            }
-            if (focused) Box(Modifier.matchParentSize().border(3.dp, Gold, Tile))
-        }
-        Text(item.title.name, Modifier.padding(top = 6.dp), color = if (focused) Gold else Color.White,
-            fontSize = 17.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        Text(item.title.caption(), color = Muted, fontSize = 14.sp)
-    }
-}
-
-@Composable
-private fun BoxScope.Poster(title: Title) {
-    Box(Modifier.matchParentSize().background(Brush.linearGradient(listOf(Color(0xFF394052), Panel))),
-        contentAlignment = Alignment.Center) {
-        Text(title.name, Modifier.padding(16.dp), color = Color.White, fontSize = 19.sp,
-            fontWeight = FontWeight.Bold, maxLines = 3, overflow = TextOverflow.Ellipsis)
-    }
-    title.posterUrl?.let {
-        AsyncImage(model = it, contentDescription = null, contentScale = ContentScale.Crop,
-            modifier = Modifier.matchParentSize())
-    }
-}
-
-@Composable
 private fun Modal(close: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
     Dialog(onDismissRequest = close, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Column(
             Modifier.padding(20.dp).widthIn(max = 700.dp).fillMaxWidth()
-                .background(Panel, RoundedCornerShape(18.dp))
+                .clip(RoundedCornerShape(18.dp))
+                .background(Brush.linearGradient(listOf(Color(0xFF352C27), Panel)))
+                .border(1.dp, Color.White.copy(alpha = .25f), RoundedCornerShape(18.dp))
                 .verticalScroll(rememberScrollState()).padding(24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
             content = content
@@ -266,31 +774,19 @@ private fun Modal(close: () -> Unit, content: @Composable ColumnScope.() -> Unit
 }
 
 @Composable
-private fun SearchDialog(query: String, close: () -> Unit, apply: (String) -> Unit) {
-    var value by rememberSaveable { mutableStateOf(query) }
-    val input = remember { FocusRequester() }
-    Modal(close) {
-        OutlinedTextField(
-            value = value, onValueChange = { value = it },
-            modifier = Modifier.fillMaxWidth().focusRequester(input),
-            label = { Text("Русское или оригинальное название") }, singleLine = true,
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-            keyboardActions = KeyboardActions(onSearch = { apply(value) })
-        )
-        Options {
-            Choice("Найти", active = true) { apply(value) }
-            Choice("Очистить") { apply("") }
-            Choice("Отмена", click = close)
-        }
-        LaunchedEffect(Unit) { input.requestFocus() }
-    }
-}
-
-@Composable
-private fun FiltersDialog(current: Filters, close: () -> Unit, apply: (Filters) -> Unit) {
-    var draft by remember { mutableStateOf(current) }
+private fun FiltersDialog(current: Filters, years: Years, activeShelf: Shelf, hasTop: Boolean, close: () -> Unit, apply: (Filters, Years, Shelf) -> Unit) {
+    var tab by remember { mutableStateOf<Shelf>(activeShelf) }
+    var from by remember { mutableStateOf<String>(years.from?.toString().orEmpty()) }
+    var to by remember { mutableStateOf<String>(years.to?.toString().orEmpty()) }
+    var latest by remember { mutableStateOf<Boolean>(years.latest) }
+    var draft by remember { mutableStateOf<Filters>(current) }
     val first = remember { FocusRequester() }
     Modal(close) {
+        Options {
+            Choice("Каталог", tab == Shelf.CATALOG) { tab = Shelf.CATALOG }
+            Choice("Лучшее на Кинопоиске", tab == Shelf.KINOPOISK) { tab = Shelf.KINOPOISK }
+            if (hasTop) Choice("IMDb Top 250", tab == Shelf.IMDB) { tab = Shelf.IMDB }
+        }
         Text("Минимальный рейтинг", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
         Text("Должны выполняться все выбранные условия.", fontSize = 16.sp, color = Muted)
         for (source in Source.values()) {
@@ -310,11 +806,13 @@ private fun FiltersDialog(current: Filters, close: () -> Unit, apply: (Filters) 
         }
         Options {
             Text("Порядок", Modifier.width(110.dp), color = Muted)
-            Choice("Исходный", draft.sortBy == null) {
+            Choice("Исходный", draft.sortBy == null && !latest) {
+                latest = false
                 draft = draft.copy(sortBy = null, byVotes = false)
             }
+            Choice("По году", latest) { latest = true; draft = draft.copy(sortBy = null, byVotes = false) }
             for (source in Source.values()) {
-                Choice(source.label, draft.sortBy == source) { draft = draft.copy(sortBy = source) }
+                Choice(source.label, draft.sortBy == source) { latest = false; draft = draft.copy(sortBy = source) }
             }
         }
         if (draft.sortBy != null) {
@@ -324,59 +822,122 @@ private fun FiltersDialog(current: Filters, close: () -> Unit, apply: (Filters) 
                 Choice("Больше голосов", draft.byVotes) { draft = draft.copy(byVotes = true) }
             }
         }
+        val period = Years(from.toIntOrNull(), to.toIntOrNull(), latest)
+        val valid = (period.from ?: 1) <= (period.to ?: 9999)
+        val footer = remember { FocusRequester() }
+        val keyboard = LocalSoftwareKeyboardController.current
+        fun leaveYear() {
+            keyboard?.hide()
+            footer.requestFocus()
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            val yearField = Modifier.weight(1f).onPreviewKeyEvent {
+                if (it.key != Key.DirectionDown) false else {
+                    if (it.type == KeyEventType.KeyDown) leaveYear()
+                    true
+                }
+            }
+            val options = KeyboardOptions(imeAction = ImeAction.Done)
+            val actions = androidx.compose.foundation.text.KeyboardActions(onDone = { leaveYear() })
+            OutlinedTextField(from, { from = it.filter(Char::isDigit).take(4) }, yearField,
+                singleLine = true, label = { Text("Год от") }, keyboardOptions = options, keyboardActions = actions)
+            OutlinedTextField(to, { to = it.filter(Char::isDigit).take(4) }, yearField,
+                singleLine = true, label = { Text("Год до") }, keyboardOptions = options, keyboardActions = actions)
+        }
+        if (!valid) Text("Проверьте диапазон годов", color = Gold)
         Options {
-            Choice("Применить", active = true) { apply(draft) }
-            Choice("Сбросить") { apply(Filters()) }
+            if (valid) Choice("Применить", true, Modifier.focusRequester(footer)) { apply(draft, period, tab) }
+            Choice("Сбросить", false, if (valid) Modifier else Modifier.focusRequester(footer)) { apply(Filters(), Years(), Shelf.CATALOG) }
             Choice("Отмена", click = close)
         }
         LaunchedEffect(Unit) { first.requestFocus() }
     }
 }
 
-@Composable
-private fun Details(item: RatedTitle, playable: Boolean, close: () -> Unit, play: () -> Unit) {
-    val title = item.title
+// Keep full-size measurements and focus coordinates. Only the background under the
+// modal passes through a smaller texture. At 1080p the blur samples 1/16 of the pixels.
+private fun Modifier.backdropBlur(): Modifier = layout { measurable, bounds ->
+    val w = bounds.maxWidth
+    val h = bounds.maxHeight
+    val smallW = (w + 3) / 4
+    val smallH = (h + 3) / 4
+    val layer = measurable.measure(Constraints.fixed(smallW, smallH))
+    layout(w,h) {
+        layer.placeWithLayer(0,0) {
+            transformOrigin = TransformOrigin(0f,0f)
+            scaleX = w.toFloat() / smallW
+            scaleY = h.toFloat() / smallH
+        }
+    }
+}.blur(2.5.dp).layout { measurable, bounds ->
+    val w = bounds.maxWidth
+    val h = bounds.maxHeight
+    val content = measurable.measure(Constraints.fixed(w * 4,h * 4))
+    layout(w,h) {
+        content.placeWithLayer(0,0) {
+            transformOrigin = TransformOrigin(0f,0f)
+            scaleX = .25f
+            scaleY = .25f
+        }
+    }
+}
 
+@Composable
+private fun Details(item: RatedTitle, playable: Boolean, favorite: Boolean, toggle: () -> Unit,
+                    close: () -> Unit, play: () -> Unit) {
+    val density = LocalDensity.current
+    val detailHeight = (756f * density.density.coerceAtLeast(1f)).coerceAtMost(880f)
+    val title = item.title
     val first = remember { FocusRequester() }
-    val numbers = remember { NumberFormat.getIntegerInstance(Locale("ru")) }
-    Modal(close) {
-        Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-            Box(Modifier.width(170.dp).aspectRatio(2f / 3).clip(Tile)) { Poster(title) }
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(title.caption(), color = Gold, fontSize = 16.sp)
-                Text(title.name, color = Color.White, fontSize = 26.sp, lineHeight = 30.sp,
-                    fontWeight = FontWeight.Bold)
-                title.original?.takeIf { it.isNotBlank() && it != title.name }?.let {
-                    Text(it, color = Muted, fontSize = 16.sp)
-                }
-                Spacer(Modifier.height(4.dp))
-                for (source in Source.values()) {
-                    val rating = item.ratings[source]
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Text(source.label, Modifier.width(110.dp), color = source.tint,
-                            fontSize = 17.sp, fontWeight = FontWeight.Bold)
-                        Text(rating?.score?.scoreText() ?: "—", Modifier.width(58.dp),
-                            fontSize = 20.sp, color = Color.White, fontWeight = FontWeight.Bold)
-                        Column {
-                            Text("Голосов  " + (rating?.votes?.let { numbers.format(it) } ?: "—"),
-                                fontSize = 15.sp, lineHeight = 18.sp, color = Muted)
-                            rating?.asOf?.let {
-                                Text("На $it", fontSize = 14.sp, lineHeight = 18.sp, color = Muted)
-                            }
-                        }
+    val closeTarget = remember { FocusRequester() }
+    val favoriteTarget = remember { FocusRequester() }
+    val saveTarget = if (playable) favoriteTarget else first
+    BackHandler(onBack = close)
+    // The prototype caps the dialog at 1800px including its border, even on UHD.
+    CompositionLocalProvider(LocalDensity provides Density(density.density.coerceAtMost(1f), density.fontScale)) {
+        Box(Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures { close() } }
+            .background(Color(0x66000000)), contentAlignment = Alignment.Center) {
+            val shape = RoundedCornerShape(30.dp)
+            Box(Modifier.size(1798.dp,detailHeight.dp).clip(shape).background(Ink).border(1.dp,Color(0x44FFFFFF),shape)) {
+                Art(title,true)
+                GlassButton("Закрыть",Modifier.align(Alignment.TopEnd).padding(22.dp).size(54.dp)
+                    .focusRequester(closeTarget).focusProperties {
+                        left = first; down = first; right = closeTarget; up = closeTarget
+                    },icon = "×",compact = true,click = close)
+                Column(Modifier.align(Alignment.BottomStart).padding(start = 95.dp,bottom = 94.dp).width(820.dp),
+                    verticalArrangement = Arrangement.spacedBy(17.dp)) {
+                    Txt(title.name,72,FontWeight.Bold)
+                    Txt("${title.year}  ·  ${title.genre()}",23,color = Color(0xFFE0CEBB))
+                    if (title.description.isNotBlank()) Txt(title.description,26,lines = 3)
+                    if (!playable) Txt("Нет подтверждённых источников для просмотра",23)
+                    if (item.ratings.isNotEmpty()) Txt(item.ratings.values.joinToString("    ") {
+                        it.source.label + " " + it.score.scoreText() + (it.votes?.let { n -> " ($n)" } ?: "") +
+                            (it.asOf?.let { date -> " · $date" } ?: "")
+                    } + " · Wikidata CC0",20,lines = 2)
+                    Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                        if (playable) GlassButton("Смотреть",Modifier.size(200.dp,77.dp).focusRequester(first)
+                            .focusProperties {
+                                left = first; right = favoriteTarget
+                                up = closeTarget; down = first
+                            },true,"▶",click = play)
+                        GlassButton(if (favorite) "В избранном" else "В избранное", Modifier.size(236.dp,77.dp)
+                            .focusRequester(saveTarget)
+                            .focusProperties {
+                                left = if (playable) first else saveTarget
+                                right = saveTarget; up = closeTarget; down = saveTarget
+                            },
+                            icon = if (favorite) "♥\uFE0E" else "♡",click = toggle)
                     }
                 }
-                Text("Данные Wikidata · CC0", fontSize = 14.sp, color = Muted)
+                if (title.credit.isNotBlank()) Box(Modifier.align(Alignment.BottomStart).padding(horizontal = 95.dp,vertical = 14.dp)) {
+                    Txt(title.credit,17,color = Muted,lines = 3)
+                }
             }
         }
-        if (!playable) Text("Нет подтверждённых источников для просмотра", color = Muted)
-        if (playable) {
-            Text("Big Buck Bunny © 2008 Blender Foundation · Sunflower © 2013 Janus B. Kristensen · CC BY 3.0", fontSize = 14.sp, color = Muted)
-        }
-        Options {
-            if (playable) Choice("Смотреть", true, Modifier.focusRequester(first), play)
-            Choice("Назад", modifier = if (playable) Modifier else Modifier.focusRequester(first), click = close)
-        }
-        LaunchedEffect(Unit) { first.requestFocus() }
     }
+    androidx.compose.runtime.DisposableEffect(Unit) {
+        android.util.Log.i("CINEBARMIX", "DETAIL_OPEN")
+        onDispose { android.util.Log.i("CINEBARMIX", "DETAIL_CLOSE") }
+    }
+    LaunchedEffect(Unit) { first.requestFocus() }
 }
