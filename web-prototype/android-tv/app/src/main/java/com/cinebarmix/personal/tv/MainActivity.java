@@ -20,6 +20,7 @@ public final class MainActivity extends Activity {
     private static final int LIMIT=4*1024*1024;
     private final Semaphore slots=new Semaphore(4);
     private WebView web;
+    private Perf008Diagnostics perf008;
     private FrameLayout root;
     private View custom;
     private WebChromeClient.CustomViewCallback customCallback;
@@ -32,6 +33,7 @@ public final class MainActivity extends Activity {
         web=new WebView(this);
         root.addView(web,new FrameLayout.LayoutParams(-1,-1));
         setContentView(root);
+        if(BuildConfig.PERF_008){WebView.setWebContentsDebuggingEnabled(true);perf008=new Perf008Diagnostics(this,root,web);}
         WebSettings settings=web.getSettings();
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
@@ -42,6 +44,7 @@ public final class MainActivity extends Activity {
         settings.setJavaScriptCanOpenWindowsAutomatically(false);
         settings.setSupportMultipleWindows(false);
         web.setWebViewClient(new WebViewClient() {
+            @Override public void onPageFinished(WebView view,String url){if(perf008!=null&&url!=null&&local(Uri.parse(url)))perf008.report();}
             @Override public boolean shouldOverrideUrlLoading(WebView view,WebResourceRequest req) {
                 return req.isForMainFrame()&&!local(req.getUrl());
             }
@@ -199,6 +202,6 @@ public final class MainActivity extends Activity {
     @Override public void onBackPressed(){if(custom!=null){exitCustom();return;}web.evaluateJavascript("document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}))",null);}
     @Override public void onWindowFocusChanged(boolean focused){super.onWindowFocusChanged(focused);if(focused)immersive();}
     @Override protected void onPause(){super.onPause();if(web!=null){web.evaluateJavascript("document.querySelectorAll('video').forEach(v=>v.pause());if(document.querySelector('#modal.cinema-rutube[open]'))closeFilm()",null);web.onPause();}}
-    @Override protected void onResume(){super.onResume();if(web!=null)web.onResume();}
-    @Override protected void onDestroy(){exitCustom();if(web!=null){root.removeView(web);web.destroy();web=null;}super.onDestroy();}
+    @Override protected void onResume(){super.onResume();if(web!=null)web.onResume();if(perf008!=null)perf008.report();}
+    @Override protected void onDestroy(){exitCustom();if(perf008!=null){perf008.close();perf008=null;}if(web!=null){root.removeView(web);web.destroy();web=null;}super.onDestroy();}
 }
