@@ -20,6 +20,8 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: python -m py_compile web-prototype/server.py
       - run: node web-prototype/qa/tv-functional.cjs
+      - run: node web-prototype/qa/performance.cjs
+        timeout-minutes: 5
       - uses: actions/upload-artifact@v4
         if: always()
         with:
