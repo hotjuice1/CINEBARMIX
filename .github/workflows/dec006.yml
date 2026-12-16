@@ -1,11 +1,10 @@
-name: DEC-006 web reference and offline TV (baseline 49535254309)
+name: DEC-006.4 native focus and TV
 on:
   push:
     branches: [spike/dec-006-ui]
     paths: ['app/**', 'tools/mvp-tv.py', '.github/workflows/dec006.yml']
 permissions:
   contents: read
-  actions: read
 jobs:
   scan:
     runs-on: ubuntu-latest
@@ -20,7 +19,6 @@ jobs:
           go install github.com/zricethezav/gitleaks/v8@v8.24.3
           "$(go env GOPATH)/bin/gitleaks" git --redact --no-banner --log-opts="HEAD" .
   verify:
-    if: github.event.before != '0dde79b4433a664e67a27c6274239309e27150e1' || !contains(github.event.head_commit.message, '[tv-only-f57622d]')
     runs-on: ubuntu-latest
     timeout-minutes: 18
     outputs:
@@ -60,7 +58,7 @@ jobs:
         run: |
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;35.0.0" "platforms;android-35"
           echo "Testing $(git rev-parse HEAD)"
-          ./gradlew --no-build-cache -I gradle/scopes.init.gradle --dependency-verification strict assembleDebug
+          ./gradlew --no-build-cache -I gradle/scopes.init.gradle --dependency-verification strict testDebugUnitTest --tests com.cinebarmix.ratings.FocusAnchorTest assembleDebug
       - run: python3 tools/check-clean-apk.py app/build/outputs/apk/debug/app-debug.apk
       - working-directory: app/build/outputs/apk/debug
         run: |
@@ -83,7 +81,7 @@ jobs:
           }
   tv:
     needs: verify
-    if: ${{ !cancelled() && (needs.verify.outputs.apk != '' || needs.verify.result == 'skipped') }}
+    if: ${{ !cancelled() && needs.verify.outputs.apk != '' }}
     runs-on: ubuntu-latest
     timeout-minutes: 23
     steps:
@@ -91,27 +89,11 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 3
-      - name: Confirm unchanged app and build inputs before reusing the APK
-        if: needs.verify.result == 'skipped'
-        run: |
-          git diff --exit-code f57622d7eb53fcae9dfc3c5aaf44808a8a6326a2 HEAD -- . ':!tools/mvp-tv.py' ':!.github/workflows/dec006.yml'
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
-        if: needs.verify.result == 'skipped'
-        with:
-          github-token: ${{ github.token }}
-          run-id: 49604979439
-          name: CINEBARMIX-isolated-test-only
-          path: app/build/outputs/apk/debug
-      - working-directory: app/build/outputs/apk/debug
-        if: needs.verify.result == 'skipped'
-        run: echo "b2e5010059f3e01eadf1ac5ceb81cdf033a511da4e0ef1a49c141730bea61fd1  app-debug.apk" | sha256sum -c -
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
-        if: needs.verify.result != 'skipped'
         with:
           name: CINEBARMIX-isolated-test-only
           path: app/build/outputs/apk/debug
       - working-directory: app/build/outputs/apk/debug
-        if: needs.verify.result != 'skipped'
         run: sha256sum -c SHA256SUMS
       - name: Run Android TV on KVM and test the debug APK
         shell: bash
@@ -182,7 +164,13 @@ jobs:
           adb shell settings put secure user_setup_complete 1
           adb shell input keyevent KEYCODE_WAKEUP
           adb shell wm dismiss-keyguard
-          python3 -u tools/mvp-tv.py
+          # Each phase starts from the launcher. Keep diagnostics if a different phase fails.
+          status=0
+          for phase in focus details playback visual; do
+            timeout 205 python3 -u tools/mvp-tv.py "$phase" || status=1
+            timeout 8 adb shell echo ready || exit 1
+          done
+          exit "$status"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always() && hashFiles('tv-results/image.txt') != ''
         with:

@@ -17,6 +17,13 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectTapGestures
+import kotlinx.coroutines.flow.first
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.background
 import androidx.compose.ui.draw.shadow
@@ -106,7 +113,15 @@ fun RatingScreen(items: List<RatedTitle>, orderedIds: List<String>, supports: (T
         if (key in favorites) prefs.edit().remove(key).apply() else prefs.edit().putBoolean(key, true).apply()
         revision++
     }
-    val firstResult = remember { FocusRequester() }
+    val keyboard = LocalSoftwareKeyboardController.current
+    var editing by remember { mutableStateOf<Boolean>(false) }
+    val info = remember { FocusRequester() }
+    val mainRow = rememberLazyListState()
+    val resumeRow = rememberLazyListState()
+    val cardTargets = remember { mutableMapOf<Pair<String, String>, FocusRequester>() }
+    var anchor by remember { mutableStateOf<FocusAnchor?>(null) }
+    var restoring by remember { mutableStateOf<Boolean>(false) }
+    var lastControl by remember { mutableStateOf<FocusRequester?>(null) }
     val field = remember { FocusRequester() }
     var banner by rememberSaveable { mutableIntStateOf(0) }
     var filtering by remember { mutableStateOf<Boolean>(false) }
@@ -119,11 +134,16 @@ fun RatingScreen(items: List<RatedTitle>, orderedIds: List<String>, supports: (T
     val bookmarks = playbackKeys()
     val hasTop = orderedIds.any { it.isNotBlank() }
     val active = if (!hasTop && shelf == Shelf.IMDB) Shelf.CATALOG else shelf
-    val collection = remember(items, orderedIds, active) {
+    // Hold ranking changes while the keyboard or a modal owns focus.
+    var snapshot by remember { mutableStateOf<List<RatedTitle>>(items) }
+    LaunchedEffect(items, editing, detailKey, filtering) {
+        if (!editing && detailKey == null && !filtering) snapshot = items
+    }
+    val collection = remember(snapshot, orderedIds, active) {
         when (active) {
-            Shelf.CATALOG -> items
-            Shelf.KINOPOISK -> bestKinopoisk(items)
-            Shelf.IMDB -> imdbTop250(items, orderedIds)
+            Shelf.CATALOG -> snapshot
+            Shelf.KINOPOISK -> bestKinopoisk(snapshot)
+            Shelf.IMDB -> imdbTop250(snapshot, orderedIds)
         }
     }
     val results = remember(collection, section, query, filters, years, bookmarks, favorites) {
@@ -146,8 +166,51 @@ fun RatingScreen(items: List<RatedTitle>, orderedIds: List<String>, supports: (T
     val featured = results.filter { supports(it.title) }.sortedByDescending { it.title.year }.take(4)
     val lead = if (home && featured.isNotEmpty()) hero else if (search) field else catalogTab
     val nav = menu.getValue(section)
-    val scrollKey = remember(section, query, filters, years, active) { Any() }
-    LaunchedEffect(scrollKey) { scroll.scrollTo(0) }
+    val continued = if (home) results.filter { it.title.key in bookmarks } else emptyList()
+    val scrollKey = remember(section, filters, years, active) { Any() }
+    val firstResult = results.firstOrNull()?.let { cardTargets.getOrPut("main" to it.title.key) { FocusRequester() } }
+    fun open(title: Title) {
+        if (detailKey == null && !restoring) detailKey = title.key
+    }
+    fun closeDetails() {
+        if (detailKey == null) return
+        detailKey = null
+        restoring = true
+    }
+    fun rememberCard(row: String, key: String, index: Int, state: LazyListState) {
+        lastControl = null
+        anchor = FocusAnchor(section.name, row, key, index, state.firstVisibleItemIndex,
+            state.firstVisibleItemScrollOffset, scroll.value)
+    }
+    fun rememberButton(target: FocusRequester) {
+        anchor = null
+        lastControl = target
+    }
+    LaunchedEffect(scrollKey, query) {
+        if (!restoring) {
+            scroll.scrollTo(0)
+            if (results.isNotEmpty()) mainRow.scrollToItem(0)
+            if (continued.isNotEmpty()) resumeRow.scrollToItem(0)
+        }
+    }
+    LaunchedEffect(restoring) {
+        if (!restoring) return@LaunchedEffect
+        val origin = anchor
+        if (origin != null && origin.screen == section.name) {
+            val row = if (origin.row == "resume") continued else results
+            val state = if (origin.row == "resume") resumeRow else mainRow
+            val target = origin.resolve(row.map { it.title.key })
+            if (target != null) {
+                scroll.scrollTo(origin.verticalOffset)
+                state.scrollToItem(origin.firstVisible.coerceAtMost(row.lastIndex), origin.horizontalOffset)
+                if (state.layoutInfo.visibleItemsInfo.none { it.index == target }) state.scrollToItem(target)
+                val id = row[target].title.key
+                snapshotFlow { state.layoutInfo.visibleItemsInfo.any { it.key == id } }.first { it }
+                (cardTargets[origin.row to id] ?: catalogTab).requestFocus()
+            } else catalogTab.requestFocus()
+        } else (lastControl ?: lead).requestFocus()
+        restoring = false
+    }
     LaunchedEffect(Unit) {
         nav.requestFocus()
         if (splash) {
@@ -159,6 +222,8 @@ fun RatingScreen(items: List<RatedTitle>, orderedIds: List<String>, supports: (T
         }
     }
     fun go(page: Section) {
+        anchor = null
+        lastControl = null
         query = ""
         section = page
         filters = Filters()
@@ -177,17 +242,24 @@ fun RatingScreen(items: List<RatedTitle>, orderedIds: List<String>, supports: (T
             CompositionLocalProvider(LocalDensity provides Density(scale, LocalDensity.current.fontScale)) {
                 Box(Modifier.fillMaxSize().onPreviewKeyEvent {
                     if (splash) splash = false
-                    false
+                    if (editing && search && detailKey == null && !filtering &&
+                        (it.key == Key.DirectionDown || it.key == Key.Enter)) {
+                        if (it.type == KeyEventType.KeyDown) {
+                            keyboard?.hide()
+                            (firstResult ?: catalogTab).requestFocus()
+                        }
+                        true
+                    } else false
                 }) {
-                    Box(Modifier.fillMaxSize().then(if (detailKey != null) Modifier.blur(10.dp) else Modifier)) {
+                    Box(Modifier.fillMaxSize().then(if (detailKey != null) Modifier.blur(10.dp).clearAndSetSemantics { } else Modifier)) {
                         if (search) Box(Modifier.fillMaxSize().background(Brush.radialGradient(
                             listOf(Color(0xFF55301F), Ink), Offset(1560 * scale, 0f), 1050 * scale)))
                         Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(start = 372.dp, end = 31.dp)) {
                             if (home && featured.isNotEmpty()) {
                                 val index = banner.coerceIn(featured.indices)
                                 val film = featured[index].title
-                                Hero(film, hero, nav, catalogTab, index, featured.size,
-                                    { banner = it }, { detailKey = film.key }, { onPlay(film) },
+                                Hero(film, hero, info, nav, catalogTab, ::rememberButton, index, featured.size,
+                                    { banner = it }, { open(film) }, { onPlay(film) },
                                     film.key in favorites, { toggle(film) })
                             }
                             if (!home) {
@@ -206,13 +278,17 @@ fun RatingScreen(items: List<RatedTitle>, orderedIds: List<String>, supports: (T
                             Row(Modifier.fillMaxWidth().height(if (search) 78.dp else 68.dp),
                                 verticalAlignment = Alignment.CenterVertically) {
                                 if (search) {
-                                    SearchDialog(query, field, nav, catalogTab, if (results.isEmpty()) null else firstResult) { query = it }
+                                    SearchDialog(query, field, nav, catalogTab, firstResult, {
+                                        editing = it
+                                        if (it) rememberButton(field)
+                                    }) { query = it }
                                     Spacer(Modifier.width(20.dp))
                                 } else {
                                     Txt(heading, 35, FontWeight.SemiBold)
                                     Spacer(Modifier.weight(1f))
                                 }
                                 GlassButton("Фильтры", Modifier.size(212.dp,68.dp).focusRequester(catalogTab)
+                                    .onFocusChanged { if (it.isFocused) rememberButton(catalogTab) }
                                     .focusProperties {
                                         left = if (search) field else nav
                                         if (home && featured.isNotEmpty()) up = hero
@@ -226,22 +302,25 @@ fun RatingScreen(items: List<RatedTitle>, orderedIds: List<String>, supports: (T
                                 if (results.isEmpty()) Txt(section.empty ?: if (query.isBlank()) "Пока здесь ничего нет."
                                     else "Ничего не найдено в загруженном каталоге. Попробуйте другое название или меньше слов.", 24)
                                 else ShelfRow(results, section == Section.HISTORY, nav,
-                                    if (search) field else catalogTab, favorites, ::toggle, supports, if (search) firstResult else null) { detailKey = it.key }
-                                val continued = results.filter { it.title.key in bookmarks }
+                                    if (search) field else catalogTab, favorites, ::toggle, supports,
+                                    "main", mainRow, cardTargets, ::rememberCard, ::open)
                                 if (home && continued.isNotEmpty()) {
                                     Txt("Продолжить просмотр", 35, FontWeight.SemiBold)
-                                    ShelfRow(continued, true, nav, null, favorites, ::toggle, supports) { detailKey = it.key }
+                                    ShelfRow(continued, true, nav, null, favorites, ::toggle, supports,
+                                        "resume", resumeRow, cardTargets, ::rememberCard, ::open)
                                 }
                             }
                             Spacer(Modifier.height(60.dp))
                         }
-                        Sidebar(section, menu, lead, ::go)
+                        Sidebar(section, menu, lead, {
+                            if (anchor != null || lastControl != null) restoring = true else lead.requestFocus()
+                        }, ::go)
                     }
                     if (splash) Splash()
                     detailKey?.let { id ->
-                        items.firstOrNull { it.title.key == id }?.let { item ->
+                        snapshot.firstOrNull { it.title.key == id }?.let { item ->
                             Details(item, supports(item.title), item.title.key in favorites,
-                                { toggle(item.title) }, { detailKey = null }) { onPlay(item.title) }
+                                { toggle(item.title) }, ::closeDetails) { onPlay(item.title) }
                         }
                     }
                 }
@@ -318,7 +397,7 @@ private fun Txt(label: String, size: Int, weight: FontWeight = FontWeight.Normal
 }
 
 @Composable
-private fun Sidebar(active: Section, menu: Map<Section, FocusRequester>, lead: FocusRequester, select: (Section) -> Unit) {
+private fun Sidebar(active: Section, menu: Map<Section, FocusRequester>, lead: FocusRequester, enter: () -> Unit, select: (Section) -> Unit) {
     val rail = RoundedCornerShape(39.dp)
     val d = LocalDensity.current.density
     Column(Modifier.padding(start = 21.dp, top = 13.dp, bottom = 13.dp).width(311.dp).fillMaxHeight()
@@ -342,7 +421,12 @@ private fun Sidebar(active: Section, menu: Map<Section, FocusRequester>, lead: F
                 .background(Brush.horizontalGradient(listOf(Color(0xD6EF910F),Color(0x80503919),Color(0x70483017))))
                 .border(if (focused) 3.dp else 1.dp,if (focused) Gold else Color(0x7AFFC763),CircleShape) else Modifier
             Row(Modifier.fillMaxWidth().height(76.dp).focusRequester(menu.getValue(entry))
-                .focusProperties { right = lead }.then(lens).onFocusChanged { focused = it.isFocused }
+                .onPreviewKeyEvent {
+                    if (it.key != Key.DirectionRight) false else {
+                        if (it.type == KeyEventType.KeyDown) enter()
+                        true
+                    }
+                }.focusProperties { right = lead }.then(lens).onFocusChanged { focused = it.isFocused }
                 .semantics { selected = current }.clickable(role = Role.Button) { select(entry) }
                 .padding(start = 31.dp), verticalAlignment = Alignment.CenterVertically) {
                 Symbol(entry)
@@ -439,7 +523,8 @@ private fun BoxScope.Art(title: Title, detail: Boolean = false) {
 }
 
 @Composable
-private fun Hero(title: Title, first: FocusRequester, nav: FocusRequester, filters: FocusRequester,
+private fun Hero(title: Title, first: FocusRequester, info: FocusRequester, nav: FocusRequester, filters: FocusRequester,
+                 rememberButton: (FocusRequester) -> Unit,
                  index: Int, count: Int, choose: (Int) -> Unit, details: () -> Unit, play: () -> Unit,
                  favorite: Boolean, toggle: () -> Unit) {
     Box(Modifier.fillMaxWidth().height(497.dp)) {
@@ -456,9 +541,9 @@ private fun Hero(title: Title, first: FocusRequester, nav: FocusRequester, filte
             Txt(title.description,24,lines = 2)
         }
         Row(Modifier.offset(y = 322.dp),horizontalArrangement = Arrangement.spacedBy(22.dp)) {
-            GlassButton("Смотреть", Modifier.size(227.dp,79.dp).focusRequester(first)
+            GlassButton("Смотреть", Modifier.size(227.dp,79.dp).focusRequester(first).onFocusChanged { if (it.isFocused) rememberButton(first) }
                 .focusProperties { left = nav; down = filters }, true,"▶",click = play)
-            GlassButton("Подробнее", Modifier.size(77.dp), icon = "ⓘ", compact = true, click = details)
+            GlassButton("Подробнее", Modifier.size(77.dp).focusRequester(info).onFocusChanged { if (it.isFocused) rememberButton(info) }, icon = "ⓘ", compact = true, click = details)
             GlassButton("Избранное", Modifier.size(77.dp), icon = if (favorite) "♥" else "♡", compact = true, click = toggle)
         }
         Row(Modifier.align(Alignment.BottomCenter).padding(bottom = 7.dp)) {
@@ -477,13 +562,16 @@ private fun Hero(title: Title, first: FocusRequester, nav: FocusRequester, filte
 
 @Composable
 private fun ShelfRow(entries: List<RatedTitle>, wide: Boolean, menu: FocusRequester, upTarget: FocusRequester?,
-                     favorites: Set<String>, toggle: (Title) -> Unit, supports: (Title) -> Boolean, firstResult: FocusRequester? = null, open: (Title) -> Unit) {
-    LazyRow(horizontalArrangement = Arrangement.spacedBy(27.dp), contentPadding = PaddingValues(
+                     favorites: Set<String>, toggle: (Title) -> Unit, supports: (Title) -> Boolean, row: String, state: LazyListState,
+                     targets: MutableMap<Pair<String, String>, FocusRequester>,
+                     onCard: (String, String, Int, LazyListState) -> Unit, open: (Title) -> Unit) {
+    LazyRow(state = state, horizontalArrangement = Arrangement.spacedBy(27.dp), contentPadding = PaddingValues(
         horizontal = if (wide) 0.dp else 24.dp, vertical = 24.dp)) {
         itemsIndexed(entries, key = { _, item -> item.title.key }) { index, item ->
             CatalogCard(item.title, wide, supports(item.title), item.title.key in favorites,
                 Modifier.width(if (wide) 487.dp else 272.dp)
-                    .then(if (index == 0 && firstResult != null) Modifier.focusRequester(firstResult) else Modifier)
+                    .focusRequester(targets.getOrPut(row to item.title.key) { FocusRequester() })
+                    .onFocusChanged { if (it.isFocused) onCard(row, item.title.key, index, state) }
                     .focusProperties {
                     if (index == 0) left = menu
                     if (upTarget != null) up = upTarget
@@ -530,7 +618,7 @@ private fun CatalogCard(title: Title, wide: Boolean, available: Boolean, favorit
 
 @Composable
 private fun RowScope.SearchDialog(query: String, field: FocusRequester, nav: FocusRequester,
-                                  filters: FocusRequester, first: FocusRequester?, change: (String) -> Unit) {
+                                  filters: FocusRequester, first: FocusRequester?, editing: (Boolean) -> Unit, change: (String) -> Unit) {
     var focused by remember { mutableStateOf<Boolean>(false) }
     Row(Modifier.weight(1f).fillMaxHeight().background(Color(0x12FFFFFF),CircleShape)
         .border(if (focused) 3.dp else 1.dp,if (focused) Gold else Color(0x44FFFFFF),CircleShape)
@@ -538,16 +626,10 @@ private fun RowScope.SearchDialog(query: String, field: FocusRequester, nav: Foc
         Symbol(Section.SEARCH)
         Spacer(Modifier.width(14.dp))
         BasicTextField(query, { change(it.take(160)) },
-            Modifier.weight(1f).focusRequester(field).focusProperties { left = nav; right = filters }
-                .onPreviewKeyEvent {
-                    if (first == null || it.key != Key.DirectionDown) false
-                    else {
-                        if (it.type == KeyEventType.KeyDown) first.requestFocus()
-                        true
-                    }
-                }
-                .onFocusChanged { focused = it.isFocused }.semantics { contentDescription = "Поиск по названию" },
+            Modifier.weight(1f).focusRequester(field).focusProperties { left = nav; right = filters; down = first ?: filters }
+                .onFocusChanged { focused = it.hasFocus; editing(it.hasFocus) }.semantics { contentDescription = "Поиск по названию" },
             singleLine = true, textStyle = androidx.compose.ui.text.TextStyle(color = Color.White,fontSize = 24.sp),
+            keyboardActions = androidx.compose.foundation.text.KeyboardActions(onSearch = { (first ?: filters).requestFocus() }),
             cursorBrush = SolidColor(Gold),keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
             decorationBox = { input ->
                 Box { if (query.isEmpty()) Txt("Фильм, сериал или аниме",24,color = Muted); input() }
@@ -671,37 +753,48 @@ private fun Details(item: RatedTitle, playable: Boolean, favorite: Boolean, togg
                     close: () -> Unit, play: () -> Unit) {
     val title = item.title
     val first = remember { FocusRequester() }
-    val referenceDensity = LocalDensity.current
-    Dialog(onDismissRequest = close, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        CompositionLocalProvider(LocalDensity provides referenceDensity) {
-            Box(Modifier.fillMaxSize().background(Color(0x66000000)), contentAlignment = Alignment.Center) {
-                val shape = RoundedCornerShape(30.dp)
-                Box(Modifier.size(1798.dp,756.dp).clip(shape).background(Ink).border(1.dp,Color(0x44FFFFFF),shape)) {
-                    Art(title,true)
-                    GlassButton("Закрыть",Modifier.align(Alignment.TopEnd).padding(22.dp).size(54.dp),icon = "×",compact = true,click = close)
-                    Column(Modifier.align(Alignment.BottomStart).padding(start = 95.dp,bottom = 94.dp).width(820.dp),
-                        verticalArrangement = Arrangement.spacedBy(17.dp)) {
-                        Txt(title.name,72,FontWeight.Bold)
-                        Txt("${title.year}  ·  ${title.genre()}",23,color = Color(0xFFE0CEBB))
-                        if (title.description.isNotBlank()) Txt(title.description,26,lines = 3)
-                        if (!playable) Txt("Нет подтверждённых источников для просмотра",23)
-                        if (item.ratings.isNotEmpty()) Txt(item.ratings.values.joinToString("    ") {
-                            it.source.label + " " + it.score.scoreText() + (it.votes?.let { n -> " ($n)" } ?: "") +
-                                (it.asOf?.let { date -> " · $date" } ?: "")
-                        } + " · Wikidata CC0",20,lines = 2)
-                        Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                            if (playable) GlassButton("Смотреть",Modifier.size(200.dp,77.dp).focusRequester(first),true,"▶",click = play)
-                            GlassButton(if (favorite) "В избранном" else "В избранное", Modifier.size(236.dp,77.dp)
-                                .then(if (!playable) Modifier.focusRequester(first) else Modifier),
-                                icon = if (favorite) "♥" else "♡",click = toggle)
-                        }
-                    }
-                    if (title.credit.isNotBlank()) Box(Modifier.align(Alignment.BottomStart).padding(horizontal = 95.dp,vertical = 14.dp)) {
-                        Txt(title.credit,17,color = Muted,lines = 3)
-                    }
+    val closeTarget = remember { FocusRequester() }
+    val favoriteTarget = remember { FocusRequester() }
+    BackHandler(onBack = close)
+    // Keep the detail surface on the same RenderRoot as the catalog.
+    Box(Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures { close() } }
+        .background(Color(0x66000000)), contentAlignment = Alignment.Center) {
+        val shape = RoundedCornerShape(30.dp)
+        Box(Modifier.size(1798.dp,756.dp).clip(shape).background(Ink).border(1.dp,Color(0x44FFFFFF),shape)) {
+            Art(title,true)
+            GlassButton("Закрыть",Modifier.align(Alignment.TopEnd).padding(22.dp).size(54.dp)
+                .focusRequester(closeTarget).focusProperties {
+                    left = first; down = first; right = FocusRequester.Cancel; up = FocusRequester.Cancel
+                },icon = "×",compact = true,click = close)
+            Column(Modifier.align(Alignment.BottomStart).padding(start = 95.dp,bottom = 94.dp).width(820.dp),
+                verticalArrangement = Arrangement.spacedBy(17.dp)) {
+                Txt(title.name,72,FontWeight.Bold)
+                Txt("${title.year}  ·  ${title.genre()}",23,color = Color(0xFFE0CEBB))
+                if (title.description.isNotBlank()) Txt(title.description,26,lines = 3)
+                if (!playable) Txt("Нет подтверждённых источников для просмотра",23)
+                if (item.ratings.isNotEmpty()) Txt(item.ratings.values.joinToString("    ") {
+                    it.source.label + " " + it.score.scoreText() + (it.votes?.let { n -> " ($n)" } ?: "") +
+                        (it.asOf?.let { date -> " · $date" } ?: "")
+                } + " · Wikidata CC0",20,lines = 2)
+                Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                    if (playable) GlassButton("Смотреть",Modifier.size(200.dp,77.dp).focusRequester(first)
+                        .focusProperties {
+                            left = FocusRequester.Cancel; right = favoriteTarget
+                            up = closeTarget; down = FocusRequester.Cancel
+                        },true,"▶",click = play)
+                    GlassButton(if (favorite) "В избранном" else "В избранное", Modifier.size(236.dp,77.dp)
+                        .focusRequester(if (playable) favoriteTarget else first)
+                        .focusProperties {
+                            left = if (playable) first else FocusRequester.Cancel
+                            right = FocusRequester.Cancel; up = closeTarget; down = FocusRequester.Cancel
+                        },
+                        icon = if (favorite) "♥" else "♡",click = toggle)
                 }
             }
-            LaunchedEffect(Unit) { first.requestFocus() }
+            if (title.credit.isNotBlank()) Box(Modifier.align(Alignment.BottomStart).padding(horizontal = 95.dp,vertical = 14.dp)) {
+                Txt(title.credit,17,color = Muted,lines = 3)
+            }
         }
     }
+    LaunchedEffect(Unit) { first.requestFocus() }
 }

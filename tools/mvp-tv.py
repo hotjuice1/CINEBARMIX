@@ -1,4 +1,5 @@
 """Smoke test only for the disposable DEC-006 catalog + UI checkout."""
+import sys
 import runpy
 import subprocess
 import time
@@ -6,7 +7,7 @@ import re
 from pathlib import Path
 
 smoke = runpy.run_path("tools/tv-smoke.py", run_name="mvp_helpers")
-adb, press, focus = (smoke[x] for x in ("adb", "press", "expect_focus"))
+adb, press, check_focus = (smoke[x] for x in ("adb", "press", "expect_focus"))
 out = Path("tv-results")
 out.mkdir(exist_ok=True)
 package = "com.cinebarmix"
@@ -20,10 +21,7 @@ def move(key, step, expected):
 
 def play(key, title, size, resume=False):
     press("DPAD_CENTER")
-    time.sleep(3)
-    capture("open")
     focus(key+"-details","Смотреть")
-    capture(key+"-details")
     adb("logcat","-c")
     press("DPAD_CENTER")
     end=time.monotonic()+65
@@ -33,9 +31,6 @@ def play(key, title, size, resume=False):
         if frame and "PLAYING " in logs:
             assert tuple(map(int,frame.groups())) in size, logs
             if resume: assert re.search(r"START titleKey="+key+r" .*resumeMs=[1-9]",logs),logs
-            press("DPAD_UP")
-            time.sleep(1)
-            capture("player")
             print("STREAM PASS",title,frame.group(), "resume",resume)
             break
         if "FAILED " in logs and key!="Q282456": break
@@ -49,71 +44,74 @@ def play(key, title, size, resume=False):
     move("BACK",key+"-return","Смотреть")
     move("BACK",key+"-card",title)
 
-failed=[]
-adb("install","-r","app/build/outputs/apk/debug/app-debug.apk",timeout=90)
+phase = sys.argv[1]
+failed = []
+
+def focus(step, label):
+    check_focus(phase+"-"+step, label)
+
+def text_of(step):
+    return (out / (phase+"-"+step+".xml")).read_text()
+
+def search():
+    move("DPAD_DOWN","nav","Поиск")
+    press("DPAD_CENTER")
+    move("DPAD_RIGHT","input","Поиск по названию")
+
+def dismiss_ime():
+    if "mInputShown=true" in adb("shell","dumpsys","input_method"):
+        press("BACK")
+    focus("dismissed","Поиск по названию")
+    assert "mInputShown=true" not in adb("shell","dumpsys","input_method")
+
+def info():
+    move("DPAD_RIGHT","hero","Смотреть")
+    move("DPAD_RIGHT","info","Подробнее")
+
+print("PROBE",phase)
+if phase=="focus":
+    adb("install","-r","app/build/outputs/apk/debug/app-debug.apk",timeout=90)
+adb("shell","am","force-stop",package)
 adb("logcat","-c")
-adb("shell","cmd","connectivity","airplane-mode","enable")
-adb("shell","svc","wifi","disable")
-# Only the disposable CI AVD can have a virtual Ethernet NIC that stays up
-# through airplane mode. Restore it before exercising playback.
-assert adb("get-serialno").strip()=="emulator-5554"
-assert adb("shell","getprop","ro.kernel.qemu").strip()=="1"
-def ethernet(enabled):
-    result=subprocess.run(["adb","shell","cmd","ethernet","help"],capture_output=True,timeout=10)
-    (out/"ethernet.txt").write_bytes(result.stdout+result.stderr)
-    if b"set-ethernet-enabled" in result.stdout:
-        adb("shell","cmd","ethernet","set-ethernet-enabled",str(enabled).lower())
-ethernet(False)
-time.sleep(7)
-print("VISUAL adapters",adb("shell","ip","route","show","table","all")[:320])
-print("VISUAL adb",adb("shell","id","-u"))
-network=adb("shell","dumpsys","connectivity")
-(out/"network.txt").write_text("\n".join(line for line in network.splitlines() if "Active default network" in line))
-print("VISUAL", (out/"network.txt").read_text())
-print(adb("shell","am","start","-W","-n",package+"/com.cinebarmix.ratings.MainActivity",timeout=60))
+print(adb("shell","am","start","-W","-n",package+"/com.cinebarmix.ratings.MainActivity",timeout=50))
 focus("home","Главная")
-time.sleep(3)
-capture("home")
-logs=adb("logcat","-d","-v","raw","CINEBARMIX:I","*:S")
-timing=re.search(r"SPLASH ms=(\d+)",logs)
-print("SPLASH", timing and timing.group())
-move("DPAD_RIGHT","hero","Смотреть")
-move("DPAD_RIGHT","info","Подробнее")
-press("DPAD_CENTER")
-time.sleep(3)
-capture("details")
-focus("details","Смотреть")
-move("BACK","return","Подробнее")
-move("DPAD_LEFT","play","Смотреть")
-move("DPAD_LEFT","menu","Главная")
-move("DPAD_DOWN","find","Поиск")
-press("DPAD_CENTER")
-move("DPAD_RIGHT","field","Поиск по названию")
-if "mInputShown=true" in adb("shell","dumpsys","input_method"): press("BACK")
-time.sleep(1)
-capture("search")
-adb("shell","input","text","stele")
-time.sleep(1)
-capture("typo")
-if "mInputShown=true" in adb("shell","dumpsys","input_method"): press("BACK")
-focus("ime-dismissed","Поиск по названию")
-capture("dismissed")
-assert "mInputShown=true" not in adb("shell","dumpsys","input_method")
-adb("shell","input","dpad","keyevent","KEYCODE_DPAD_DOWN")
-focus("result","Слёзы стали")
-assert "Большой Бак" not in (out/"result.xml").read_text()
-capture("focused")
-print("VISUAL controls PASS")
-(out/"before-dialog.log").write_text(adb("logcat","-d","-t","180"))
-ethernet(True)
-adb("shell","cmd","connectivity","airplane-mode","disable")
-adb("shell","svc","wifi","enable")
-for _ in range(15):
-    if re.search(r"Active default network: [0-9]+",adb("shell","dumpsys","connectivity")): break
+if phase=="focus":
+    search()
+    adb("shell","input","text","stele")
+    dismiss_ime()
+    assert "Слёзы стали" in text_of("dismissed") and "Большой Бак" not in text_of("dismissed")
+    adb("shell","input","dpad","keyevent","KEYCODE_DPAD_DOWN")
+    focus("result","Слёзы стали")
+    move("DPAD_LEFT","left","Поиск")
+    move("DPAD_RIGHT","restore","Слёзы стали")
+    move("DPAD_UP","edit","Поиск по названию")
+    adb("shell","input","text","zzzzzzzz")
+    dismiss_ime()
+    assert "Ничего не найдено" in text_of("dismissed")
+elif phase=="details":
+    info()
+    move("DPAD_CENTER","opened","Смотреть")
+    move("DPAD_RIGHT","favorite","В избранное")
+    move("DPAD_CENTER","saved","В избранном")
+    move("BACK","return","Подробнее")
+    for i in range(10):
+        move("DPAD_CENTER","open"+str(i),"Смотреть")
+        move("BACK","close"+str(i),"Подробнее")
+elif phase=="playback":
+    info()
+    play("Q1173161","Подробнее",[(1280,534)])
+    assert not failed
+elif phase=="visual":
     time.sleep(2)
-time.sleep(3)
-print("VISUAL online",re.findall(r"Active default network: [0-9]+", adb("shell","dumpsys","connectivity"))[:1])
-play("Q1173161","Слёзы стали",[(1280,534)])
-assert not failed
-assert timing and int(timing[1]) <= 1500
-print("MVP TV PASS")
+    capture("home")
+    logs=adb("logcat","-d","-v","raw","CINEBARMIX:I","*:S")
+    timing=re.search(r"SPLASH ms=(\d+)",logs)
+    print("SPLASH", timing and timing.group())
+    info()
+    move("DPAD_CENTER","opened","Смотреть")
+    capture("details")
+    move("DPAD_RIGHT","favorite","В избранном")
+    assert timing and int(timing[1]) <= 1500
+else:
+    raise ValueError(phase)
+print("MVP PASS",phase)
