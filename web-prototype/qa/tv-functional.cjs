@@ -37,6 +37,10 @@ try{for(const viewport of [{width:1920,height:1080},{width:3840,height:2160}]){
    });
    assert.deepEqual(result,['AniLiberty','AniLiberty','RUTUBE','RUTUBE']);
  });
+ await check('Explicit provider filter selects matching source instead of stale preference',async()=>{
+   const r=await page.evaluate(()=>{const f={id:'fixture-filter-provider',rutube:['a'.repeat(32)],anime:true,aniSourceId:'ani:fixture-filter-provider'},before={...advanced},keys=playbackIdentityKeys(f),saved=keys.map(k=>[k,localStorage.getItem('cineweb.'+k)]);try{rememberProvider(f,'RUTUBE');advanced.provider='AniLiberty';const filtered=preferredProvider(f);advanced.provider='';return [filtered,preferredProvider(f)]}finally{advanced=before;for(const [k,v] of saved){if(v===null)localStorage.removeItem('cineweb.'+k);else localStorage.setItem('cineweb.'+k,v)}}});
+   assert.deepEqual(r,['AniLiberty','RUTUBE']);
+ });
  await check('catalog never merges distinct video ids by title and year',async()=>{
    const result=await page.evaluate(()=>{
      const old=rutubeItems,snapshot=renderCatalogSnapshot;
@@ -120,6 +124,12 @@ try{for(const viewport of [{width:1920,height:1080},{width:3840,height:2160}]){
    });
    assert.deepEqual(result,{before:{time:120,duration:7200},during:{ad:true,disabled:true,seekRejected:true,time:120,duration:7200},after:{ad:false,disabled:false,time:121,duration:7200},rejectedOrigin:true,rejectedSource:true,aliasStart:true,aliasEnd:true,log:['roll:play','roll:complete','player:adStart','player:adEnd']});
    await page.evaluate(()=>closeFilm());
+ });
+ await check('Playback diagnostics retain exact video and distinguish observed ad events',async()=>{
+   await nav('Настройки').click();await page.locator('#playbackTraceOpen').click();
+   const r=await page.evaluate(()=>{const last=playbackTrace.at(-1),stored=load(playbackTraceKey,[]).at(-1);return {id:last?.videoId,section:last?.section,ad:last?.events.includes('roll:play'),stored:JSON.stringify(last)===JSON.stringify(stored),visible:$('playbackTraceOutput').textContent.includes('Реклама зафиксирована')}});
+   assert.match(r.id,/^[a-f0-9]{32}$/);assert.equal(r.section,'Каналы');assert.equal(r.ad,true);assert.equal(r.stored,true);assert.equal(r.visible,true);
+   await page.locator('#playbackTraceClear').click();assert.equal(await page.evaluate(()=>playbackTrace.length),0);
  });
  await check('direct player volume initialization and adjustment',async()=>{await nav('Фильмы').click();await page.evaluate(()=>localStorage.setItem('cineweb.cinemaVolume','0.35'));const card=page.locator('.poster[data-film-id="bunny"]').first();await card.focus();await page.keyboard.press('Enter');await page.keyboard.press('Enter');await page.locator('#modal.playing').waitFor();await page.waitForTimeout(300);assert.equal(await page.locator('#cinemaVolumeWrap').evaluate(e=>e.classList.contains('volume-feedback')),false);assert.equal(await page.locator('#video').evaluate(e=>e.volume),0.35);await page.locator('#cinemaMute').focus();await page.keyboard.press('Enter');assert.equal(await page.evaluate(()=>document.activeElement.id),'cinemaVolume');await page.keyboard.press('ArrowUp');assert.equal(await page.locator('#video').evaluate(e=>e.volume),0.4);assert.equal(await page.locator('#cinemaVolumeWrap').evaluate(e=>e.classList.contains('volume-feedback')),true);await page.keyboard.press('Escape');assert.equal(await page.locator('#modal').evaluate(e=>e.open),true);await page.keyboard.press('Escape');await page.locator('#modal').waitFor({state:'hidden'})});
  await check('direct player quality menu',async()=>{await nav('Фильмы').click();await page.locator('.poster[data-film-id="bunny"]').first().focus();await page.keyboard.press('Enter');await page.keyboard.press('Enter');await page.locator('#cinemaQuality').focus();await page.keyboard.press('Enter');await page.locator('#cinemaMenu').waitFor({state:'visible'});assert.ok(await page.locator('#cinemaMenu [role=menuitemradio]').count()>=2);await page.keyboard.press('Escape');await page.locator('#cinemaMenu').waitFor({state:'hidden'});await page.keyboard.press('Escape');await page.locator('#modal').waitFor({state:'hidden'})});
