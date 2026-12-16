@@ -113,6 +113,17 @@ elif phase=="playback":
     info()
     play("Q1173161","Подробнее",[(1280,534)])
     assert not failed
+elif phase=="poster":
+    logs=adb("logcat","-d","-v","raw","CINEBARMIX:I","*:S")
+    timing=re.search(r"SPLASH ms=(\d+)",logs)
+    print("SPLASH", timing and timing.group())
+    search()
+    adb("shell","input","text","steel")
+    dismiss_ime()
+    move("DPAD_DOWN","poster","Слёзы стали")
+    play("Q1173161","Слёзы стали",[(1280,534)])
+    assert not failed
+    assert timing and int(timing[1]) <= 1500
 elif phase=="resume":
     info()
     play("Q1173161","Подробнее",[(1280,534)])

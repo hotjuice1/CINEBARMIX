@@ -44,6 +44,7 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.withStyle
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -220,7 +221,7 @@ fun RatingScreen(items: List<RatedTitle>, orderedIds: List<String>, supports: (T
         nav.requestFocus()
         if (splash) {
             val start = withFrameNanos { it }
-            delay(1000)
+            delay(900) // The 300 ms lead-in and 580 ms fade run concurrently with this deadline.
             splash = false
             val end = withFrameNanos { it }
             android.util.Log.i("CINEBARMIX", "SPLASH ms=" + (end - start) / 1_000_000)
@@ -568,17 +569,30 @@ private fun ShelfRow(entries: List<RatedTitle>, wide: Boolean, menu: FocusReques
                      targets: MutableMap<Pair<String, String>, FocusRequester>,
                      onCard: (String, String, Int, LazyListState) -> Unit, open: (Title) -> Unit) {
     val large = LocalDensity.current.density >= 2f
+    val scope = rememberCoroutineScope()
     LazyRow(state = state, horizontalArrangement = Arrangement.spacedBy(if (large) 14.dp else 27.dp), contentPadding = PaddingValues(
         horizontal = if (wide) 0.dp else if (large) 14.dp else 24.dp, vertical = if (large) 14.dp else 24.dp)) {
         itemsIndexed(entries, key = { _, item -> item.title.key }) { index, item ->
             CatalogCard(item.title, wide, supports(item.title), item.title.key in favorites,
                 Modifier.width(if (large) (if (wide) 495.dp else 285.dp) else if (wide) 487.dp else 272.dp)
                     .focusRequester(targets.getOrPut(row to item.title.key) { FocusRequester() })
-                    .onFocusChanged { if (it.isFocused) onCard(row, item.title.key, index, state) }
+                    .onFocusChanged {
+                        if (it.isFocused) {
+                            onCard(row, item.title.key, index, state)
+                            // Reveal the outer gutter too, so the scaled focus ring stays inside the row.
+                            if (index == entries.lastIndex && index > 0) scope.launch {
+                                state.scrollToItem(index)
+                            }
+                        }
+                    }
                     .focusProperties {
                     if (index == 0) left = menu
                     if (upTarget != null) up = upTarget
-                }, { toggle(item.title) }) { open(item.title) }
+                }, { toggle(item.title) }) {
+                    // D-pad scrolling can finish after focus was assigned.
+                    onCard(row, item.title.key, index, state)
+                    open(item.title)
+                }
         }
     }
 }

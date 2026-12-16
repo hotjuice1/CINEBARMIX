@@ -1,11 +1,6 @@
 name: DEC-006 C offline TV
-on:
-  workflow_call:
-  push:
-    branches: [spike/dec-006-ui]
-    paths: ['tools/offline-tv.py']
+on: workflow_call
 permissions:
-  actions: read
   contents: read
 jobs:
   offline:
@@ -15,21 +10,8 @@ jobs:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           persist-credentials: false
-          fetch-depth: 3
-      - if: github.event.before == '1a4745275b1cc82c0565e48d211a52ac7de7c698'
-        run: git diff --exit-code 1a4745275b1cc82c0565e48d211a52ac7de7c698 HEAD -- app gradle gradlew build.gradle.kts settings.gradle.kts
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
-        if: github.event.before == '1a4745275b1cc82c0565e48d211a52ac7de7c698'
-        with:
-          name: CINEBARMIX-isolated-test-only
-          github-token: ${{ github.token }}
-          run-id: 49753385842
-          path: app/build/outputs/apk/debug
-      - working-directory: app/build/outputs/apk/debug
-        if: github.event.before == '1a4745275b1cc82c0565e48d211a52ac7de7c698'
-        run: echo "11f4bde677a5fcd9db681858ac91d8d373ebe99f9a26d411114dbd71e446aa92  app-debug.apk" | sha256sum -c -
+          fetch-depth: 1
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
-        if: github.event.before != '1a4745275b1cc82c0565e48d211a52ac7de7c698'
         with:
           name: CINEBARMIX-isolated-test-only
           path: app/build/outputs/apk/debug
