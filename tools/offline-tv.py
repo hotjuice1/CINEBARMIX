@@ -12,6 +12,7 @@ def move(key, step, expected):
     press(key)
     focus(step, expected)
 
+adb("shell","settings","put","secure","show_ime_with_hard_keyboard","0")
 print(adb("shell","am","start","-W","-n","com.cinebarmix/com.cinebarmix.ratings.MainActivity",timeout=60))
 focus("cold", "Главная")
 time.sleep(2)
@@ -25,15 +26,27 @@ for i in range(2):
 move("DPAD_DOWN", "sort", "Исходный")
 move("DPAD_RIGHT", "year", "По году")
 press("DPAD_CENTER")
+
+def current(step):
+    time.sleep(.6)
+    data = adb("exec-out", "rm -f /sdcard/step.xml; uiautomator dump /sdcard/step.xml >/dev/null && cat /sdcard/step.xml")
+    (out / (step+".xml")).write_text(data)
+    labels = helpers["focused_labels"](data)
+    print(step,labels)
+    return labels
+
 press("DPAD_DOWN")
-time.sleep(1)
-if "mInputShown=true" in adb("shell","dumpsys","input_method"):
-    press("BACK")
+current("period")
+# Hardware D-pad path. Do not send BACK to the dialog based on stale IME state.
 press("DPAD_DOWN")
-time.sleep(.45)
-press("DPAD_LEFT")
-time.sleep(.45)
-move("DPAD_LEFT", "apply", "Применить")
+for step in range(3):
+    labels=current("footer"+str(step))
+    if "Применить" in labels:
+        break
+    assert "Сбросить" in labels or "Отмена" in labels,labels
+    press("DPAD_LEFT")
+else:
+    raise RuntimeError("Cannot reach Apply")
 move("DPAD_CENTER", "applied", "Фильтры")
 root = ET.parse(out / "applied.xml")
 cards = [n for n in root.iter("node") if n.get("content-desc") in {
