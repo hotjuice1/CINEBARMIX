@@ -79,24 +79,55 @@ public final class MainActivity extends Activity {
         Map<String,String> headers=new HashMap<>();headers.put("Cache-Control","no-store");headers.put("X-Content-Type-Options","nosniff");
         return new WebResourceResponse("application/json","UTF-8",status,reason,headers,new ByteArrayInputStream(body.getBytes(StandardCharsets.UTF_8)));
     }
-    private static String readJson(URL url)throws Exception{
-        HttpURLConnection conn=(HttpURLConnection)url.openConnection();
-        conn.setInstanceFollowRedirects(false);conn.setConnectTimeout(7000);conn.setReadTimeout(8000);
-        conn.setRequestProperty("Accept","application/json");conn.setRequestProperty("User-Agent","CINEBARMIX-TV/0.9.44");
-        try {
-            if(conn.getResponseCode()!=200)throw new IOException("HTTP "+conn.getResponseCode());
-            try(InputStream in=conn.getInputStream();ByteArrayOutputStream out=new ByteArrayOutputStream()){
-                byte[] buf=new byte[8192];int n;while((n=in.read(buf))!=-1){if(out.size()+n>LIMIT)throw new IOException("Response too large");out.write(buf,0,n);}
-                return out.toString("UTF-8");
-            }
-        }finally{conn.disconnect();}
+    private static boolean allowedCatalog(URL url){
+        return "https".equals(url.getProtocol())&&"rutube.ru".equals(url.getHost())
+            &&url.getUserInfo()==null&&(url.getPort()==-1||url.getPort()==443)
+            &&url.getRef()==null&&!url.getPath().contains("..")
+            &&url.getPath().matches("/api/(feeds|metainfo|video|tags|playlist|playlists|cardgroup|cardgroups|tv|person)/[A-Za-z0-9_/-]+/?");
+    }
+    private static final class UpstreamHttpException extends IOException {
+        final int status;
+        UpstreamHttpException(int status){super("HTTP "+status);this.status=status;}
+    }
+    private static String readJson(URL url)throws Exception{return readJson(url,false);}
+    private static String readJson(URL url,boolean catalog)throws Exception{
+        for(int attempt=0;attempt<(catalog?3:1);attempt++){
+            if(catalog&&!allowedCatalog(url))throw new IOException("Unsupported catalog redirect");
+            HttpURLConnection conn=(HttpURLConnection)url.openConnection();
+            conn.setInstanceFollowRedirects(false);conn.setConnectTimeout(5000);conn.setReadTimeout(5000);
+            conn.setRequestProperty("Accept","application/json");
+            conn.setRequestProperty("User-Agent",catalog?"CINEBARMIX/0.9.9":"CINEBARMIX-TV/0.9.44");
+            try {
+                int status=conn.getResponseCode();
+                if(catalog&&(status==301||status==302||status==307||status==308)){
+                    String location=conn.getHeaderField("Location");
+                    if(location==null||location.isEmpty())throw new IOException("Missing catalog redirect");
+                    url=new URL(url,location);
+                    continue;
+                }
+                if(status!=200)throw new UpstreamHttpException(status);
+                try(InputStream in=conn.getInputStream();ByteArrayOutputStream out=new ByteArrayOutputStream()){
+                    byte[] buf=new byte[8192];int n;while((n=in.read(buf))!=-1){if(out.size()+n>LIMIT)throw new IOException("Response too large");out.write(buf,0,n);}
+                    return out.toString("UTF-8");
+                }
+            }finally{conn.disconnect();}
+        }
+        throw new IOException("Too many catalog redirects");
     }
     private WebResourceResponse catalog(String raw)throws Exception{
         if(raw==null||raw.length()>2048)return json(403,"{\"error\":\"Invalid URL\"}");
         URL url=new URL(raw);
-        if(!"https".equals(url.getProtocol())||!"rutube.ru".equals(url.getHost())||url.getUserInfo()!=null||(url.getPort()!=-1&&url.getPort()!=443)||url.getRef()!=null||!url.getPath().matches("/api/(feeds|metainfo|video|tags|playlist|playlists|cardgroup|cardgroups|tv|person)/[A-Za-z0-9_/-]+/?"))return json(403,"{\"error\":\"Unsupported catalog URL\"}");
+        if(!allowedCatalog(url))return json(403,"{\"error\":\"Unsupported catalog URL\"}");
         if(!slots.tryAcquire())return json(503,"{\"error\":\"Busy\"}");
-        try{return json(200,readJson(url));}finally{slots.release();}
+        try{
+            return json(200,readJson(url,true));
+        }catch(UpstreamHttpException e){
+            return json(503,"{\"error\":\"RUTUBE HTTP "+e.status+"\"}");
+        }catch(SocketTimeoutException e){
+            return json(503,"{\"error\":\"RUTUBE timeout\"}");
+        }catch(IOException e){
+            return json(503,"{\"error\":\"RUTUBE network or redirect failure\"}");
+        }finally{slots.release();}
     }
     private static String norm(String x){return x.toLowerCase(Locale.ROOT).replace('ё','е').replaceAll("[^\\p{L}\\p{N}]","");}
     private WebResourceResponse artwork(Uri req)throws Exception{
