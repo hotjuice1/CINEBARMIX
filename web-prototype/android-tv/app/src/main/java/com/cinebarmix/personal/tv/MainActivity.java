@@ -62,6 +62,12 @@ public final class MainActivity extends Activity {
             }
         });
         web.setWebChromeClient(new WebChromeClient(){
+            // WebView otherwise supplies a large system play-icon bitmap before video frames arrive.
+            @Override public android.graphics.Bitmap getDefaultVideoPoster(){
+                android.graphics.Bitmap poster=android.graphics.Bitmap.createBitmap(2,2,android.graphics.Bitmap.Config.ARGB_8888);
+                poster.eraseColor(android.graphics.Color.BLACK);
+                return poster;
+            }
             @Override public void onShowCustomView(View view,CustomViewCallback callback){
                 if(custom!=null){callback.onCustomViewHidden();return;}
                 custom=view;customCallback=callback;web.setVisibility(View.GONE);
