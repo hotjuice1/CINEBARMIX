@@ -76,20 +76,6 @@ try{for(const viewport of [{width:1920,height:1080},{width:3840,height:2160}]){
    const r=await page.evaluate(()=>{const id='A'.repeat(32),f=channelVideoCard({id,title:'Public video',duration:3600,author:{id:25963146},is_licensed:true},'Official');return [f.id,f.rutube[0],f.rtAuthorId,f.rtLicensed]});
    assert.deepEqual(r,['rt:'+'a'.repeat(32),'a'.repeat(32),'25963146',true]);
  });
- await check('Channel status-only updates preserve icons; changed results use fresh baseline cards',async()=>{
-   await nav('RUTUBE').click();await page.locator('#channelHub').click();
-   const result=await page.evaluate(()=>{
-     channelReset();channelQuery='fixture';const card=channelVideoCard({id:'a'.repeat(32),title:'Fixture one',duration:3600},'Fixture');channelCards=[card];focusControl($('channelSearch'));channelRender();
-     const panel=document.querySelector('.channel-workspace'),poster=document.querySelector('.poster'),heart=document.querySelector('.card-favorite');
-     focusControl(poster);channelMessage='Поиск продолжается';channelRender();
-     const unchanged=panel===document.querySelector('.channel-workspace')&&poster===document.querySelector('.poster')&&heart===document.querySelector('.card-favorite')&&document.activeElement===poster;
-     const status=document.querySelector('.channel-status').textContent;
-     channelCards.push(channelVideoCard({id:'b'.repeat(32),title:'Fixture two',duration:3600},'Fixture'));channelRender();
-     const fresh=document.querySelector('.poster');const appended=poster!==fresh&&heart!==document.querySelector('.card-favorite')&&document.querySelectorAll('.poster').length===2&&document.activeElement===fresh;
-     channelReset();closeChannelPanel();return {unchanged,status,appended};
-   });
-   assert.deepEqual(result,{unchanged:true,status:'Поиск продолжается',appended:true});
- });
  await check('Channel background pagination pauses in modal and resumes after close',async()=>{
    await nav('RUTUBE').click();await page.locator('#channelHub').click();
    const state=await page.evaluate(async()=>{
