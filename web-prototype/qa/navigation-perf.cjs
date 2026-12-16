@@ -8,6 +8,7 @@ function test(html){
  const run=new Function(src+`
 let page='Главная',genreFilter='',renders=0,focused=null;const pages=[['','Главная'],['','Фильмы'],['','Настройки'],['','Поиск']];const queue=[],buttons=[],search={value:''},nav={querySelector:()=>buttons[0],querySelectorAll:()=>buttons,append:b=>buttons.push(b)};
 const $=id=>id==='nav'?nav:id==='search'?search:{};const document={createElement:()=>({dataset:{},attrs:{},classList:{add(){},toggle(){}},setAttribute(k,v){this.attrs[k]=v},getAttribute(k){return this.attrs[k]},hasAttribute(k){return k in this.attrs},removeAttribute(k){delete this.attrs[k]}})};
+let channelPanel=false,channelMode='browse',channelScope='',channelQuery='';const channelReset=()=>{};
 const noteUiInput=()=>{},menuIcon=()=>'',advancedCount=()=>0,resetFilters=()=>{},isPackagedTv=()=>true,focusControl=b=>{focused=b},placeNavLens=()=>{},requestAnimationFrame=cb=>queue.push(cb),render=()=>{renders++},uiAnimate=()=>{};
 syncNav();const select=label=>buttons.find(b=>b.dataset.focusKey==='nav:'+label).onclick();const flush=()=>{while(queue.length){const frame=queue.splice(0);for(const cb of frame)cb()}};
 select('Фильмы');select('Настройки');select('Фильмы');flush();const burst=renders;renders=0;select('Поиск');flush();const single=renders;renders=0;select('Поиск');flush();const same=renders;return {burst,single,same,finalPage:page,searchFocus:focused===search};
