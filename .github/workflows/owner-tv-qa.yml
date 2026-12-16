@@ -23,6 +23,7 @@ jobs:
       - run: python -m py_compile web-prototype/server.py
       - run: node web-prototype/qa/navigation-perf.cjs
       - run: node web-prototype/qa/tv-functional.cjs
+      - run: node web-prototype/qa/packaged-tv.cjs
       - run: node web-prototype/qa/performance.cjs
         timeout-minutes: 5
       - uses: actions/upload-artifact@v4
