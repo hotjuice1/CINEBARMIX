@@ -21,6 +21,7 @@ public final class MainActivity extends Activity {
     private final Semaphore slots=new Semaphore(4);
     private WebView web;
     private Perf009Diagnostics perf009;
+    private SurfaceProbe009 surfaceProbe009;
     private String perf009Asset="index.html";
     private FrameLayout root;
     private View custom;
@@ -31,6 +32,7 @@ public final class MainActivity extends Activity {
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         immersive();
         root=new FrameLayout(this);
+        if(BuildConfig.PERF_009&&getIntent().getBooleanExtra("surface_probe",false)){surfaceProbe009=new SurfaceProbe009(this,root);setContentView(root);return;}
         web=new WebView(this);
         root.addView(web,new FrameLayout.LayoutParams(-1,-1));
         setContentView(root);
@@ -203,9 +205,9 @@ public final class MainActivity extends Activity {
         } finally {slots.release();}
     }
     private void exitCustom(){if(custom==null)return;root.removeView(custom);custom=null;web.setVisibility(View.VISIBLE);if(customCallback!=null){customCallback.onCustomViewHidden();customCallback=null;}web.requestFocus();immersive();}
-    @Override public void onBackPressed(){if(custom!=null){exitCustom();return;}web.evaluateJavascript("document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}))",null);}
+    @Override public void onBackPressed(){if(surfaceProbe009!=null){finish();return;}if(custom!=null){exitCustom();return;}web.evaluateJavascript("document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}))",null);}
     @Override public void onWindowFocusChanged(boolean focused){super.onWindowFocusChanged(focused);if(focused)immersive();}
-    @Override protected void onPause(){super.onPause();if(web!=null){web.evaluateJavascript("document.querySelectorAll('video').forEach(v=>v.pause());if(document.querySelector('#modal.cinema-rutube[open]'))closeFilm()",null);web.onPause();}}
-    @Override protected void onResume(){super.onResume();if(web!=null)web.onResume();if(perf009!=null)perf009.report();}
-    @Override protected void onDestroy(){exitCustom();if(perf009!=null){perf009.close();perf009=null;}if(web!=null){root.removeView(web);web.destroy();web=null;}super.onDestroy();}
+    @Override protected void onPause(){super.onPause();if(surfaceProbe009!=null)surfaceProbe009.pause();if(web!=null){web.evaluateJavascript("document.querySelectorAll('video').forEach(v=>v.pause());if(document.querySelector('#modal.cinema-rutube[open]'))closeFilm()",null);web.onPause();}}
+    @Override protected void onResume(){super.onResume();if(surfaceProbe009!=null)surfaceProbe009.resume();if(web!=null)web.onResume();if(perf009!=null)perf009.report();}
+    @Override protected void onDestroy(){exitCustom();if(surfaceProbe009!=null){surfaceProbe009.close();surfaceProbe009=null;}if(perf009!=null){perf009.close();perf009=null;}if(web!=null){root.removeView(web);web.destroy();web=null;}super.onDestroy();}
 }

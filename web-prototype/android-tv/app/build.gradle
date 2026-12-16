@@ -21,6 +21,7 @@ android {
             buildConfigField 'boolean', 'PERF_009', 'true'
         }
     }
+    androidResources { noCompress += 'mp4' }
     sourceSets { main { assets.srcDir layout.buildDirectory.dir('generated/cinemaAssets') } }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
 }

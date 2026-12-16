@@ -1,0 +1,72 @@
+name: Performance 009 diagnostic bundle
+on:
+  push:
+    branches: [performance/tv-optimization]
+    paths:
+      - 'web-prototype/android-tv/**'
+      - 'web-prototype/index.html'
+      - 'performance/009-image-candidate.html'
+      - 'performance/hardware009/**'
+      - '.github/workflows/perf009-apk.yml'
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.10.2'
+      - name: Prepare Android SDK
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdk_root="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/lib/android/sdk}}"
+          sdkmanager="$sdk_root/cmdline-tools/latest/bin/sdkmanager"
+          if [[ ! -x "$sdkmanager" ]]; then
+            sdkmanager="$(find "$sdk_root/cmdline-tools" -type f -path '*/bin/sdkmanager' | sort -V | tail -n 1)"
+          fi
+          test -x "$sdkmanager"
+          echo "ANDROID_HOME=$sdk_root" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$sdk_root" >> "$GITHUB_ENV"
+          "$sdkmanager" --sdk_root="$sdk_root" 'platforms;android-35' 'build-tools;35.0.0'
+          test -f "$sdk_root/platforms/android-35/android.jar"
+          test -x "$sdk_root/build-tools/35.0.0/apksigner"
+      - name: Prepare diagnostic assets and self-test collector
+        run: |
+          set -euo pipefail
+          python3 performance/hardware009/perf009.py --self-test
+          mkdir -p web-prototype/android-tv/app/src/perf009/assets
+          cp performance/009-image-candidate.html web-prototype/android-tv/app/src/perf009/assets/perf009-images.html
+          python3 -m pip install --user imageio-ffmpeg==0.6.0
+          FFMPEG="$(python3 -c 'import imageio_ffmpeg; print(imageio_ffmpeg.get_ffmpeg_exe())')"
+          "$FFMPEG" -hide_banner -loglevel error -f lavfi -i testsrc2=size=3840x2160:rate=24 -t 3 -c:v libx264 -preset ultrafast -threads 2 -crf 26 -pix_fmt yuv420p -profile:v high -level 5.1 -movflags +faststart -y web-prototype/android-tv/app/src/perf009/assets/probe-2160p.mp4
+          "$FFMPEG" -hide_banner -i web-prototype/android-tv/app/src/perf009/assets/probe-2160p.mp4 -frames:v 1 -f null - 2>&1 | tee /tmp/probe009.txt
+          grep -E 'Video: h264.*3840x2160' /tmp/probe009.txt
+      - run: gradle --no-daemon :app:assemblePerf009 :app:lintPerf009
+        working-directory: web-prototype/android-tv
+      - name: Verify APK asset and signature
+        run: |
+          APK=web-prototype/android-tv/app/build/outputs/apk/perf009/app-perf009.apk
+          unzip -p "$APK" assets/index.html | cmp - web-prototype/index.html
+          unzip -p "$APK" assets/perf009-images.html | cmp - performance/009-image-candidate.html
+          unzip -p "$APK" assets/perf009.js | cmp - web-prototype/android-tv/app/src/perf009/assets/perf009.js
+          unzip -p "$APK" assets/probe-2160p.mp4 | cmp - web-prototype/android-tv/app/src/perf009/assets/probe-2160p.mp4
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose "$APK"
+          mkdir -p dist
+          cp "$APK" dist/CINEBARMIX-perf009.apk
+          cp performance/hardware009/* dist/
+          (cd dist && sha256sum *.apk > SHA256SUMS.txt)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CINEBARMIX-TV-perf009
+          path: dist/
+          if-no-files-found: error
