@@ -1,0 +1,56 @@
+name: Performance 008 idle and memory / raster
+on:
+  push:
+    branches: [performance/tv-optimization]
+    paths:
+      - 'performance/idle-soak008.cjs'
+      - 'performance/raster008.cjs'
+      - '.github/workflows/perf008-soak.yml'
+permissions:
+  contents: read
+jobs:
+  soak:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        profile: [plain, images-cpu4]
+    env:
+      WIDTH: 3840
+      PROFILE: ${{ matrix.profile }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --package-lock=false playwright@1.52.0
+      - run: npx playwright install chromium
+      - run: node performance/idle-soak008.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: idle-soak008-${{ matrix.profile }}
+          path: web-prototype/qa/evidence/
+  raster:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    env:
+      PROFILE: images-cpu4
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --package-lock=false playwright@1.52.0 pngjs@7.0.0
+      - run: npx playwright install chromium
+      - run: node performance/raster008.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: raster008-cpu4
+          path: web-prototype/qa/evidence/
