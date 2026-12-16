@@ -9,7 +9,7 @@ import org.junit.Test
 
 class CatalogTest {
     private val engine = SmartSourceEngine()
-    private val available = setOf("Q282456", "Q1173161", "Q825197")
+    private val available = setOf("Q282456", "Q1173161", "Q825197", "Q925587")
 
     @Test fun onlyLicensedShortsCanStartPlayback() = runBlocking {
         assertEquals(catalog.size, catalog.distinctBy { it.key }.size)
@@ -42,6 +42,19 @@ class CatalogTest {
             assertFalse(strict.supports(title))
             assertTrue(strict.resolve(title).isEmpty())
         }
+    }
+
+    @Test fun webmUsesIndependentCapabilitiesAndNeverGetsAnUhdBadge() = runBlocking {
+        val sintel = catalog.single { it.key == "Q925587" }
+        val steel = catalog.single { it.key == "Q1173161" }
+        val avc = AvcSupport(true, true)
+        val auto = SmartSourceEngine(capabilities = avc, webm = WebmSupport(false, true, true))
+        assertEquals(listOf(818), auto.resolve(sintel).map { it.height })
+        assertEquals(listOf(800, 534), auto.resolve(steel).map { it.height })
+        assertEquals(listOf(1744, 818), engine.resolve(sintel).map { it.height })
+        assertFalse(SmartSourceEngine(only4k = true).supports(sintel))
+        assertFalse(SmartSourceEngine(capabilities = avc).supports(sintel))
+        assertEquals(listOf(534), SmartSourceEngine(capabilities = avc).resolve(steel).map { it.height })
     }
 
     @Test fun providersCannotSwapFilmsOrOverrideIdentity() = runBlocking {

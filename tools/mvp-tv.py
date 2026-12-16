@@ -30,22 +30,34 @@ def play(key, title, size, resume=False):
     if resume:
         assert has_position, "missing saved position"
     focus(key+"-details", "Продолжить" if has_position else "Смотреть")
+    if phase == "poster":
+        move("DPAD_RIGHT","favorite","В избранное")
+        if has_position:
+            move("DPAD_RIGHT","restart","С начала")
+        move("DPAD_RIGHT","sources","Источник")
+        move("DPAD_CENTER","auto","Авто · лучшее доступное качество")
+        move("DPAD_DOWN","webm","1920×800 · VP8")
+        move("DPAD_DOWN","avc","1280×534 · AVC")
+        move("DPAD_CENTER","ready","Продолжить" if has_position else "Смотреть")
+        size = [(1280,534)]
     adb("logcat","-c")
     press("DPAD_CENTER")
     end=time.monotonic()+65
     while time.monotonic()<end:
         logs=adb("logcat","-d","-v","raw","CINEBARMIX:I","*:S")
-        frame=re.search(r"FIRST_FRAME titleKey="+key+r" width=(\d+) height=(\d+)",logs)
-        if frame and "PLAYING " in logs:
+        attempt = logs.rsplit("START titleKey=",1)[-1]
+        frame=re.search(r"FIRST_FRAME titleKey="+key+r" width=(\d+) height=(\d+)",attempt)
+        if frame and "PLAYING " in attempt:
+            assert "audio=true" in attempt, attempt
             assert tuple(map(int,frame.groups())) in size, logs
             if resume: assert re.search(r"START titleKey="+key+r" .*resumeMs=[1-9]",logs),logs
             print("STREAM PASS",title,frame.group(), "resume",resume)
             break
-        if "FAILED " in logs and key!="Q282456": break
+        if "FAILED " in logs and "attempt=2 reason=" in logs: break
         time.sleep(2)
     else:
         print("Timeout",key)
-    if not frame or "PLAYING " not in logs:
+    if not frame or "PLAYING " not in attempt:
         print("STREAM FAIL",key,logs[-1000:])
         (out/"decoder.log").write_text(adb("logcat","-d","-t","500"))
         failed.append(key)
@@ -119,7 +131,7 @@ elif phase=="details":
     assert logs.splitlines().count("DETAIL_CLOSE")==11,logs[-1000:]
 elif phase=="playback":
     info()
-    play("Q1173161","Подробнее",[(1280,534)])
+    play("Q1173161","Подробнее",[(1920,800),(1280,534)])
     assert not failed
 elif phase=="poster":
     logs=adb("logcat","-d","-v","raw","CINEBARMIX:I","*:S")
@@ -129,14 +141,14 @@ elif phase=="poster":
     adb("shell","input","text","steel")
     dismiss_ime()
     move("DPAD_DOWN","poster","Слёзы стали")
-    play("Q1173161","Слёзы стали",[(1280,534)])
+    play("Q1173161","Слёзы стали",[(1920,800),(1280,534)])
     assert not failed
     assert timing and int(timing[1]) <= 1500
 elif phase=="resume":
     info()
-    play("Q1173161","Подробнее",[(1280,534)])
+    play("Q1173161","Подробнее",[(1920,800),(1280,534)])
     assert not failed
-    play("Q1173161","Подробнее",[(1280,534)],resume=True)
+    play("Q1173161","Подробнее",[(1920,800),(1280,534)],resume=True)
     assert not failed
     move("DPAD_CENTER","again","Продолжить")
     move("DPAD_RIGHT","favorite","В избранное")

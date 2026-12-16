@@ -98,7 +98,9 @@ class PlayerActivity : ComponentActivity() {
                     val support = detectAvc()
                     val strict = intent.getBooleanExtra("only4k", false)
                     Log.i("CINEBARMIX", "AVC hardwareUhd=${support.hardwareUhd} fullHd=${support.fullHd} only4k=$strict")
-                    val eligible = SmartSourceEngine(capabilities = support, only4k = strict).resolve(title)
+                    val webm = if (title.key == "Q925587" || title.key == "Q1173161") detectWebm() else null
+                    val eligible = SmartSourceEngine(capabilities = support, only4k = strict, webm = webm)
+                        .resolve(title)
                     title.prioritize(eligible, intent.getIntExtra("sourceIndex", -1))
                 }
             } catch (cancelled: CancellationException) {
@@ -192,7 +194,8 @@ class PlayerActivity : ComponentActivity() {
                     current.currentPosition >= initialPosition + 3_000) {
                     confirmed = true
                     Log.i("CINEBARMIX", "PLAYING width=${current.videoSize.width} height=${current.videoSize.height} " +
-                        "advancedMs=${current.currentPosition - initialPosition} dropped=${current.dropped()}")
+                        "advancedMs=${current.currentPosition - initialPosition} dropped=${current.dropped()} " +
+                        "audio=${current.currentTracks.isTypeSelected(C.TRACK_TYPE_AUDIO)}")
                 }
                 video.keepScreenOn = current.isPlaying
                 if (current.isPlaying && now > showUntil && engine.rendered) panel.visibility = View.GONE

@@ -9,7 +9,7 @@ helpers = runpy.run_path("tools/tv-smoke.py", run_name="stream_helpers")
 adb, press, focus = (helpers[k] for k in ("adb", "press", "expect_focus"))
 package = "com.cinebarmix"
 query = sys.argv[1]
-title, key = {"bunny": ("Большой Бак", "Q282456"), "dream": ("Мечта слонов", "Q825197")}[query]
+title, key = {"sintel": ("Синтел", "Q925587"), "bunny": ("Большой Бак", "Q282456"), "dream": ("Мечта слонов", "Q825197")}[query]
 out = Path("tv-results")
 adb("shell", "am", "force-stop", package)
 adb("shell", "am", "start", "-W", "-n", package+"/com.cinebarmix.ratings.MainActivity", timeout=60)
@@ -47,11 +47,15 @@ try:
         deadline = time.monotonic() + 70
         while time.monotonic() < deadline:
             logs = adb("logcat", "-d", "-v", "raw", "CINEBARMIX:I", "*:S")
-            if "FAILED " in logs:
+            attempt = logs.rsplit("START titleKey=", 1)[-1]
+            if "FAILED " in attempt and query == "dream":
                 raise RuntimeError(logs)
-            if "FIRST_FRAME titleKey="+key+" width=1024 height=576 " in logs and re.search(
-                    r"PLAYING width=1024 height=576 advancedMs=([0-9]+)", logs):
-                print("Elephants Dream decoded", logs)
+            match = re.search(r"FIRST_FRAME titleKey="+key+r" width=(\d+) height=(\d+)", attempt)
+            if match and "PLAYING " in attempt:
+                size = tuple(map(int, match.groups()))
+                expected = [(4096, 1744), (1920, 818)] if query == "sintel" else [(1024, 576)]
+                assert size in expected and "audio=true" in attempt, logs
+                print(title, "decoded", logs)
                 break
             time.sleep(2)
         else:

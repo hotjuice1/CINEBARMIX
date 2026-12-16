@@ -36,7 +36,7 @@ private fun variants(raw: String): List<String> {
 
 internal fun Title.genre() = when (key) {
     "Q1173161" -> "Фантастика"
-    "Q825197", "Q282456" -> "Анимация"
+    "Q825197", "Q282456", "Q925587" -> "Анимация"
     else -> if (kind == Kind.MOVIE) "Фильм" else "Сериал"
 }
 

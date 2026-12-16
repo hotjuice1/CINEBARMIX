@@ -33,3 +33,23 @@ internal fun detectAvc(): AvcSupport {
     }
     return AvcSupport(supports(2160), supports(1080))
 }
+
+
+// Probe exact coded sizes. Software 4096-wide VP8 is too expensive for TV navigation.
+internal fun detectWebm(): WebmSupport {
+    val codecs = runCatching { MediaCodecList(MediaCodecList.REGULAR_CODECS).codecInfos }
+        .getOrNull() ?: return WebmSupport(false, false, false)
+    fun handles(mime: String, width: Int, height: Int): Boolean = codecs.any { codec ->
+        runCatching {
+            !codec.isEncoder && codec.supportedTypes.any { it.equals(mime, true) } &&
+                (width <= 1920 || (Build.VERSION.SDK_INT >= 29 && codec.isHardwareAccelerated)) &&
+                codec.getCapabilitiesForType(mime).videoCapabilities
+                    ?.areSizeAndRateSupported(width, height, 24.0) == true
+        }.getOrDefault(false)
+    }
+    return WebmSupport(
+        handles(MediaFormat.MIMETYPE_VIDEO_VP8, 4096, 1744),
+        handles(MediaFormat.MIMETYPE_VIDEO_VP9, 1920, 818),
+        handles(MediaFormat.MIMETYPE_VIDEO_VP8, 1920, 800)
+    )
+}

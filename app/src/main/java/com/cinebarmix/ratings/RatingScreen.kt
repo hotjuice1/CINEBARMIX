@@ -682,7 +682,8 @@ private fun Modifier.glassFocus(intensity: State<Float>, poster: Boolean = false
 
 private fun Title.quality() = when (key) {
     "Q282456" -> "4K*"
-    "Q1173161" -> "1280×534"
+    "Q1173161" -> "до 1920×800"
+    "Q925587" -> "до 4096×1744"
     "Q825197" -> "1024×576"
     else -> ""
 }
@@ -793,7 +794,7 @@ private fun CatalogCard(title: Title, wide: Boolean, available: Boolean, favorit
             scaleX = 1f + .025f * intensity.value
             scaleY = scaleX
         },
-            contentScale = ContentScale.Crop)
+            contentScale = if (!wide && title.key == "Q925587") ContentScale.Fit else ContentScale.Crop)
         Box(Modifier.matchParentSize().background(Brush.verticalGradient(0f to Color.Transparent,
             .4f to Color.Transparent, 1f to Color(0xF5101010))))
         Column(Modifier.align(Alignment.BottomStart).padding(18.dp),verticalArrangement = Arrangement.spacedBy(4.dp)) {

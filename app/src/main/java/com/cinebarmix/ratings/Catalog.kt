@@ -25,6 +25,13 @@ internal val catalog: List<Title> = listOf(
         credit = ORANGE_CREDIT + " · Кадр Ton Roosendaal и команда · " +
             "Постер Bassam Kurdali, Andy Goralczyk, Blender Foundation · " +
             "CC BY 4.0 https://creativecommons.org/licenses/by/4.0/"),
+    Title("Q925587", "Синтел", "Sintel", 2010, Kind.MOVIE,
+        mapOf(Source.IMDB to "tt1727587", Source.KINOPOISK to "566766", Source.TMDB to "45745"),
+        posterUrl = ART + "Sintel_poster.jpg",
+        description = "Синтел спасает маленького дракона. Когда его уносит взрослый сородич, " +
+            "девушка отправляется на поиски друга через горы и снежные пустоши.",
+        backdropUrl = ART + "Sintel_1920x1080.webp",
+        credit = DURIAN_CREDIT),
     Title("Q3500392", "Приключения Электроника", "The Adventures of the Elektronic", 1979, Kind.SERIES,
         mapOf(Source.IMDB to "tt0078673", Source.KINOPOISK to "77284", Source.TMDB to "65518"),
         description = "Школьник Серёжа Сыроежкин встречает робота, похожего на него как две капли воды, и " +
