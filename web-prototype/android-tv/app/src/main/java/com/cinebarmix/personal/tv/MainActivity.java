@@ -20,6 +20,8 @@ public final class MainActivity extends Activity {
     private static final int LIMIT=4*1024*1024;
     private final Semaphore slots=new Semaphore(4);
     private WebView web;
+    private Perf009Diagnostics perf009;
+    private String perf009Asset="index.html";
     private FrameLayout root;
     private View custom;
     private WebChromeClient.CustomViewCallback customCallback;
@@ -32,6 +34,7 @@ public final class MainActivity extends Activity {
         web=new WebView(this);
         root.addView(web,new FrameLayout.LayoutParams(-1,-1));
         setContentView(root);
+        if(BuildConfig.PERF_009){if("images".equals(getIntent().getStringExtra("perf_variant")))perf009Asset="perf009-images.html";WebView.setWebContentsDebuggingEnabled(true);perf009=new Perf009Diagnostics(this,root,web,perf009Asset);}
         WebSettings settings=web.getSettings();
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
@@ -42,6 +45,7 @@ public final class MainActivity extends Activity {
         settings.setJavaScriptCanOpenWindowsAutomatically(false);
         settings.setSupportMultipleWindows(false);
         web.setWebViewClient(new WebViewClient() {
+            @Override public void onPageFinished(WebView view,String url){if(perf009!=null&&url!=null&&local(Uri.parse(url)))perf009.attach();}
             @Override public boolean shouldOverrideUrlLoading(WebView view,WebResourceRequest req) {
                 return req.isForMainFrame()&&!local(req.getUrl());
             }
@@ -52,7 +56,7 @@ public final class MainActivity extends Activity {
                 try {
                     switch(u.getPath()) {
                         case "/": case "/index.html":
-                            return new WebResourceResponse("text/html","UTF-8",getAssets().open("index.html"));
+                            return new WebResourceResponse("text/html","UTF-8",getAssets().open(perf009Asset));
                         case "/_catalog/health": return json(200,"{\"ok\":true}");
                         case "/_catalog/rutube": return catalog(u.getQueryParameter("url"));
                         case "/_catalog/aniliberty": return animeCatalog(u.getQueryParameter("path"));
@@ -63,6 +67,7 @@ public final class MainActivity extends Activity {
             }
         });
         web.setWebChromeClient(new WebChromeClient(){
+            @Override public boolean onConsoleMessage(ConsoleMessage m){if(perf009!=null&&perf009.console(m))return true;return super.onConsoleMessage(m);}
             // WebView otherwise supplies a large system play-icon bitmap before video frames arrive.
             @Override public android.graphics.Bitmap getDefaultVideoPoster(){
                 android.graphics.Bitmap poster=android.graphics.Bitmap.createBitmap(2,2,android.graphics.Bitmap.Config.ARGB_8888);
@@ -86,7 +91,9 @@ public final class MainActivity extends Activity {
             &&(key==android.view.KeyEvent.KEYCODE_DPAD_UP||key==android.view.KeyEvent.KEYCODE_DPAD_DOWN)){
             android.view.KeyEvent copy=new android.view.KeyEvent(event);
             WebView target=web;
+            final long perfStart=perf009==null?0:android.os.SystemClock.elapsedRealtimeNanos();
             target.evaluateJavascript("(function(){var m=document.getElementById('modal'),f=document.activeElement;if(!m||!m.open||!m.classList.contains('cinema-rutube')||!f||f.tagName!=='IFRAME'||!document.getElementById('embedSlot').contains(f))return false;var b=document.getElementById('rutubeControls');if(!b||b.hidden)b=document.getElementById('cinemaPlay');if(b)b.focus({preventScroll:true});return true})()", result->{
+                if(perf009!=null)perf009.keyRoundtrip(perfStart,"true".equals(result));
                 if(web==target&&!isFinishing()&&!"true".equals(result))super.dispatchKeyEvent(copy);
             });
             return true;
@@ -199,6 +206,6 @@ public final class MainActivity extends Activity {
     @Override public void onBackPressed(){if(custom!=null){exitCustom();return;}web.evaluateJavascript("document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}))",null);}
     @Override public void onWindowFocusChanged(boolean focused){super.onWindowFocusChanged(focused);if(focused)immersive();}
     @Override protected void onPause(){super.onPause();if(web!=null){web.evaluateJavascript("document.querySelectorAll('video').forEach(v=>v.pause());if(document.querySelector('#modal.cinema-rutube[open]'))closeFilm()",null);web.onPause();}}
-    @Override protected void onResume(){super.onResume();if(web!=null)web.onResume();}
-    @Override protected void onDestroy(){exitCustom();if(web!=null){root.removeView(web);web.destroy();web=null;}super.onDestroy();}
+    @Override protected void onResume(){super.onResume();if(web!=null)web.onResume();if(perf009!=null)perf009.report();}
+    @Override protected void onDestroy(){exitCustom();if(perf009!=null){perf009.close();perf009=null;}if(web!=null){root.removeView(web);web.destroy();web=null;}super.onDestroy();}
 }

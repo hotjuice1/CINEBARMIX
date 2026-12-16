@@ -8,6 +8,18 @@ android {
         targetSdk 34
         versionCode 944
         versionName '0.9.44-tv-dev'
+        manifestPlaceholders = [cineLabel: 'CINEBARMIX']
+        buildConfigField 'boolean', 'PERF_009', 'false'
+    }
+    buildFeatures { buildConfig true }
+    buildTypes {
+        perf009 {
+            initWith debug
+            applicationIdSuffix '.perf009'
+            versionNameSuffix '-perf009'
+            manifestPlaceholders = [cineLabel: 'CINEBARMIX Perf009']
+            buildConfigField 'boolean', 'PERF_009', 'true'
+        }
     }
     sourceSets { main { assets.srcDir layout.buildDirectory.dir('generated/cinemaAssets') } }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
