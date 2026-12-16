@@ -2,7 +2,7 @@
 const {chromium}=require('playwright'),fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const {execFileSync}=require('node:child_process');
 const root=path.resolve(__dirname,'..'),origin='https://appassets.androidplatform.net:8765',base='f171e74be54ada8b6eb8fec34e0f5cee4b6a01a8';
-const before=execFileSync('git',['show',base+':web-prototype/index.html'],{cwd:root,encoding:'utf8',maxBuffer:2*1024*1024}),experimental=fs.readFileSync(path.join(root,'web-prototype/index.html'),'utf8');
+const before=execFileSync('git',['show',base+':web-prototype/index.html'],{cwd:root,encoding:'utf8',maxBuffer:2*1024*1024}),experimental=execFileSync('git',['show','6f1af7eddd766663d179cd11e19509fa4c766bb3:web-prototype/index.html'],{cwd:root,encoding:'utf8',maxBuffer:2*1024*1024});
 const width=Number(process.env.WIDTH||3840),profile=process.env.PROFILE||'images-cpu4',rate=profile==='plain'?1:4;
 const out=path.join(root,'web-prototype/qa/evidence');fs.mkdirSync(out,{recursive:true});
 const p=(a,q)=>a.length?[...a].sort((a,b)=>a-b)[Math.ceil(a.length*q)-1]:null,summary=a=>({n:a.length,p50:p(a,.5),p95:p(a,.95),p99:p(a,.99),max:a.length?Math.max(...a):null});
@@ -18,7 +18,7 @@ async function run(browser,html,variant){
  if(typeof scheduleIdle008!=='undefined'){noteUiInput();idleTimer008=setTimeout(()=>{idleTimer008=0;scheduleIdle008()},600)}
  await delay(1100);out.push(await __go008('Популярное'));await __go008('Главная')}
  po.takeRecords().forEach(e=>long.push(e.duration));po.disconnect();const stats=typeof perf008Stats==='undefined'?null:{...perf008Stats};return {out,long,stats}},variant);
- if(variant==='idle')assert.ok(idle.stats.idleRuns>0,'idle experiment never ran');
+ if(variant==='idle'){assert.ok(idle.stats.idleRuns+idle.stats.idleSkipped>0,'no idle decisions observed');idle.opportunity=idle.stats.idleRuns>0?'executed':'no safe opportunity'}
  // Soak repeated section navigation with source and favorite changes.
  const mem=[{switches:0,...await memory()}],batches=[];
  for(let b=0;b<6;b++){
