@@ -1,0 +1,41 @@
+name: Performance 009 stale image A-B
+on:
+  push:
+    branches: [performance/tv-optimization]
+    paths:
+      - 'performance/stale009.cjs'
+      - 'performance/009-image-stale.html'
+      - '.github/workflows/perf009-stale.yml'
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        width: [1920,3840]
+        profile: [plain,images-cpu4]
+    env:
+      WIDTH: ${{ matrix.width }}
+      PROFILE: ${{ matrix.profile }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --package-lock=false playwright@1.52.0
+      - run: npx playwright install chromium
+      - if: matrix.width == 1920 && matrix.profile == 'plain'
+        run: |
+          node web-prototype/qa/tv-functional.cjs
+          node web-prototype/qa/packaged-tv.cjs
+      - run: node performance/stale009.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: stale009-${{ matrix.width }}-${{ matrix.profile }}
+          path: web-prototype/qa/evidence/
