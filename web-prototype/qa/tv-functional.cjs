@@ -72,6 +72,10 @@ try{for(const viewport of [{width:1920,height:1080},{width:3840,height:2160}]){
    await frame.waitFor({state:'attached'});assert.equal(await frame.getAttribute('src'),home);
    await page.evaluate(()=>closeFilm());
  });
+ await check('RUTUBE real API card normalizes video identity and retains author provenance',async()=>{
+   const r=await page.evaluate(()=>{const id='A'.repeat(32),f=channelVideoCard({id,title:'Public video',duration:3600,author:{id:25963146},is_licensed:true},'Official');return [f.id,f.rutube[0],f.rtAuthorId,f.rtLicensed]});
+   assert.deepEqual(r,['rt:'+'a'.repeat(32),'a'.repeat(32),'25963146',true]);
+ });
  await check('RUTUBE identical embed path and ad event isolation',async()=>{
    await nav('Фильмы').click();
    const card=page.locator('.poster[data-film-id="sannikov"]').first();

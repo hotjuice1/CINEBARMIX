@@ -17,7 +17,7 @@ OPENER = urllib.request.build_opener(NoRedirect())
 def allowed(url):
     p = urllib.parse.urlsplit(url)
     return (p.scheme == "https" and p.netloc == "rutube.ru"
-            and re.fullmatch(r"/api/(?:feeds|metainfo|video|tags|playlist|playlists|cardgroup|cardgroups|tv|person)/[A-Za-z0-9_/-]+/?", p.path)
+            and (p.path == "/api/search/video/" or re.fullmatch(r"/api/(?:feeds|metainfo|video|tags|playlist|playlists|cardgroup|cardgroups|tv|person)/[A-Za-z0-9_/-]+/?", p.path))
             and ".." not in p.path and not p.fragment)
 
 def upstream(url):
