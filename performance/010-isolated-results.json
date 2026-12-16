@@ -1,0 +1,3560 @@
+{
+  "baseline": "a3b90feb949443e0d7e8fc23e89d84971c0106d3",
+  "experiment": "eeb93c50e122d8e3a7a15536108df55c12a938d7",
+  "run": 49810903300,
+  "physicalDeviceTested": false,
+  "rows": [
+    {
+      "kind": "glass010isolated",
+      "width": 1920,
+      "rate": 4,
+      "reverse": true,
+      "variant": "simple",
+      "style": {
+        "aside": {
+          "rect": [
+            20.78125,
+            12.953125,
+            310.5625,
+            1054.09375
+          ],
+          "background": "radial-gradient(42% 13% at 39% 93%, rgba(255, 178, 91, 0.8) 0%, rgba(216, 126, 60, 0.44) 24%, rgba(166, 92, 57, 0.173) 59%, rgba(0, 0, 0, 0) 100%) repeat scroll 0% 0% / auto padding-box border-box, radial-gradient(65% 16% at 0% 9%, rgba(184, 107, 61, 0.26), rgba(0, 0, 0, 0) 100%) repeat scroll 0% 0% / auto padding-box border-box, radial-gradient(55% 18% at 100% 34%, rgba(181, 105, 67, 0.22), rgba(0, 0, 0, 0) 100%) repeat scroll 0% 0% / auto padding-box border-box, linear-gradient(145deg, rgba(255, 255, 255, 0.118), rgba(255, 255, 255, 0.043) 48%, rgba(255, 255, 255, 0.086)) repeat scroll 0% 0% / auto padding-box border-box, rgba(26, 27, 29, 0.514) none repeat scroll 0% 0% / auto padding-box border-box",
+          "filter": "none",
+          "backdrop": "blur(32px) saturate(1.5)",
+          "shadow": "rgba(255, 255, 255, 0.2) 0px 1px 3px 0px inset, rgba(255, 255, 255, 0.133) 0px -1px 4px 0px inset, rgba(0, 0, 0, 0.333) 0px 12px 40px 0px",
+          "radius": "39.2538px"
+        },
+        "nav": {
+          "rect": [
+            21.78125,
+            137.46875,
+            308.5625,
+            928.578125
+          ],
+          "background": "rgba(0, 0, 0, 0) none repeat scroll 0% 0% / auto padding-box border-box",
+          "filter": "none",
+          "backdrop": "none",
+          "shadow": "none",
+          "radius": "0px"
+        },
+        "lens": {
+          "rect": [
+            35.78125,
+            149.46875,
+            281,
+            76
+          ],
+          "background": "radial-gradient(at 2% 54%, rgba(255, 151, 8, 0.89), rgba(239, 145, 15, 0.29) 36%, rgba(0, 0, 0, 0) 73%) repeat scroll 0% 0% / auto padding-box border-box, radial-gradient(at 85% 115%, rgba(255, 169, 22, 0.44), rgba(0, 0, 0, 0) 65%) repeat scroll 0% 0% / auto padding-box border-box, rgba(0, 0, 0, 0) linear-gradient(155deg, rgba(255, 213, 143, 0.21), rgba(255, 255, 255, 0.024) 46%, rgba(217, 141, 37, 0.18)) repeat scroll 0% 0% / auto padding-box border-box",
+          "filter": "none",
+          "backdrop": "none",
+          "shadow": "rgba(255, 241, 207, 0.38) 0px 1px 2px 0px inset, rgba(255, 174, 35, 0.34) 0px -2px 9px 0px inset, rgba(247, 153, 16, 0.43) 0px 0px 10px 0px",
+          "radius": "999px"
+        },
+        "hero": {
+          "rect": [
+            372,
+            0,
+            1517.28125,
+            496.796875
+          ],
+          "background": "rgba(0, 0, 0, 0) none repeat scroll 0% 0% / auto padding-box border-box",
+          "filter": "none",
+          "backdrop": "none",
+          "shadow": "none",
+          "radius": "0px"
+        },
+        "blur": "blur(42px) saturate(1.15)",
+        "mask": "linear-gradient(to right, rgba(0, 0, 0, 0) 5%, rgb(0, 0, 0) 65%), linear-gradient(rgb(0, 0, 0) 0%, rgb(0, 0, 0) 50%, rgba(0, 0, 0, 0) 100%)",
+        "shimmer": [
+          "tv-liquid",
+          "4.8s",
+          "ease-in-out"
+        ]
+      },
+      "isolated": {
+        "events": {
+          "js": {
+            "count": 491,
+            "total_ms": 144.29299999999998,
+            "p95": 0.854
+          },
+          "style": {
+            "count": 231,
+            "total_ms": 212.89300000000011,
+            "p95": 2.147
+          },
+          "layout": {
+            "count": 11,
+            "total_ms": 10.084999999999999,
+            "p95": 1.363
+          },
+          "paint": {
+            "count": 168,
+            "total_ms": 94.15899999999996,
+            "p95": 1.791
+          },
+          "raster": {
+            "count": 170,
+            "total_ms": 104.13800000000006,
+            "p95": 1.382
+          },
+          "composite": {
+            "count": 217,
+            "total_ms": 197.88999999999996,
+            "p95": 2.604
+          }
+        },
+        "frames": {
+          "n": 211,
+          "p50": 16.699999999999818,
+          "p95": 33.399999999999636,
+          "p99": 33.400000000001455,
+          "max": 50
+        },
+        "framesPerAnimation": [
+          38,
+          33,
+          37,
+          34,
+          35,
+          34
+        ],
+        "longTasks": 0
+      },
+      "idle": {
+        "events": {
+          "js": {
+            "count": 146,
+            "total_ms": 26.772000000000013,
+            "p95": 0.738
+          },
+          "style": {
+            "count": 73,
+            "total_ms": 28.907999999999994,
+            "p95": 0.943
+          },
+          "layout": {
+            "count": 0,
+            "total_ms": 0,
+            "p95": null
+          },
+          "paint": {
+            "count": 0,
+            "total_ms": 0,
+            "p95": null
+          },
+          "raster": {
+            "count": 0,
+            "total_ms": 0,
+            "p95": null
+          },
+          "composite": {
+            "count": 73,
+            "total_ms": 51.30599999999999,
+            "p95": 1.239
+          }
+        },
+        "frames": {
+          "n": 72,
+          "p50": 16.700000000000045,
+          "p95": 33.40000000000009,
+          "p99": 50.100000000000364,
+          "max": 50.100000000000364
+        }
+      },
+      "motion": {
+        "events": {
+          "js": {
+            "count": 486,
+            "total_ms": 364.32799999999946,
+            "p95": 8.279
+          },
+          "style": {
+            "count": 153,
+            "total_ms": 213.90000000000006,
+            "p95": 2.394
+          },
+          "layout": {
+            "count": 57,
+            "total_ms": 53.067,
+            "p95": 1.382
+          },
+          "paint": {
+            "count": 256,
+            "total_ms": 95.79900000000008,
+            "p95": 1.606
+          },
+          "raster": {
+            "count": 299,
+            "total_ms": 79.76500000000006,
+            "p95": 0.685
+          },
+          "composite": {
+            "count": 81,
+            "total_ms": 97.04200000000002,
+            "p95": 2.682
+          }
+        },
+        "frames": {
+          "n": 80,
+          "p50": 16.699999999999818,
+          "p95": 33.400000000000546,
+          "p99": 50,
+          "max": 50
+        },
+        "handler": {
+          "n": 40,
+          "p50": 8.099999999998545,
+          "p95": 10,
+          "p99": 13.900000000001455,
+          "max": 13.900000000001455
+        },
+        "longTasks": 0
+      },
+      "sections": {
+        "n": 40,
+        "p50": 201.40000000000146,
+        "p95": 310.1999999999971,
+        "p99": 383.79999999999563,
+        "max": 383.79999999999563
+      },
+      "sectionTrace": {
+        "js": {
+          "count": 1542,
+          "total_ms": 8227.729000000021,
+          "p95": 31.977
+        },
+        "style": {
+          "count": 345,
+          "total_ms": 1808.852000000002,
+          "p95": 28.939
+        },
+        "layout": {
+          "count": 189,
+          "total_ms": 1192.6599999999996,
+          "p95": 42.509
+        },
+        "paint": {
+          "count": 199,
+          "total_ms": 620.1879999999995,
+          "p95": 16.275
+        },
+        "raster": {
+          "count": 4281,
+          "total_ms": 10146.088999999989,
+          "p95": 8.872
+        },
+        "composite": {
+          "count": 80,
+          "total_ms": 144.33599999999996,
+          "p95": 6.082
+        }
+      },
+      "longTasks": 47,
+      "memory": [
+        {
+          "heap": 2045844,
+          "documents": 1,
+          "nodes": 2025,
+          "jsEventListeners": 416
+        },
+        {
+          "heap": 2280268,
+          "documents": 1,
+          "nodes": 2828,
+          "jsEventListeners": 648
+        }
+      ],
+      "qa": {
+        "carousel": "PASS",
+        "detailBack": "PASS"
+      },
+      "visual": [
+        {
+          "pixels": 2073600,
+          "changed": 3073,
+          "over2": 0,
+          "over10": 0,
+          "max": 2
+        },
+        {
+          "pixels": 2073600,
+          "changed": 6771,
+          "over2": 0,
+          "over10": 0,
+          "max": 2
+        },
+        {
+          "pixels": 2073600,
+          "changed": 8971,
+          "over2": 1,
+          "over10": 0,
+          "max": 3
+        },
+        {
+          "pixels": 2073600,
+          "changed": 9090,
+          "over2": 0,
+          "over10": 0,
+          "max": 2
+        }
+      ]
+    },
+    {
+      "kind": "glass010isolated",
+      "width": 1920,
+      "rate": 4,
+      "reverse": true,
+      "variant": "focus",
+      "style": {
+        "aside": {
+          "rect": [
+            20.78125,
+            12.953125,
+            310.5625,
+            1054.09375
+          ],
+          "background": "radial-gradient(42% 13% at 39% 93%, rgba(255, 178, 91, 0.8) 0%, rgba(216, 126, 60, 0.44) 24%, rgba(166, 92, 57, 0.173) 59%, rgba(0, 0, 0, 0) 100%) repeat scroll 0% 0% / auto padding-box border-box, radial-gradient(65% 16% at 0% 9%, rgba(184, 107, 61, 0.26), rgba(0, 0, 0, 0) 100%) repeat scroll 0% 0% / auto padding-box border-box, radial-gradient(55% 18% at 100% 34%, rgba(181, 105, 67, 0.22), rgba(0, 0, 0, 0) 100%) repeat scroll 0% 0% / auto padding-box border-box, linear-gradient(145deg, rgba(255, 255, 255, 0.118), rgba(255, 255, 255, 0.043) 48%, rgba(255, 255, 255, 0.086)) repeat scroll 0% 0% / auto padding-box border-box, rgba(26, 27, 29, 0.514) none repeat scroll 0% 0% / auto padding-box border-box",
+          "filter": "none",
+          "backdrop": "blur(32px) saturate(1.5)",
+          "shadow": "rgba(255, 255, 255, 0.2) 0px 1px 3px 0px inset, rgba(255, 255, 255, 0.133) 0px -1px 4px 0px inset, rgba(0, 0, 0, 0.333) 0px 12px 40px 0px",
+          "radius": "39.2538px"
+        },
+        "nav": {
+          "rect": [
+            21.78125,
+            137.46875,
+            308.5625,
+            928.578125
+          ],
+          "background": "rgba(0, 0, 0, 0) none repeat scroll 0% 0% / auto padding-box border-box",
+          "filter": "none",
+          "backdrop": "none",
+          "shadow": "none",
+          "radius": "0px"
+        },
+        "lens": {
+          "rect": [
+            35.78125,
+            149.46875,
+            281,
+            76
+          ],
+          "background": "radial-gradient(at 2% 54%, rgba(255, 151, 8, 0.89), rgba(239, 145, 15, 0.29) 36%, rgba(0, 0, 0, 0) 73%) repeat scroll 0% 0% / auto padding-box border-box, radial-gradient(at 85% 115%, rgba(255, 169, 22, 0.44), rgba(0, 0, 0, 0) 65%) repeat scroll 0% 0% / auto padding-box border-box, rgba(0, 0, 0, 0) linear-gradient(155deg, rgba(255, 213, 143, 0.21), rgba(255, 255, 255, 0.024) 46%, rgba(217, 141, 37, 0.18)) repeat scroll 0% 0% / auto padding-box border-box",
+          "filter": "none",
+          "backdrop": "none",
+          "shadow": "rgba(255, 241, 207, 0.38) 0px 1px 2px 0px inset, rgba(255, 174, 35, 0.34) 0px -2px 9px 0px inset, rgba(247, 153, 16, 0.43) 0px 0px 10px 0px",
+          "radius": "999px"
+        },
+        "hero": {
+          "rect": [
+            372,
+            0,
+            1517.28125,
+            496.796875
+          ],
+          "background": "rgba(0, 0, 0, 0) none repeat scroll 0% 0% / auto padding-box border-box",
+          "filter": "none",
+          "backdrop": "none",
+          "shadow": "none",
+          "radius": "0px"
+        },
+        "blur": "blur(42px) saturate(1.15)",
+        "mask": "linear-gradient(to right, rgba(0, 0, 0, 0) 5%, rgb(0, 0, 0) 65%), linear-gradient(rgb(0, 0, 0) 0%, rgb(0, 0, 0) 50%, rgba(0, 0, 0, 0) 100%)",
+        "shimmer": [
+          "tv-liquid",
+          "4.8s",
+          "ease-in-out"
+        ]
+      },
+      "isolated": {
+        "events": {
+          "js": {
+            "count": 495,
+            "total_ms": 138.31300000000005,
+            "p95": 0.882
+          },
+          "style": {
+            "count": 232,
+            "total_ms": 223.19899999999998,
+            "p95": 2.305
+          },
+          "layout": {
+            "count": 11,
+            "total_ms": 10.050999999999998,
+            "p95": 1.321
+          },
+          "paint": {
+            "count": 175,
+            "total_ms": 97.48000000000005,
+            "p95": 1.598
+          },
+          "raster": {
+            "count": 175,
+            "total_ms": 103.87100000000001,
+            "p95": 1.284
+          },
+          "composite": {
+            "count": 219,
+            "total_ms": 181.26299999999995,
+            "p95": 1.675
+          }
+        },
+        "frames": {
+          "n": 213,
+          "p50": 16.699999999999818,
+          "p95": 33.399999999999636,
+          "p99": 33.400000000000546,
+          "max": 33.400000000001455
+        },
+        "framesPerAnimation": [
+          36,
+          38,
+          32,
+          37,
+          35,
+          35
+        ],
+        "longTasks": 0
+      },
+      "idle": {
+        "events": {
+          "js": {
+            "count": 150,
+            "total_ms": 28.877000000000006,
+            "p95": 0.754
+          },
+          "style": {
+            "count": 75,
+            "total_ms": 35.865000000000016,
+            "p95": 0.909
+          },
+          "layout": {
+            "count": 0,
+            "total_ms": 0,
+            "p95": null
+          },
+          "paint": {
+            "count": 0,
+            "total_ms": 0,
+            "p95": null
+          },
+          "raster": {
+            "count": 0,
+            "total_ms": 0,
+            "p95": null
+          },
+          "composite": {
+            "count": 75,
+            "total_ms": 48.58800000000002,
+            "p95": 1.191
+          }
+        },
+        "frames": {
+          "n": 74,
+          "p50": 16.699999999999818,
+          "p95": 33.399999999999864,
+          "p99": 33.40000000000009,
+          "max": 33.40000000000009
+        }
+      },
+      "motion": {
+        "events": {
+          "js": {
+            "count": 486,
+            "total_ms": 330.921,
+            "p95": 7.009
+          },
+          "style": {
+            "count": 153,
+            "total_ms": 183.11399999999998,
+            "p95": 2.218
+          },
+          "layout": {
+            "count": 51,
+            "total_ms": 46.82699999999999,
+            "p95": 1.406
+          },
+          "paint": {
+            "count": 236,
+            "total_ms": 90.17500000000008,
+            "p95": 1.581
+          },
+          "raster": {
+            "count": 291,
+            "total_ms": 71.44699999999997,
+            "p95": 0.609
+          },
+          "composite": {
+            "count": 82,
+            "total_ms": 89.428,
+            "p95": 2.255
+          }
+        },
+        "frames": {
+          "n": 80,
+          "p50": 16.699999999999818,
+          "p95": 33.399999999999636,
+          "p99": 33.40000000000009,
+          "max": 33.40000000000009
+        },
+        "handler": {
+          "n": 40,
+          "p50": 7.100000000005821,
+          "p95": 9.099999999991269,
+          "p99": 9.89999999999418,
+          "max": 9.89999999999418
+        },
+        "longTasks": 0
+      },
+      "sections": {
+        "n": 40,
+        "p50": 163.20000000001164,
+        "p95": 232,
+        "p99": 265,
+        "max": 265
+      },
+      "sectionTrace": {
+        "js": {
+          "count": 1350,
+          "total_ms": 6069.021000000009,
+          "p95": 24.895
+        },
+        "style": {
+          "count": 337,
+          "total_ms": 1419.8560000000002,
+          "p95": 23.367
+        },
+        "layout": {
+          "count": 197,
+          "total_ms": 958.919,
+          "p95": 27.865
+        },
+        "paint": {
+          "count": 201,
+          "total_ms": 510.1680000000001,
+          "p95": 12.318
+        },
+        "raster": {
+          "count": 5382,
+          "total_ms": 7606.769999999995,
+          "p95": 6.53
+        },
+        "composite": {
+          "count": 79,
+          "total_ms": 94.04800000000004,
+          "p95": 3.025
+        }
+      },
+      "longTasks": 39,
+      "memory": [
+        {
+          "heap": 2045768,
+          "documents": 1,
+          "nodes": 2040,
+          "jsEventListeners": 446
+        },
+        {
+          "heap": 2245068,
+          "documents": 1,
+          "nodes": 2834,
+          "jsEventListeners": 660
+        }
+      ],
+      "qa": {
+        "carousel": "PASS",
+        "detailBack": "PASS"
+      },
+      "visual": [
+        {
+          "pixels": 2073600,
+          "changed": 3073,
+          "over2": 0,
+          "over10": 0,
+          "max": 2
+        },
+        {
+          "pixels": 2073600,
+          "changed": 6771,
+          "over2": 0,
+          "over10": 0,
+          "max": 2
+        },
+        {
+          "pixels": 2073600,
+          "changed": 8971,
+          "over2": 1,
+          "over10": 0,
+          "max": 3
+        },
+        {
+          "pixels": 2073600,
+          "changed": 9090,
+          "over2": 0,
+          "over10": 0,
+          "max": 2
+        }
+      ]
+    },
+    {
+      "kind": "glass010isolated",
+      "width": 1920,
+      "rate": 4,
+      "reverse": true,
+      "variant": "before",
+      "style": {
+        "aside": {
+          "rect": [
+            20.78125,
+            12.953125,
+            310.5625,
+            1054.09375
+          ],
+          "background": "radial-gradient(42% 13% at 39% 93%, rgba(255, 178, 91, 0.8) 0%, rgba(216, 126, 60, 0.44) 24%, rgba(166, 92, 57, 0.173) 59%, rgba(0, 0, 0, 0) 100%) repeat scroll 0% 0% / auto padding-box border-box, radial-gradient(65% 16% at 0% 9%, rgba(184, 107, 61, 0.26), rgba(0, 0, 0, 0) 100%) repeat scroll 0% 0% / auto padding-box border-box, radial-gradient(55% 18% at 100% 34%, rgba(181, 105, 67, 0.22), rgba(0, 0, 0, 0) 100%) repeat scroll 0% 0% / auto padding-box border-box, linear-gradient(145deg, rgba(255, 255, 255, 0.118), rgba(255, 255, 255, 0.043) 48%, rgba(255, 255, 255, 0.086)) repeat scroll 0% 0% / auto padding-box border-box, rgba(26, 27, 29, 0.514) none repeat scroll 0% 0% / auto padding-box border-box",
+          "filter": "none",
+          "backdrop": "blur(32px) saturate(1.5)",
+          "shadow": "rgba(255, 255, 255, 0.2) 0px 1px 3px 0px inset, rgba(255, 255, 255, 0.133) 0px -1px 4px 0px inset, rgba(0, 0, 0, 0.333) 0px 12px 40px 0px",
+          "radius": "39.2538px"
+        },
+        "nav": {
+          "rect": [
+            21.78125,
+            137.46875,
+            308.5625,
+            928.578125
+          ],
+          "background": "rgba(0, 0, 0, 0) none repeat scroll 0% 0% / auto padding-box border-box",
+          "filter": "none",
+          "backdrop": "none",
+          "shadow": "none",
+          "radius": "0px"
+        },
+        "lens": {
+          "rect": [
+            35.78125,
+            149.46875,
+            281,
+            76
+          ],
+          "background": "radial-gradient(at 2% 54%, rgba(255, 151, 8, 0.89), rgba(239, 145, 15, 0.29) 36%, rgba(0, 0, 0, 0) 73%) repeat scroll 0% 0% / auto padding-box border-box, radial-gradient(at 85% 115%, rgba(255, 169, 22, 0.44), rgba(0, 0, 0, 0) 65%) repeat scroll 0% 0% / auto padding-box border-box, rgba(0, 0, 0, 0) linear-gradient(155deg, rgba(255, 213, 143, 0.21), rgba(255, 255, 255, 0.024) 46%, rgba(217, 141, 37, 0.18)) repeat scroll 0% 0% / auto padding-box border-box",
+          "filter": "none",
+          "backdrop": "none",
+          "shadow": "rgba(255, 241, 207, 0.38) 0px 1px 2px 0px inset, rgba(255, 174, 35, 0.34) 0px -2px 9px 0px inset, rgba(247, 153, 16, 0.43) 0px 0px 10px 0px",
+          "radius": "999px"
+        },
+        "hero": {
+          "rect": [
+            372,
+            0,
+            1517.28125,
+            496.796875
+          ],
+          "background": "rgba(0, 0, 0, 0) none repeat scroll 0% 0% / auto padding-box border-box",
+          "filter": "none",
+          "backdrop": "none",
+          "shadow": "none",
+          "radius": "0px"
+        },
+        "blur": "blur(42px) saturate(1.15)",
+        "mask": "linear-gradient(to right, rgba(0, 0, 0, 0) 5%, rgb(0, 0, 0) 65%), linear-gradient(rgb(0, 0, 0) 0%, rgb(0, 0, 0) 50%, rgba(0, 0, 0, 0) 100%)",
+        "shimmer": [
+          "tv-liquid",
+          "4.8s",
+          "ease-in-out"
+        ]
+      },
+      "isolated": {
+        "events": {
+          "js": {
+            "count": 489,
+            "total_ms": 132.90899999999988,
+            "p95": 0.899
+          },
+          "style": {
+            "count": 229,
+            "total_ms": 159.64499999999998,
+            "p95": 1.656
+          },
+          "layout": {
+            "count": 11,
+            "total_ms": 8.823,
+            "p95": 1.213
+          },
+          "paint": {
+            "count": 457,
+            "total_ms": 301.99299999999994,
+            "p95": 1.633
+          },
+          "raster": {
+            "count": 367,
+            "total_ms": 259.487,
+            "p95": 1.229
+          },
+          "composite": {
+            "count": 216,
+            "total_ms": 244.10999999999984,
+            "p95": 1.959
+          }
+        },
+        "frames": {
+          "n": 210,
+          "p50": 16.699999999999818,
+          "p95": 33.399999999999636,
+          "p99": 33.400000000000546,
+          "max": 33.400000000001455
+        },
+        "framesPerAnimation": [
+          37,
+          33,
+          35,
+          35,
+          35,
+          35
+        ],
+        "longTasks": 0
+      },
+      "idle": {
+        "events": {
+          "js": {
+            "count": 156,
+            "total_ms": 38.024000000000015,
+            "p95": 0.897
+          },
+          "style": {
+            "count": 78,
+            "total_ms": 25.979000000000006,
+            "p95": 0.899
+          },
+          "layout": {
+            "count": 0,
+            "total_ms": 0,
+            "p95": null
+          },
+          "paint": {
+            "count": 0,
+            "total_ms": 0,
+            "p95": null
+          },
+          "raster": {
+            "count": 0,
+            "total_ms": 0,
+            "p95": null
+          },
+          "composite": {
+            "count": 77,
+            "total_ms": 55.51900000000001,
+            "p95": 1.087
+          }
+        },
+        "frames": {
+          "n": 77,
+          "p50": 16.699999999999818,
+          "p95": 33.40000000000009,
+          "p99": 33.40000000000009,
+          "max": 33.40000000000009
+        }
+      },
+      "motion": {
+        "events": {
+          "js": {
+            "count": 486,
+            "total_ms": 355.40099999999995,
+            "p95": 8.13
+          },
+          "style": {
+            "count": 152,
+            "total_ms": 193.73999999999998,
+            "p95": 2.125
+          },
+          "layout": {
+            "count": 60,
+            "total_ms": 53.583,
+            "p95": 1.516
+          },
+          "paint": {
+            "count": 253,
+            "total_ms": 111.18799999999995,
+            "p95": 1.751
+          },
+          "raster": {
+            "count": 303,
+            "total_ms": 114.58100000000002,
+            "p95": 0.895
+          },
+          "composite": {
+            "count": 81,
+            "total_ms": 103.80799999999999,
+            "p95": 2.723
+          }
+        },
+        "frames": {
+          "n": 80,
+          "p50": 16.699999999999818,
+          "p95": 33.40000000000009,
+          "p99": 49.900000000000546,
+          "max": 49.900000000000546
+        },
+        "handler": {
+          "n": 40,
+          "p50": 8,
+          "p95": 10.30000000000291,
+          "p99": 10.400000000008731,
+          "max": 10.400000000008731
+        },
+        "longTasks": 0
+      },
+      "sections": {
+        "n": 40,
+        "p50": 162.8000000000029,
+        "p95": 271,
+        "p99": 279.5,
+        "max": 279.5
+      },
+      "sectionTrace": {
+        "js": {
+          "count": 1535,
+          "total_ms": 6247.614000000012,
+          "p95": 23.434
+        },
+        "style": {
+          "count": 350,
+          "total_ms": 1435.1649999999997,
+          "p95": 20.188
+        },
+        "layout": {
+          "count": 186,
+          "total_ms": 940.2969999999996,
+          "p95": 28.806
+        },
+        "paint": {
+          "count": 211,
+          "total_ms": 510.82099999999974,
+          "p95": 12.591
+        },
+        "raster": {
+          "count": 4421,
+          "total_ms": 8101.45300000001,
+          "p95": 7.871
+        },
+        "composite": {
+          "count": 80,
+          "total_ms": 86.47,
+          "p95": 2.104
+        }
+      },
+      "longTasks": 39,
+      "memory": [
+        {
+          "heap": 2044928,
+          "documents": 1,
+          "nodes": 2013,
+          "jsEventListeners": 416
+        },
+        {
+          "heap": 2251236,
+          "documents": 1,
+          "nodes": 2816,
+          "jsEventListeners": 648
+        }
+      ],
+      "qa": {
+        "carousel": "PASS",
+        "detailBack": "PASS"
+      },
+      "visual": [
+        {
+          "pixels": 2073600,
+          "changed": 0,
+          "over2": 0,
+          "over10": 0,
+          "max": 0
+        },
+        {
+          "pixels": 2073600,
+          "changed": 0,
+          "over2": 0,
+          "over10": 0,
+          "max": 0
+        },
+        {
+          "pixels": 2073600,
+          "changed": 0,
+          "over2": 0,
+          "over10": 0,
+          "max": 0
+        },
+        {
+          "pixels": 2073600,
+          "changed": 0,
+          "over2": 0,
+          "over10": 0,
+          "max": 0
+        }
+      ]
+    },
+    {
+      "kind": "glass010isolated",
+      "width": 3840,
+      "rate": 4,
+      "reverse": true,
+      "variant": "simple",
+      "style": {
+        "aside": {
+          "rect": [
+            41.5625,
+            25.90625,
+            621.125,
+            2108.1875
+          ],
+          "background": "radial-gradient(42% 13% at 39% 93%, rgba(255, 178, 91, 0.8) 0%, rgba(216, 126, 60, 0.44) 24%, rgba(166, 92, 57, 0.173) 59%, rgba(0, 0, 0, 0) 100%) repeat scroll 0% 0% / auto padding-box border-box, radial-gradient(65% 16% at 0% 9%, rgba(184, 107, 61, 0.26), rgba(0, 0, 0, 0) 100%) repeat scroll 0% 0% / auto padding-box border-box, radial-gradient(55% 18% at 100% 34%, rgba(181, 105, 67, 0.22), rgba(0, 0, 0, 0) 100%) repeat scroll 0% 0% / auto padding-box border-box, linear-gradient(145deg, rgba(255, 255, 255, 0.118), rgba(255, 255, 255, 0.043) 48%, rgba(255, 255, 255, 0.086)) repeat scroll 0% 0% / auto padding-box border-box, rgba(26, 27, 29, 0.514) none repeat scroll 0% 0% / auto padding-box border-box",
+          "filter": "none",
+          "backdrop": "blur(32px) saturate(1.5)",
+          "shadow": "rgba(255, 255, 255, 0.2) 0px 1px 3px 0px inset, rgba(255, 255, 255, 0.133) 0px -1px 4px 0px inset, rgba(0, 0, 0, 0.333) 0px 12px 40px 0px",
+          "radius": "78.5076px"
+        },
+        "nav": {
+          "rect": [
+            42.5625,
+            273.953125,
+            619.125,
+            1859.140625
+          ],
+          "background": "rgba(0, 0, 0, 0) none repeat scroll 0% 0% / auto padding-box border-box",
+          "filter": "none",
+          "backdrop": "none",
+          "shadow": "none",
+          "radius": "0px"
+        },
+        "lens": {
+          "rect": [
+            70.5625,
+            296.953125,
+            564,
+            152
+          ],
+          "background": "radial-gradient(at 2% 54%, rgba(255, 151, 8, 0.89), rgba(239, 145, 15, 0.29) 36%, rgba(0, 0, 0, 0) 73%) repeat scroll 0% 0% / auto padding-box border-box, radial-gradient(at 85% 115%, rgba(255, 169, 22, 0.44), rgba(0, 0, 0, 0) 65%) repeat scroll 0% 0% / auto padding-box border-box, rgba(0, 0, 0, 0) linear-gradient(155deg, rgba(255, 213, 143, 0.21), rgba(255, 255, 255, 0.024) 46%, rgba(217, 141, 37, 0.18)) repeat scroll 0% 0% / auto padding-box border-box",
+          "filter": "none",
+          "backdrop": "none",
+          "shadow": "rgba(255, 241, 207, 0.38) 0px 1px 2px 0px inset, rgba(255, 174, 35, 0.34) 0px -2px 9px 0px inset, rgba(247, 153, 16, 0.43) 0px 0px 10px 0px",
+          "radius": "999px"
+        },
+        "hero": {
+          "rect": [
+            744,
+            0,
+            3034.5625,
+            993.59375
+          ],
+          "background": "rgba(0, 0, 0, 0) none repeat scroll 0% 0% / auto padding-box border-box",
+          "filter": "none",
+          "backdrop": "none",
+          "shadow": "none",
+          "radius": "0px"
+        },
+        "blur": "blur(42px) saturate(1.15)",
+        "mask": "linear-gradient(to right, rgba(0, 0, 0, 0) 5%, rgb(0, 0, 0) 65%), linear-gradient(rgb(0, 0, 0) 0%, rgb(0, 0, 0) 50%, rgba(0, 0, 0, 0) 100%)",
+        "shimmer": [
+          "tv-liquid",
+          "4.8s",
+          "ease-in-out"
+        ]
+      },
+      "isolated": {
+        "events": {
+          "js": {
+            "count": 220,
+            "total_ms": 71.24599999999998,
+            "p95": 1.08
+          },
+          "style": {
+            "count": 95,
+            "total_ms": 83.52900000000002,
+            "p95": 2.069
+          },
+          "layout": {
+            "count": 11,
+            "total_ms": 11.583,
+            "p95": 2.721
+          },
+          "paint": {
+            "count": 83,
+            "total_ms": 37.14400000000002,
+            "p95": 1.609
+          },
+          "raster": {
+            "count": 403,
+            "total_ms": 297.56500000000005,
+            "p95": 2.722
+          },
+          "composite": {
+            "count": 82,
+            "total_ms": 63.56100000000002,
+            "p95": 2.591
+          }
+        },
+        "frames": {
+          "n": 76,
+          "p50": 50,
+          "p95": 66.80000000000109,
+          "p99": 116.70000000000073,
+          "max": 116.70000000000073
+        },
+        "framesPerAnimation": [
+          13,
+          13,
+          13,
+          11,
+          12,
+          14
+        ],
+        "longTasks": 0
+      },
+      "idle": {
+        "events": {
+          "js": {
+            "count": 64,
+            "total_ms": 11.355999999999998,
+            "p95": 0.76
+          },
+          "style": {
+            "count": 29,
+            "total_ms": 11.52,
+            "p95": 1.078
+          },
+          "layout": {
+            "count": 0,
+            "total_ms": 0,
+            "p95": null
+          },
+          "paint": {
+            "count": 0,
+            "total_ms": 0,
+            "p95": null
+          },
+          "raster": {
+            "count": 0,
+            "total_ms": 0,
+            "p95": null
+          },
+          "composite": {
+            "count": 29,
+            "total_ms": 25.212000000000007,
+            "p95": 4.478
+          }
+        },
+        "frames": {
+          "n": 28,
+          "p50": 50,
+          "p95": 83.30000000000018,
+          "p99": 100,
+          "max": 100
+        }
+      },
+      "motion": {
+        "events": {
+          "js": {
+            "count": 485,
+            "total_ms": 348.79499999999996,
+            "p95": 7.052
+          },
+          "style": {
+            "count": 153,
+            "total_ms": 212.0170000000002,
+            "p95": 2.984
+          },
+          "layout": {
+            "count": 67,
+            "total_ms": 57.718,
+            "p95": 1.57
+          },
+          "paint": {
+            "count": 281,
+            "total_ms": 111.54800000000014,
+            "p95": 1.492
+          },
+          "raster": {
+            "count": 687,
+            "total_ms": 696.106,
+            "p95": 4.208
+          },
+          "composite": {
+            "count": 81,
+            "total_ms": 74.50000000000001,
+            "p95": 3.753
+          }
+        },
+        "frames": {
+          "n": 80,
+          "p50": 50.100000000000364,
+          "p95": 66.79999999999973,
+          "p99": 116.60000000000036,
+          "max": 116.60000000000036
+        },
+        "handler": {
+          "n": 40,
+          "p50": 7.300000000046566,
+          "p95": 11.800000000046566,
+          "p99": 13.199999999953434,
+          "max": 13.199999999953434
+        },
+        "longTasks": 0
+      },
+      "sections": {
+        "n": 40,
+        "p50": 267.80000000004657,
+        "p95": 447.39999999990687,
+        "p99": 468.10000000009313,
+        "max": 468.10000000009313
+      },
+      "sectionTrace": {
+        "js": {
+          "count": 1367,
+          "total_ms": 4095.018000000004,
+          "p95": 19.146
+        },
+        "style": {
+          "count": 328,
+          "total_ms": 981.9300000000007,
+          "p95": 12.602
+        },
+        "layout": {
+          "count": 177,
+          "total_ms": 580.7420000000002,
+          "p95": 16.214
+        },
+        "paint": {
+          "count": 220,
+          "total_ms": 302.11099999999993,
+          "p95": 6.545
+        },
+        "raster": {
+          "count": 17858,
+          "total_ms": 15978.743000000035,
+          "p95": 4.954
+        },
+        "composite": {
+          "count": 80,
+          "total_ms": 82.434,
+          "p95": 3.4
+        }
+      },
+      "longTasks": 40,
+      "memory": [
+        {
+          "heap": 2045640,
+          "documents": 1,
+          "nodes": 2040,
+          "jsEventListeners": 446
+        },
+        {
+          "heap": 2240860,
+          "documents": 1,
+          "nodes": 2834,
+          "jsEventListeners": 660
+        }
+      ],
+      "qa": {
+        "carousel": "PASS",
+        "detailBack": "PASS"
+      },
+      "visual": [
+        {
+          "pixels": 8294400,
+          "changed": 39553,
+          "over2": 0,
+          "over10": 0,
+          "max": 2
+        },
+        {
+          "pixels": 8294400,
+          "changed": 52666,
+          "over2": 6,
+          "over10": 0,
+          "max": 3
+        },
+        {
+          "pixels": 8294400,
+          "changed": 57590,
+          "over2": 65,
+          "over10": 0,
+          "max": 4
+        },
+        {
+          "pixels": 8294400,
+          "changed": 26755,
+          "over2": 1,
+          "over10": 0,
+          "max": 3
+        }
+      ]
+    },
+    {
+      "kind": "glass010isolated",
+      "width": 3840,
+      "rate": 4,
+      "reverse": true,
+      "variant": "focus",
+      "style": {
+        "aside": {
+          "rect": [
+            41.5625,
+            25.90625,
+            621.125,
+            2108.1875
+          ],
+          "background": "radial-gradient(42% 13% at 39% 93%, rgba(255, 178, 91, 0.8) 0%, rgba(216, 126, 60, 0.44) 24%, rgba(166, 92, 57, 0.173) 59%, rgba(0, 0, 0, 0) 100%) repeat scroll 0% 0% / auto padding-box border-box, radial-gradient(65% 16% at 0% 9%, rgba(184, 107, 61, 0.26), rgba(0, 0, 0, 0) 100%) repeat scroll 0% 0% / auto padding-box border-box, radial-gradient(55% 18% at 100% 34%, rgba(181, 105, 67, 0.22), rgba(0, 0, 0, 0) 100%) repeat scroll 0% 0% / auto padding-box border-box, linear-gradient(145deg, rgba(255, 255, 255, 0.118), rgba(255, 255, 255, 0.043) 48%, rgba(255, 255, 255, 0.086)) repeat scroll 0% 0% / auto padding-box border-box, rgba(26, 27, 29, 0.514) none repeat scroll 0% 0% / auto padding-box border-box",
+          "filter": "none",
+          "backdrop": "blur(32px) saturate(1.5)",
+          "shadow": "rgba(255, 255, 255, 0.2) 0px 1px 3px 0px inset, rgba(255, 255, 255, 0.133) 0px -1px 4px 0px inset, rgba(0, 0, 0, 0.333) 0px 12px 40px 0px",
+          "radius": "78.5076px"
+        },
+        "nav": {
+          "rect": [
+            42.5625,
+            273.953125,
+            619.125,
+            1859.140625
+          ],
+          "background": "rgba(0, 0, 0, 0) none repeat scroll 0% 0% / auto padding-box border-box",
+          "filter": "none",
+          "backdrop": "none",
+          "shadow": "none",
+          "radius": "0px"
+        },
+        "lens": {
+          "rect": [
+            70.5625,
+            296.953125,
+            564,
+            152
+          ],
+          "background": "radial-gradient(at 2% 54%, rgba(255, 151, 8, 0.89), rgba(239, 145, 15, 0.29) 36%, rgba(0, 0, 0, 0) 73%) repeat scroll 0% 0% / auto padding-box border-box, radial-gradient(at 85% 115%, rgba(255, 169, 22, 0.44), rgba(0, 0, 0, 0) 65%) repeat scroll 0% 0% / auto padding-box border-box, rgba(0, 0, 0, 0) linear-gradient(155deg, rgba(255, 213, 143, 0.21), rgba(255, 255, 255, 0.024) 46%, rgba(217, 141, 37, 0.18)) repeat scroll 0% 0% / auto padding-box border-box",
+          "filter": "none",
+          "backdrop": "none",
+          "shadow": "rgba(255, 241, 207, 0.38) 0px 1px 2px 0px inset, rgba(255, 174, 35, 0.34) 0px -2px 9px 0px inset, rgba(247, 153, 16, 0.43) 0px 0px 10px 0px",
+          "radius": "999px"
+        },
+        "hero": {
+          "rect": [
+            744,
+            0,
+            3034.5625,
+            993.59375
+          ],
+          "background": "rgba(0, 0, 0, 0) none repeat scroll 0% 0% / auto padding-box border-box",
+          "filter": "none",
+          "backdrop": "none",
+          "shadow": "none",
+          "radius": "0px"
+        },
+        "blur": "blur(42px) saturate(1.15)",
+        "mask": "linear-gradient(to right, rgba(0, 0, 0, 0) 5%, rgb(0, 0, 0) 65%), linear-gradient(rgb(0, 0, 0) 0%, rgb(0, 0, 0) 50%, rgba(0, 0, 0, 0) 100%)",
+        "shimmer": [
+          "tv-liquid",
+          "4.8s",
+          "ease-in-out"
+        ]
+      },
+      "isolated": {
+        "events": {
+          "js": {
+            "count": 223,
+            "total_ms": 78.96200000000006,
+            "p95": 0.961
+          },
+          "style": {
+            "count": 97,
+            "total_ms": 101.67000000000003,
+            "p95": 2.373
+          },
+          "layout": {
+            "count": 11,
+            "total_ms": 12.491,
+            "p95": 1.844
+          },
+          "paint": {
+            "count": 83,
+            "total_ms": 37.42500000000002,
+            "p95": 1.594
+          },
+          "raster": {
+            "count": 408,
+            "total_ms": 235.92200000000017,
+            "p95": 2.076
+          },
+          "composite": {
+            "count": 83,
+            "total_ms": 64.89099999999998,
+            "p95": 2.07
+          }
+        },
+        "frames": {
+          "n": 78,
+          "p50": 50,
+          "p95": 66.70000000000073,
+          "p99": 66.80000000000109,
+          "max": 66.80000000000109
+        },
+        "framesPerAnimation": [
+          14,
+          13,
+          13,
+          13,
+          12,
+          13
+        ],
+        "longTasks": 0
+      },
+      "idle": {
+        "events": {
+          "js": {
+            "count": 58,
+            "total_ms": 11.001999999999999,
+            "p95": 0.827
+          },
+          "style": {
+            "count": 29,
+            "total_ms": 12.714000000000004,
+            "p95": 0.835
+          },
+          "layout": {
+            "count": 0,
+            "total_ms": 0,
+            "p95": null
+          },
+          "paint": {
+            "count": 0,
+            "total_ms": 0,
+            "p95": null
+          },
+          "raster": {
+            "count": 0,
+            "total_ms": 0,
+            "p95": null
+          },
+          "composite": {
+            "count": 29,
+            "total_ms": 18.991000000000007,
+            "p95": 1.011
+          }
+        },
+        "frames": {
+          "n": 28,
+          "p50": 50,
+          "p95": 66.70000000000027,
+          "p99": 66.70000000000027,
+          "max": 66.70000000000027
+        }
+      },
+      "motion": {
+        "events": {
+          "js": {
+            "count": 482,
+            "total_ms": 311.4739999999998,
+            "p95": 6.009
+          },
+          "style": {
+            "count": 153,
+            "total_ms": 188.72999999999996,
+            "p95": 2.754
+          },
+          "layout": {
+            "count": 66,
+            "total_ms": 55.013,
+            "p95": 1.297
+          },
+          "paint": {
+            "count": 279,
+            "total_ms": 96.8300000000001,
+            "p95": 1.444
+          },
+          "raster": {
+            "count": 678,
+            "total_ms": 465.31399999999974,
+            "p95": 2.407
+          },
+          "composite": {
+            "count": 81,
+            "total_ms": 62.613000000000014,
+            "p95": 1.471
+          }
+        },
+        "frames": {
+          "n": 80,
+          "p50": 50,
+          "p95": 66.70000000000073,
+          "p99": 100,
+          "max": 100
+        },
+        "handler": {
+          "n": 40,
+          "p50": 5.900000000023283,
+          "p95": 11.199999999953434,
+          "p99": 11.800000000046566,
+          "max": 11.800000000046566
+        },
+        "longTasks": 0
+      },
+      "sections": {
+        "n": 40,
+        "p50": 257.4000000000233,
+        "p95": 420.9000000000233,
+        "p99": 473.19999999995343,
+        "max": 473.19999999995343
+      },
+      "sectionTrace": {
+        "js": {
+          "count": 1339,
+          "total_ms": 4166.178000000008,
+          "p95": 18.95
+        },
+        "style": {
+          "count": 327,
+          "total_ms": 949.0250000000004,
+          "p95": 13.572
+        },
+        "layout": {
+          "count": 182,
+          "total_ms": 622.861,
+          "p95": 14.753
+        },
+        "paint": {
+          "count": 238,
+          "total_ms": 323.6279999999999,
+          "p95": 7
+        },
+        "raster": {
+          "count": 19059,
+          "total_ms": 15762.511000000099,
+          "p95": 4.758
+        },
+        "composite": {
+          "count": 79,
+          "total_ms": 81.03600000000002,
+          "p95": 3.474
+        }
+      },
+      "longTasks": 40,
+      "memory": [
+        {
+          "heap": 2052940,
+          "documents": 1,
+          "nodes": 2046,
+          "jsEventListeners": 446
+        },
+        {
+          "heap": 2287032,
+          "documents": 1,
+          "nodes": 2834,
+          "jsEventListeners": 660
+        }
+      ],
+      "qa": {
+        "carousel": "PASS",
+        "detailBack": "PASS"
+      },
+      "visual": [
+        {
+          "pixels": 8294400,
+          "changed": 39553,
+          "over2": 0,
+          "over10": 0,
+          "max": 2
+        },
+        {
+          "pixels": 8294400,
+          "changed": 52666,
+          "over2": 6,
+          "over10": 0,
+          "max": 3
+        },
+        {
+          "pixels": 8294400,
+          "changed": 57590,
+          "over2": 65,
+          "over10": 0,
+          "max": 4
+        },
+        {
+          "pixels": 8294400,
+          "changed": 26755,
+          "over2": 1,
+          "over10": 0,
+          "max": 3
+        }
+      ]
+    },
+    {
+      "kind": "glass010isolated",
+      "width": 3840,
+      "rate": 4,
+      "reverse": true,
+      "variant": "before",
+      "style": {
+        "aside": {
+          "rect": [
+            41.5625,
+            25.90625,
+            621.125,
+            2108.1875
+          ],
+          "background": "radial-gradient(42% 13% at 39% 93%, rgba(255, 178, 91, 0.8) 0%, rgba(216, 126, 60, 0.44) 24%, rgba(166, 92, 57, 0.173) 59%, rgba(0, 0, 0, 0) 100%) repeat scroll 0% 0% / auto padding-box border-box, radial-gradient(65% 16% at 0% 9%, rgba(184, 107, 61, 0.26), rgba(0, 0, 0, 0) 100%) repeat scroll 0% 0% / auto padding-box border-box, radial-gradient(55% 18% at 100% 34%, rgba(181, 105, 67, 0.22), rgba(0, 0, 0, 0) 100%) repeat scroll 0% 0% / auto padding-box border-box, linear-gradient(145deg, rgba(255, 255, 255, 0.118), rgba(255, 255, 255, 0.043) 48%, rgba(255, 255, 255, 0.086)) repeat scroll 0% 0% / auto padding-box border-box, rgba(26, 27, 29, 0.514) none repeat scroll 0% 0% / auto padding-box border-box",
+          "filter": "none",
+          "backdrop": "blur(32px) saturate(1.5)",
+          "shadow": "rgba(255, 255, 255, 0.2) 0px 1px 3px 0px inset, rgba(255, 255, 255, 0.133) 0px -1px 4px 0px inset, rgba(0, 0, 0, 0.333) 0px 12px 40px 0px",
+          "radius": "78.5076px"
+        },
+        "nav": {
+          "rect": [
+            42.5625,
+            273.953125,
+            619.125,
+            1859.140625
+          ],
+          "background": "rgba(0, 0, 0, 0) none repeat scroll 0% 0% / auto padding-box border-box",
+          "filter": "none",
+          "backdrop": "none",
+          "shadow": "none",
+          "radius": "0px"
+        },
+        "lens": {
+          "rect": [
+            70.5625,
+            296.953125,
+            564,
+            152
+          ],
+          "background": "radial-gradient(at 2% 54%, rgba(255, 151, 8, 0.89), rgba(239, 145, 15, 0.29) 36%, rgba(0, 0, 0, 0) 73%) repeat scroll 0% 0% / auto padding-box border-box, radial-gradient(at 85% 115%, rgba(255, 169, 22, 0.44), rgba(0, 0, 0, 0) 65%) repeat scroll 0% 0% / auto padding-box border-box, rgba(0, 0, 0, 0) linear-gradient(155deg, rgba(255, 213, 143, 0.21), rgba(255, 255, 255, 0.024) 46%, rgba(217, 141, 37, 0.18)) repeat scroll 0% 0% / auto padding-box border-box",
+          "filter": "none",
+          "backdrop": "none",
+          "shadow": "rgba(255, 241, 207, 0.38) 0px 1px 2px 0px inset, rgba(255, 174, 35, 0.34) 0px -2px 9px 0px inset, rgba(247, 153, 16, 0.43) 0px 0px 10px 0px",
+          "radius": "999px"
+        },
+        "hero": {
+          "rect": [
+            744,
+            0,
+            3034.5625,
+            993.59375
+          ],
+          "background": "rgba(0, 0, 0, 0) none repeat scroll 0% 0% / auto padding-box border-box",
+          "filter": "none",
+          "backdrop": "none",
+          "shadow": "none",
+          "radius": "0px"
+        },
+        "blur": "blur(42px) saturate(1.15)",
+        "mask": "linear-gradient(to right, rgba(0, 0, 0, 0) 5%, rgb(0, 0, 0) 65%), linear-gradient(rgb(0, 0, 0) 0%, rgb(0, 0, 0) 50%, rgba(0, 0, 0, 0) 100%)",
+        "shimmer": [
+          "tv-liquid",
+          "4.8s",
+          "ease-in-out"
+        ]
+      },
+      "isolated": {
+        "events": {
+          "js": {
+            "count": 222,
+            "total_ms": 74.22299999999997,
+            "p95": 0.988
+          },
+          "style": {
+            "count": 96,
+            "total_ms": 82.81600000000002,
+            "p95": 2.176
+          },
+          "layout": {
+            "count": 11,
+            "total_ms": 10.752,
+            "p95": 1.638
+          },
+          "paint": {
+            "count": 182,
+            "total_ms": 108.50099999999999,
+            "p95": 1.664
+          },
+          "raster": {
+            "count": 548,
+            "total_ms": 331.6940000000001,
+            "p95": 1.975
+          },
+          "composite": {
+            "count": 82,
+            "total_ms": 81.16200000000003,
+            "p95": 2.633
+          }
+        },
+        "frames": {
+          "n": 77,
+          "p50": 50,
+          "p95": 66.70000000000073,
+          "p99": 116.70000000000073,
+          "max": 116.70000000000073
+        },
+        "framesPerAnimation": [
+          12,
+          13,
+          13,
+          13,
+          13,
+          13
+        ],
+        "longTasks": 0
+      },
+      "idle": {
+        "events": {
+          "js": {
+            "count": 56,
+            "total_ms": 10.96,
+            "p95": 0.77
+          },
+          "style": {
+            "count": 28,
+            "total_ms": 13.627999999999997,
+            "p95": 0.938
+          },
+          "layout": {
+            "count": 0,
+            "total_ms": 0,
+            "p95": null
+          },
+          "paint": {
+            "count": 0,
+            "total_ms": 0,
+            "p95": null
+          },
+          "raster": {
+            "count": 0,
+            "total_ms": 0,
+            "p95": null
+          },
+          "composite": {
+            "count": 27,
+            "total_ms": 16.909000000000002,
+            "p95": 1.332
+          }
+        },
+        "frames": {
+          "n": 27,
+          "p50": 50,
+          "p95": 83.29999999999995,
+          "p99": 83.40000000000009,
+          "max": 83.40000000000009
+        }
+      },
+      "motion": {
+        "events": {
+          "js": {
+            "count": 482,
+            "total_ms": 287.34499999999974,
+            "p95": 5.626
+          },
+          "style": {
+            "count": 153,
+            "total_ms": 149.68399999999997,
+            "p95": 2.002
+          },
+          "layout": {
+            "count": 65,
+            "total_ms": 56.416,
+            "p95": 1.554
+          },
+          "paint": {
+            "count": 238,
+            "total_ms": 83.785,
+            "p95": 1.312
+          },
+          "raster": {
+            "count": 691,
+            "total_ms": 478.14199999999994,
+            "p95": 2.452
+          },
+          "composite": {
+            "count": 81,
+            "total_ms": 77.42600000000002,
+            "p95": 2.92
+          }
+        },
+        "frames": {
+          "n": 80,
+          "p50": 50,
+          "p95": 66.70000000000073,
+          "p99": 116.70000000000027,
+          "max": 116.70000000000027
+        },
+        "handler": {
+          "n": 40,
+          "p50": 5.5,
+          "p95": 9.900000000023283,
+          "p99": 10.599999999976717,
+          "max": 10.599999999976717
+        },
+        "longTasks": 0
+      },
+      "sections": {
+        "n": 40,
+        "p50": 259.4000000000233,
+        "p95": 419.39999999990687,
+        "p99": 450.9000000000233,
+        "max": 450.9000000000233
+      },
+      "sectionTrace": {
+        "js": {
+          "count": 1371,
+          "total_ms": 3874.431000000011,
+          "p95": 16.454
+        },
+        "style": {
+          "count": 330,
+          "total_ms": 911.1449999999995,
+          "p95": 13.787
+        },
+        "layout": {
+          "count": 185,
+          "total_ms": 558.4919999999995,
+          "p95": 17.247
+        },
+        "paint": {
+          "count": 220,
+          "total_ms": 292.7069999999999,
+          "p95": 5.706
+        },
+        "raster": {
+          "count": 18282,
+          "total_ms": 15541.812000000014,
+          "p95": 4.746
+        },
+        "composite": {
+          "count": 79,
+          "total_ms": 65.775,
+          "p95": 2.995
+        }
+      },
+      "longTasks": 40,
+      "memory": [
+        {
+          "heap": 2066740,
+          "documents": 1,
+          "nodes": 2034,
+          "jsEventListeners": 446
+        },
+        {
+          "heap": 2286316,
+          "documents": 1,
+          "nodes": 2822,
+          "jsEventListeners": 660
+        }
+      ],
+      "qa": {
+        "carousel": "PASS",
+        "detailBack": "PASS"
+      },
+      "visual": [
+        {
+          "pixels": 8294400,
+          "changed": 0,
+          "over2": 0,
+          "over10": 0,
+          "max": 0
+        },
+        {
+          "pixels": 8294400,
+          "changed": 0,
+          "over2": 0,
+          "over10": 0,
+          "max": 0
+        },
+        {
+          "pixels": 8294400,
+          "changed": 0,
+          "over2": 0,
+          "over10": 0,
+          "max": 0
+        },
+        {
+          "pixels": 8294400,
+          "changed": 0,
+          "over2": 0,
+          "over10": 0,
+          "max": 0
+        }
+      ]
+    },
+    {
+      "kind": "glass010isolated",
+      "width": 1920,
+      "rate": 4,
+      "reverse": false,
+      "variant": "before",
+      "style": {
+        "aside": {
+          "rect": [
+            20.78125,
+            12.953125,
+            310.5625,
+            1054.09375
+          ],
+          "background": "radial-gradient(42% 13% at 39% 93%, rgba(255, 178, 91, 0.8) 0%, rgba(216, 126, 60, 0.44) 24%, rgba(166, 92, 57, 0.173) 59%, rgba(0, 0, 0, 0) 100%) repeat scroll 0% 0% / auto padding-box border-box, radial-gradient(65% 16% at 0% 9%, rgba(184, 107, 61, 0.26), rgba(0, 0, 0, 0) 100%) repeat scroll 0% 0% / auto padding-box border-box, radial-gradient(55% 18% at 100% 34%, rgba(181, 105, 67, 0.22), rgba(0, 0, 0, 0) 100%) repeat scroll 0% 0% / auto padding-box border-box, linear-gradient(145deg, rgba(255, 255, 255, 0.118), rgba(255, 255, 255, 0.043) 48%, rgba(255, 255, 255, 0.086)) repeat scroll 0% 0% / auto padding-box border-box, rgba(26, 27, 29, 0.514) none repeat scroll 0% 0% / auto padding-box border-box",
+          "filter": "none",
+          "backdrop": "blur(32px) saturate(1.5)",
+          "shadow": "rgba(255, 255, 255, 0.2) 0px 1px 3px 0px inset, rgba(255, 255, 255, 0.133) 0px -1px 4px 0px inset, rgba(0, 0, 0, 0.333) 0px 12px 40px 0px",
+          "radius": "39.2538px"
+        },
+        "nav": {
+          "rect": [
+            21.78125,
+            137.46875,
+            308.5625,
+            928.578125
+          ],
+          "background": "rgba(0, 0, 0, 0) none repeat scroll 0% 0% / auto padding-box border-box",
+          "filter": "none",
+          "backdrop": "none",
+          "shadow": "none",
+          "radius": "0px"
+        },
+        "lens": {
+          "rect": [
+            35.78125,
+            149.46875,
+            281,
+            76
+          ],
+          "background": "radial-gradient(at 2% 54%, rgba(255, 151, 8, 0.89), rgba(239, 145, 15, 0.29) 36%, rgba(0, 0, 0, 0) 73%) repeat scroll 0% 0% / auto padding-box border-box, radial-gradient(at 85% 115%, rgba(255, 169, 22, 0.44), rgba(0, 0, 0, 0) 65%) repeat scroll 0% 0% / auto padding-box border-box, rgba(0, 0, 0, 0) linear-gradient(155deg, rgba(255, 213, 143, 0.21), rgba(255, 255, 255, 0.024) 46%, rgba(217, 141, 37, 0.18)) repeat scroll 0% 0% / auto padding-box border-box",
+          "filter": "none",
+          "backdrop": "none",
+          "shadow": "rgba(255, 241, 207, 0.38) 0px 1px 2px 0px inset, rgba(255, 174, 35, 0.34) 0px -2px 9px 0px inset, rgba(247, 153, 16, 0.43) 0px 0px 10px 0px",
+          "radius": "999px"
+        },
+        "hero": {
+          "rect": [
+            372,
+            0,
+            1517.28125,
+            496.796875
+          ],
+          "background": "rgba(0, 0, 0, 0) none repeat scroll 0% 0% / auto padding-box border-box",
+          "filter": "none",
+          "backdrop": "none",
+          "shadow": "none",
+          "radius": "0px"
+        },
+        "blur": "blur(42px) saturate(1.15)",
+        "mask": "linear-gradient(to right, rgba(0, 0, 0, 0) 5%, rgb(0, 0, 0) 65%), linear-gradient(rgb(0, 0, 0) 0%, rgb(0, 0, 0) 50%, rgba(0, 0, 0, 0) 100%)",
+        "shimmer": [
+          "tv-liquid",
+          "4.8s",
+          "ease-in-out"
+        ]
+      },
+      "isolated": {
+        "events": {
+          "js": {
+            "count": 485,
+            "total_ms": 145.8090000000001,
+            "p95": 0.925
+          },
+          "style": {
+            "count": 227,
+            "total_ms": 167.80899999999988,
+            "p95": 1.784
+          },
+          "layout": {
+            "count": 11,
+            "total_ms": 10.443999999999999,
+            "p95": 1.709
+          },
+          "paint": {
+            "count": 447,
+            "total_ms": 302.44199999999995,
+            "p95": 1.676
+          },
+          "raster": {
+            "count": 361,
+            "total_ms": 269.60300000000007,
+            "p95": 1.294
+          },
+          "composite": {
+            "count": 214,
+            "total_ms": 249.4320000000002,
+            "p95": 2.782
+          }
+        },
+        "frames": {
+          "n": 208,
+          "p50": 16.699999999999818,
+          "p95": 33.399999999999636,
+          "p99": 33.400000000001455,
+          "max": 50.100000000000364
+        },
+        "framesPerAnimation": [
+          35,
+          36,
+          36,
+          35,
+          33,
+          33
+        ],
+        "longTasks": 0
+      },
+      "idle": {
+        "events": {
+          "js": {
+            "count": 146,
+            "total_ms": 33.08900000000001,
+            "p95": 0.721
+          },
+          "style": {
+            "count": 73,
+            "total_ms": 27.025000000000016,
+            "p95": 0.917
+          },
+          "layout": {
+            "count": 0,
+            "total_ms": 0,
+            "p95": null
+          },
+          "paint": {
+            "count": 0,
+            "total_ms": 0,
+            "p95": null
+          },
+          "raster": {
+            "count": 0,
+            "total_ms": 0,
+            "p95": null
+          },
+          "composite": {
+            "count": 73,
+            "total_ms": 56.647999999999996,
+            "p95": 1.287
+          }
+        },
+        "frames": {
+          "n": 72,
+          "p50": 16.700000000000045,
+          "p95": 33.40000000000009,
+          "p99": 50,
+          "max": 50
+        }
+      },
+      "motion": {
+        "events": {
+          "js": {
+            "count": 486,
+            "total_ms": 342.4269999999998,
+            "p95": 7.247
+          },
+          "style": {
+            "count": 153,
+            "total_ms": 181.81099999999998,
+            "p95": 2.058
+          },
+          "layout": {
+            "count": 60,
+            "total_ms": 52.868,
+            "p95": 1.422
+          },
+          "paint": {
+            "count": 229,
+            "total_ms": 96.29200000000003,
+            "p95": 1.547
+          },
+          "raster": {
+            "count": 293,
+            "total_ms": 101.861,
+            "p95": 0.928
+          },
+          "composite": {
+            "count": 81,
+            "total_ms": 114.48599999999999,
+            "p95": 2.243
+          }
+        },
+        "frames": {
+          "n": 80,
+          "p50": 16.699999999999818,
+          "p95": 49.900000000000546,
+          "p99": 50,
+          "max": 50
+        },
+        "handler": {
+          "n": 40,
+          "p50": 7.100000000005821,
+          "p95": 9.700000000011642,
+          "p99": 11.200000000011642,
+          "max": 11.200000000011642
+        },
+        "longTasks": 0
+      },
+      "sections": {
+        "n": 40,
+        "p50": 214.5,
+        "p95": 317.70000000001164,
+        "p99": 364,
+        "max": 364
+      },
+      "sectionTrace": {
+        "js": {
+          "count": 1537,
+          "total_ms": 7739.704000000013,
+          "p95": 25.539
+        },
+        "style": {
+          "count": 350,
+          "total_ms": 1710.451000000001,
+          "p95": 28.44
+        },
+        "layout": {
+          "count": 193,
+          "total_ms": 1148.983,
+          "p95": 41.175
+        },
+        "paint": {
+          "count": 212,
+          "total_ms": 549.7819999999998,
+          "p95": 14.492
+        },
+        "raster": {
+          "count": 4407,
+          "total_ms": 10109.822999999997,
+          "p95": 8.889
+        },
+        "composite": {
+          "count": 80,
+          "total_ms": 104.26100000000005,
+          "p95": 4.019
+        }
+      },
+      "longTasks": 50,
+      "memory": [
+        {
+          "heap": 2044928,
+          "documents": 1,
+          "nodes": 2013,
+          "jsEventListeners": 416
+        },
+        {
+          "heap": 2247812,
+          "documents": 1,
+          "nodes": 2801,
+          "jsEventListeners": 618
+        }
+      ],
+      "qa": {
+        "carousel": "PASS",
+        "detailBack": "PASS"
+      },
+      "visual": [
+        {
+          "pixels": 2073600,
+          "changed": 0,
+          "over2": 0,
+          "over10": 0,
+          "max": 0
+        },
+        {
+          "pixels": 2073600,
+          "changed": 0,
+          "over2": 0,
+          "over10": 0,
+          "max": 0
+        },
+        {
+          "pixels": 2073600,
+          "changed": 0,
+          "over2": 0,
+          "over10": 0,
+          "max": 0
+        },
+        {
+          "pixels": 2073600,
+          "changed": 0,
+          "over2": 0,
+          "over10": 0,
+          "max": 0
+        }
+      ]
+    },
+    {
+      "kind": "glass010isolated",
+      "width": 1920,
+      "rate": 4,
+      "reverse": false,
+      "variant": "focus",
+      "style": {
+        "aside": {
+          "rect": [
+            20.78125,
+            12.953125,
+            310.5625,
+            1054.09375
+          ],
+          "background": "radial-gradient(42% 13% at 39% 93%, rgba(255, 178, 91, 0.8) 0%, rgba(216, 126, 60, 0.44) 24%, rgba(166, 92, 57, 0.173) 59%, rgba(0, 0, 0, 0) 100%) repeat scroll 0% 0% / auto padding-box border-box, radial-gradient(65% 16% at 0% 9%, rgba(184, 107, 61, 0.26), rgba(0, 0, 0, 0) 100%) repeat scroll 0% 0% / auto padding-box border-box, radial-gradient(55% 18% at 100% 34%, rgba(181, 105, 67, 0.22), rgba(0, 0, 0, 0) 100%) repeat scroll 0% 0% / auto padding-box border-box, linear-gradient(145deg, rgba(255, 255, 255, 0.118), rgba(255, 255, 255, 0.043) 48%, rgba(255, 255, 255, 0.086)) repeat scroll 0% 0% / auto padding-box border-box, rgba(26, 27, 29, 0.514) none repeat scroll 0% 0% / auto padding-box border-box",
+          "filter": "none",
+          "backdrop": "blur(32px) saturate(1.5)",
+          "shadow": "rgba(255, 255, 255, 0.2) 0px 1px 3px 0px inset, rgba(255, 255, 255, 0.133) 0px -1px 4px 0px inset, rgba(0, 0, 0, 0.333) 0px 12px 40px 0px",
+          "radius": "39.2538px"
+        },
+        "nav": {
+          "rect": [
+            21.78125,
+            137.46875,
+            308.5625,
+            928.578125
+          ],
+          "background": "rgba(0, 0, 0, 0) none repeat scroll 0% 0% / auto padding-box border-box",
+          "filter": "none",
+          "backdrop": "none",
+          "shadow": "none",
+          "radius": "0px"
+        },
+        "lens": {
+          "rect": [
+            35.78125,
+            149.46875,
+            281,
+            76
+          ],
+          "background": "radial-gradient(at 2% 54%, rgba(255, 151, 8, 0.89), rgba(239, 145, 15, 0.29) 36%, rgba(0, 0, 0, 0) 73%) repeat scroll 0% 0% / auto padding-box border-box, radial-gradient(at 85% 115%, rgba(255, 169, 22, 0.44), rgba(0, 0, 0, 0) 65%) repeat scroll 0% 0% / auto padding-box border-box, rgba(0, 0, 0, 0) linear-gradient(155deg, rgba(255, 213, 143, 0.21), rgba(255, 255, 255, 0.024) 46%, rgba(217, 141, 37, 0.18)) repeat scroll 0% 0% / auto padding-box border-box",
+          "filter": "none",
+          "backdrop": "none",
+          "shadow": "rgba(255, 241, 207, 0.38) 0px 1px 2px 0px inset, rgba(255, 174, 35, 0.34) 0px -2px 9px 0px inset, rgba(247, 153, 16, 0.43) 0px 0px 10px 0px",
+          "radius": "999px"
+        },
+        "hero": {
+          "rect": [
+            372,
+            0,
+            1517.28125,
+            496.796875
+          ],
+          "background": "rgba(0, 0, 0, 0) none repeat scroll 0% 0% / auto padding-box border-box",
+          "filter": "none",
+          "backdrop": "none",
+          "shadow": "none",
+          "radius": "0px"
+        },
+        "blur": "blur(42px) saturate(1.15)",
+        "mask": "linear-gradient(to right, rgba(0, 0, 0, 0) 5%, rgb(0, 0, 0) 65%), linear-gradient(rgb(0, 0, 0) 0%, rgb(0, 0, 0) 50%, rgba(0, 0, 0, 0) 100%)",
+        "shimmer": [
+          "tv-liquid",
+          "4.8s",
+          "ease-in-out"
+        ]
+      },
+      "isolated": {
+        "events": {
+          "js": {
+            "count": 505,
+            "total_ms": 124.462,
+            "p95": 0.815
+          },
+          "style": {
+            "count": 238,
+            "total_ms": 218.85900000000004,
+            "p95": 2.042
+          },
+          "layout": {
+            "count": 11,
+            "total_ms": 10.777000000000001,
+            "p95": 1.433
+          },
+          "paint": {
+            "count": 178,
+            "total_ms": 84.14900000000002,
+            "p95": 1.356
+          },
+          "raster": {
+            "count": 176,
+            "total_ms": 110.89899999999994,
+            "p95": 1.358
+          },
+          "composite": {
+            "count": 224,
+            "total_ms": 182.562,
+            "p95": 1.532
+          }
+        },
+        "frames": {
+          "n": 218,
+          "p50": 16.699999999999818,
+          "p95": 33.399999999999636,
+          "p99": 33.400000000000546,
+          "max": 50
+        },
+        "framesPerAnimation": [
+          35,
+          36,
+          38,
+          35,
+          38,
+          36
+        ],
+        "longTasks": 0
+      },
+      "idle": {
+        "events": {
+          "js": {
+            "count": 164,
+            "total_ms": 25.622000000000007,
+            "p95": 0.733
+          },
+          "style": {
+            "count": 82,
+            "total_ms": 32.047999999999995,
+            "p95": 0.915
+          },
+          "layout": {
+            "count": 0,
+            "total_ms": 0,
+            "p95": null
+          },
+          "paint": {
+            "count": 0,
+            "total_ms": 0,
+            "p95": null
+          },
+          "raster": {
+            "count": 0,
+            "total_ms": 0,
+            "p95": null
+          },
+          "composite": {
+            "count": 82,
+            "total_ms": 53.644999999999996,
+            "p95": 1.171
+          }
+        },
+        "frames": {
+          "n": 81,
+          "p50": 16.699999999999818,
+          "p95": 33.30000000000018,
+          "p99": 33.40000000000009,
+          "max": 33.40000000000009
+        }
+      },
+      "motion": {
+        "events": {
+          "js": {
+            "count": 486,
+            "total_ms": 323.7389999999995,
+            "p95": 7.181
+          },
+          "style": {
+            "count": 153,
+            "total_ms": 169.75699999999995,
+            "p95": 2.1
+          },
+          "layout": {
+            "count": 55,
+            "total_ms": 52.31499999999999,
+            "p95": 1.502
+          },
+          "paint": {
+            "count": 231,
+            "total_ms": 85.16700000000007,
+            "p95": 1.548
+          },
+          "raster": {
+            "count": 259,
+            "total_ms": 70.34299999999998,
+            "p95": 0.697
+          },
+          "composite": {
+            "count": 81,
+            "total_ms": 82.499,
+            "p95": 1.764
+          }
+        },
+        "frames": {
+          "n": 80,
+          "p50": 16.699999999999818,
+          "p95": 33.399999999999636,
+          "p99": 50.100000000000364,
+          "max": 50.100000000000364
+        },
+        "handler": {
+          "n": 40,
+          "p50": 6.800000000017462,
+          "p95": 9.39999999999418,
+          "p99": 9.700000000011642,
+          "max": 9.700000000011642
+        },
+        "longTasks": 0
+      },
+      "sections": {
+        "n": 40,
+        "p50": 169.10000000000582,
+        "p95": 212.80000000001746,
+        "p99": 231,
+        "max": 231
+      },
+      "sectionTrace": {
+        "js": {
+          "count": 1381,
+          "total_ms": 5954.842000000003,
+          "p95": 23.69
+        },
+        "style": {
+          "count": 329,
+          "total_ms": 1424.3090000000002,
+          "p95": 26.286
+        },
+        "layout": {
+          "count": 194,
+          "total_ms": 925.5209999999996,
+          "p95": 31.232
+        },
+        "paint": {
+          "count": 234,
+          "total_ms": 516.044,
+          "p95": 12.895
+        },
+        "raster": {
+          "count": 5759,
+          "total_ms": 7248.330999999991,
+          "p95": 5.181
+        },
+        "composite": {
+          "count": 79,
+          "total_ms": 96.90999999999998,
+          "p95": 2.98
+        }
+      },
+      "longTasks": 40,
+      "memory": [
+        {
+          "heap": 2045452,
+          "documents": 1,
+          "nodes": 2040,
+          "jsEventListeners": 446
+        },
+        {
+          "heap": 2281120,
+          "documents": 1,
+          "nodes": 2834,
+          "jsEventListeners": 660
+        }
+      ],
+      "qa": {
+        "carousel": "PASS",
+        "detailBack": "PASS"
+      },
+      "visual": [
+        {
+          "pixels": 2073600,
+          "changed": 3073,
+          "over2": 0,
+          "over10": 0,
+          "max": 2
+        },
+        {
+          "pixels": 2073600,
+          "changed": 6771,
+          "over2": 0,
+          "over10": 0,
+          "max": 2
+        },
+        {
+          "pixels": 2073600,
+          "changed": 8971,
+          "over2": 1,
+          "over10": 0,
+          "max": 3
+        },
+        {
+          "pixels": 2073600,
+          "changed": 9090,
+          "over2": 0,
+          "over10": 0,
+          "max": 2
+        }
+      ]
+    },
+    {
+      "kind": "glass010isolated",
+      "width": 1920,
+      "rate": 4,
+      "reverse": false,
+      "variant": "simple",
+      "style": {
+        "aside": {
+          "rect": [
+            20.78125,
+            12.953125,
+            310.5625,
+            1054.09375
+          ],
+          "background": "radial-gradient(42% 13% at 39% 93%, rgba(255, 178, 91, 0.8) 0%, rgba(216, 126, 60, 0.44) 24%, rgba(166, 92, 57, 0.173) 59%, rgba(0, 0, 0, 0) 100%) repeat scroll 0% 0% / auto padding-box border-box, radial-gradient(65% 16% at 0% 9%, rgba(184, 107, 61, 0.26), rgba(0, 0, 0, 0) 100%) repeat scroll 0% 0% / auto padding-box border-box, radial-gradient(55% 18% at 100% 34%, rgba(181, 105, 67, 0.22), rgba(0, 0, 0, 0) 100%) repeat scroll 0% 0% / auto padding-box border-box, linear-gradient(145deg, rgba(255, 255, 255, 0.118), rgba(255, 255, 255, 0.043) 48%, rgba(255, 255, 255, 0.086)) repeat scroll 0% 0% / auto padding-box border-box, rgba(26, 27, 29, 0.514) none repeat scroll 0% 0% / auto padding-box border-box",
+          "filter": "none",
+          "backdrop": "blur(32px) saturate(1.5)",
+          "shadow": "rgba(255, 255, 255, 0.2) 0px 1px 3px 0px inset, rgba(255, 255, 255, 0.133) 0px -1px 4px 0px inset, rgba(0, 0, 0, 0.333) 0px 12px 40px 0px",
+          "radius": "39.2538px"
+        },
+        "nav": {
+          "rect": [
+            21.78125,
+            137.46875,
+            308.5625,
+            928.578125
+          ],
+          "background": "rgba(0, 0, 0, 0) none repeat scroll 0% 0% / auto padding-box border-box",
+          "filter": "none",
+          "backdrop": "none",
+          "shadow": "none",
+          "radius": "0px"
+        },
+        "lens": {
+          "rect": [
+            35.78125,
+            149.46875,
+            281,
+            76
+          ],
+          "background": "radial-gradient(at 2% 54%, rgba(255, 151, 8, 0.89), rgba(239, 145, 15, 0.29) 36%, rgba(0, 0, 0, 0) 73%) repeat scroll 0% 0% / auto padding-box border-box, radial-gradient(at 85% 115%, rgba(255, 169, 22, 0.44), rgba(0, 0, 0, 0) 65%) repeat scroll 0% 0% / auto padding-box border-box, rgba(0, 0, 0, 0) linear-gradient(155deg, rgba(255, 213, 143, 0.21), rgba(255, 255, 255, 0.024) 46%, rgba(217, 141, 37, 0.18)) repeat scroll 0% 0% / auto padding-box border-box",
+          "filter": "none",
+          "backdrop": "none",
+          "shadow": "rgba(255, 241, 207, 0.38) 0px 1px 2px 0px inset, rgba(255, 174, 35, 0.34) 0px -2px 9px 0px inset, rgba(247, 153, 16, 0.43) 0px 0px 10px 0px",
+          "radius": "999px"
+        },
+        "hero": {
+          "rect": [
+            372,
+            0,
+            1517.28125,
+            496.796875
+          ],
+          "background": "rgba(0, 0, 0, 0) none repeat scroll 0% 0% / auto padding-box border-box",
+          "filter": "none",
+          "backdrop": "none",
+          "shadow": "none",
+          "radius": "0px"
+        },
+        "blur": "blur(42px) saturate(1.15)",
+        "mask": "linear-gradient(to right, rgba(0, 0, 0, 0) 5%, rgb(0, 0, 0) 65%), linear-gradient(rgb(0, 0, 0) 0%, rgb(0, 0, 0) 50%, rgba(0, 0, 0, 0) 100%)",
+        "shimmer": [
+          "tv-liquid",
+          "4.8s",
+          "ease-in-out"
+        ]
+      },
+      "isolated": {
+        "events": {
+          "js": {
+            "count": 521,
+            "total_ms": 110.33500000000012,
+            "p95": 0.769
+          },
+          "style": {
+            "count": 245,
+            "total_ms": 217.7000000000001,
+            "p95": 1.948
+          },
+          "layout": {
+            "count": 11,
+            "total_ms": 10.832,
+            "p95": 1.406
+          },
+          "paint": {
+            "count": 179,
+            "total_ms": 83.88200000000005,
+            "p95": 1.52
+          },
+          "raster": {
+            "count": 177,
+            "total_ms": 118.24199999999998,
+            "p95": 1.517
+          },
+          "composite": {
+            "count": 232,
+            "total_ms": 182.26900000000003,
+            "p95": 1.605
+          }
+        },
+        "frames": {
+          "n": 226,
+          "p50": 16.699999999999818,
+          "p95": 33.30000000000109,
+          "p99": 33.399999999999636,
+          "max": 49.900000000000546
+        },
+        "framesPerAnimation": [
+          37,
+          37,
+          38,
+          40,
+          37,
+          37
+        ],
+        "longTasks": 0
+      },
+      "idle": {
+        "events": {
+          "js": {
+            "count": 152,
+            "total_ms": 24.614000000000004,
+            "p95": 0.52
+          },
+          "style": {
+            "count": 76,
+            "total_ms": 25.815,
+            "p95": 0.913
+          },
+          "layout": {
+            "count": 0,
+            "total_ms": 0,
+            "p95": null
+          },
+          "paint": {
+            "count": 0,
+            "total_ms": 0,
+            "p95": null
+          },
+          "raster": {
+            "count": 0,
+            "total_ms": 0,
+            "p95": null
+          },
+          "composite": {
+            "count": 76,
+            "total_ms": 48.17399999999998,
+            "p95": 1.083
+          }
+        },
+        "frames": {
+          "n": 75,
+          "p50": 16.699999999999818,
+          "p95": 33.40000000000009,
+          "p99": 50.09999999999991,
+          "max": 50.09999999999991
+        }
+      },
+      "motion": {
+        "events": {
+          "js": {
+            "count": 486,
+            "total_ms": 338.2449999999999,
+            "p95": 7.328
+          },
+          "style": {
+            "count": 153,
+            "total_ms": 200.37399999999994,
+            "p95": 2.523
+          },
+          "layout": {
+            "count": 55,
+            "total_ms": 47.308,
+            "p95": 1.512
+          },
+          "paint": {
+            "count": 261,
+            "total_ms": 104.57000000000005,
+            "p95": 1.587
+          },
+          "raster": {
+            "count": 299,
+            "total_ms": 93.30099999999999,
+            "p95": 0.848
+          },
+          "composite": {
+            "count": 82,
+            "total_ms": 91.28200000000001,
+            "p95": 1.744
+          }
+        },
+        "frames": {
+          "n": 80,
+          "p50": 16.699999999999818,
+          "p95": 33.400000000000546,
+          "p99": 50.09999999999991,
+          "max": 50.09999999999991
+        },
+        "handler": {
+          "n": 40,
+          "p50": 7.399999999994179,
+          "p95": 10.099999999976717,
+          "p99": 11.60000000000582,
+          "max": 11.60000000000582
+        },
+        "longTasks": 0
+      },
+      "sections": {
+        "n": 40,
+        "p50": 148.29999999998836,
+        "p95": 222.89999999999418,
+        "p99": 256,
+        "max": 256
+      },
+      "sectionTrace": {
+        "js": {
+          "count": 1379,
+          "total_ms": 5803.197999999998,
+          "p95": 21.832
+        },
+        "style": {
+          "count": 332,
+          "total_ms": 1419.615,
+          "p95": 24.436
+        },
+        "layout": {
+          "count": 193,
+          "total_ms": 960.3090000000002,
+          "p95": 32.266
+        },
+        "paint": {
+          "count": 208,
+          "total_ms": 460.71899999999994,
+          "p95": 12.292
+        },
+        "raster": {
+          "count": 5371,
+          "total_ms": 7076.7739999999985,
+          "p95": 6.105
+        },
+        "composite": {
+          "count": 79,
+          "total_ms": 84.81299999999995,
+          "p95": 3.261
+        }
+      },
+      "longTasks": 38,
+      "memory": [
+        {
+          "heap": 2045652,
+          "documents": 1,
+          "nodes": 2040,
+          "jsEventListeners": 446
+        },
+        {
+          "heap": 2253868,
+          "documents": 1,
+          "nodes": 2834,
+          "jsEventListeners": 660
+        }
+      ],
+      "qa": {
+        "carousel": "PASS",
+        "detailBack": "PASS"
+      },
+      "visual": [
+        {
+          "pixels": 2073600,
+          "changed": 3073,
+          "over2": 0,
+          "over10": 0,
+          "max": 2
+        },
+        {
+          "pixels": 2073600,
+          "changed": 6771,
+          "over2": 0,
+          "over10": 0,
+          "max": 2
+        },
+        {
+          "pixels": 2073600,
+          "changed": 8971,
+          "over2": 1,
+          "over10": 0,
+          "max": 3
+        },
+        {
+          "pixels": 2073600,
+          "changed": 9090,
+          "over2": 0,
+          "over10": 0,
+          "max": 2
+        }
+      ]
+    },
+    {
+      "kind": "glass010isolated",
+      "width": 3840,
+      "rate": 4,
+      "reverse": false,
+      "variant": "before",
+      "style": {
+        "aside": {
+          "rect": [
+            41.5625,
+            25.90625,
+            621.125,
+            2108.1875
+          ],
+          "background": "radial-gradient(42% 13% at 39% 93%, rgba(255, 178, 91, 0.8) 0%, rgba(216, 126, 60, 0.44) 24%, rgba(166, 92, 57, 0.173) 59%, rgba(0, 0, 0, 0) 100%) repeat scroll 0% 0% / auto padding-box border-box, radial-gradient(65% 16% at 0% 9%, rgba(184, 107, 61, 0.26), rgba(0, 0, 0, 0) 100%) repeat scroll 0% 0% / auto padding-box border-box, radial-gradient(55% 18% at 100% 34%, rgba(181, 105, 67, 0.22), rgba(0, 0, 0, 0) 100%) repeat scroll 0% 0% / auto padding-box border-box, linear-gradient(145deg, rgba(255, 255, 255, 0.118), rgba(255, 255, 255, 0.043) 48%, rgba(255, 255, 255, 0.086)) repeat scroll 0% 0% / auto padding-box border-box, rgba(26, 27, 29, 0.514) none repeat scroll 0% 0% / auto padding-box border-box",
+          "filter": "none",
+          "backdrop": "blur(32px) saturate(1.5)",
+          "shadow": "rgba(255, 255, 255, 0.2) 0px 1px 3px 0px inset, rgba(255, 255, 255, 0.133) 0px -1px 4px 0px inset, rgba(0, 0, 0, 0.333) 0px 12px 40px 0px",
+          "radius": "78.5076px"
+        },
+        "nav": {
+          "rect": [
+            42.5625,
+            273.953125,
+            619.125,
+            1859.140625
+          ],
+          "background": "rgba(0, 0, 0, 0) none repeat scroll 0% 0% / auto padding-box border-box",
+          "filter": "none",
+          "backdrop": "none",
+          "shadow": "none",
+          "radius": "0px"
+        },
+        "lens": {
+          "rect": [
+            70.5625,
+            296.953125,
+            564,
+            152
+          ],
+          "background": "radial-gradient(at 2% 54%, rgba(255, 151, 8, 0.89), rgba(239, 145, 15, 0.29) 36%, rgba(0, 0, 0, 0) 73%) repeat scroll 0% 0% / auto padding-box border-box, radial-gradient(at 85% 115%, rgba(255, 169, 22, 0.44), rgba(0, 0, 0, 0) 65%) repeat scroll 0% 0% / auto padding-box border-box, rgba(0, 0, 0, 0) linear-gradient(155deg, rgba(255, 213, 143, 0.21), rgba(255, 255, 255, 0.024) 46%, rgba(217, 141, 37, 0.18)) repeat scroll 0% 0% / auto padding-box border-box",
+          "filter": "none",
+          "backdrop": "none",
+          "shadow": "rgba(255, 241, 207, 0.38) 0px 1px 2px 0px inset, rgba(255, 174, 35, 0.34) 0px -2px 9px 0px inset, rgba(247, 153, 16, 0.43) 0px 0px 10px 0px",
+          "radius": "999px"
+        },
+        "hero": {
+          "rect": [
+            744,
+            0,
+            3034.5625,
+            993.59375
+          ],
+          "background": "rgba(0, 0, 0, 0) none repeat scroll 0% 0% / auto padding-box border-box",
+          "filter": "none",
+          "backdrop": "none",
+          "shadow": "none",
+          "radius": "0px"
+        },
+        "blur": "blur(42px) saturate(1.15)",
+        "mask": "linear-gradient(to right, rgba(0, 0, 0, 0) 5%, rgb(0, 0, 0) 65%), linear-gradient(rgb(0, 0, 0) 0%, rgb(0, 0, 0) 50%, rgba(0, 0, 0, 0) 100%)",
+        "shimmer": [
+          "tv-liquid",
+          "4.8s",
+          "ease-in-out"
+        ]
+      },
+      "isolated": {
+        "events": {
+          "js": {
+            "count": 213,
+            "total_ms": 78.40100000000005,
+            "p95": 1.028
+          },
+          "style": {
+            "count": 90,
+            "total_ms": 64.42800000000001,
+            "p95": 1.9
+          },
+          "layout": {
+            "count": 11,
+            "total_ms": 11.764000000000001,
+            "p95": 2.576
+          },
+          "paint": {
+            "count": 171,
+            "total_ms": 93.39799999999997,
+            "p95": 1.454
+          },
+          "raster": {
+            "count": 536,
+            "total_ms": 393.28300000000036,
+            "p95": 2.739
+          },
+          "composite": {
+            "count": 78,
+            "total_ms": 85.91100000000002,
+            "p95": 3.178
+          }
+        },
+        "frames": {
+          "n": 72,
+          "p50": 66.59999999999854,
+          "p95": 66.70000000000073,
+          "p99": 100,
+          "max": 100
+        },
+        "framesPerAnimation": [
+          12,
+          12,
+          12,
+          12,
+          12,
+          12
+        ],
+        "longTasks": 0
+      },
+      "idle": {
+        "events": {
+          "js": {
+            "count": 46,
+            "total_ms": 8.032999999999998,
+            "p95": 0.846
+          },
+          "style": {
+            "count": 23,
+            "total_ms": 9.952,
+            "p95": 0.96
+          },
+          "layout": {
+            "count": 0,
+            "total_ms": 0,
+            "p95": null
+          },
+          "paint": {
+            "count": 0,
+            "total_ms": 0,
+            "p95": null
+          },
+          "raster": {
+            "count": 0,
+            "total_ms": 0,
+            "p95": null
+          },
+          "composite": {
+            "count": 23,
+            "total_ms": 17.135,
+            "p95": 1.045
+          }
+        },
+        "frames": {
+          "n": 22,
+          "p50": 66.60000000000036,
+          "p95": 83.39999999999964,
+          "p99": 116.69999999999982,
+          "max": 116.69999999999982
+        }
+      },
+      "motion": {
+        "events": {
+          "js": {
+            "count": 486,
+            "total_ms": 349.4060000000001,
+            "p95": 7.477
+          },
+          "style": {
+            "count": 153,
+            "total_ms": 171.17300000000006,
+            "p95": 2.036
+          },
+          "layout": {
+            "count": 67,
+            "total_ms": 67.092,
+            "p95": 3.098
+          },
+          "paint": {
+            "count": 254,
+            "total_ms": 126.98100000000001,
+            "p95": 1.725
+          },
+          "raster": {
+            "count": 714,
+            "total_ms": 933.8149999999996,
+            "p95": 5.526
+          },
+          "composite": {
+            "count": 81,
+            "total_ms": 83.66000000000001,
+            "p95": 2.4
+          }
+        },
+        "frames": {
+          "n": 80,
+          "p50": 66.69999999999891,
+          "p95": 83.30000000000018,
+          "p99": 133.20000000000073,
+          "max": 133.20000000000073
+        },
+        "handler": {
+          "n": 40,
+          "p50": 7.30000000000291,
+          "p95": 9.30000000000291,
+          "p99": 9.69999999999709,
+          "max": 9.69999999999709
+        },
+        "longTasks": 0
+      },
+      "sections": {
+        "n": 40,
+        "p50": 294.8000000000029,
+        "p95": 425.1999999999971,
+        "p99": 504.6000000000058,
+        "max": 504.6000000000058
+      },
+      "sectionTrace": {
+        "js": {
+          "count": 1376,
+          "total_ms": 4329.256000000004,
+          "p95": 17.905
+        },
+        "style": {
+          "count": 328,
+          "total_ms": 947.37,
+          "p95": 14.562
+        },
+        "layout": {
+          "count": 182,
+          "total_ms": 668.6949999999998,
+          "p95": 21.424
+        },
+        "paint": {
+          "count": 252,
+          "total_ms": 309.7419999999997,
+          "p95": 7.129
+        },
+        "raster": {
+          "count": 17429,
+          "total_ms": 16409.805000000088,
+          "p95": 5.57
+        },
+        "composite": {
+          "count": 79,
+          "total_ms": 113.42,
+          "p95": 3.335
+        }
+      },
+      "longTasks": 41,
+      "memory": [
+        {
+          "heap": 2066772,
+          "documents": 1,
+          "nodes": 2034,
+          "jsEventListeners": 446
+        },
+        {
+          "heap": 2286364,
+          "documents": 1,
+          "nodes": 2822,
+          "jsEventListeners": 660
+        }
+      ],
+      "qa": {
+        "carousel": "PASS",
+        "detailBack": "PASS"
+      },
+      "visual": [
+        {
+          "pixels": 8294400,
+          "changed": 0,
+          "over2": 0,
+          "over10": 0,
+          "max": 0
+        },
+        {
+          "pixels": 8294400,
+          "changed": 0,
+          "over2": 0,
+          "over10": 0,
+          "max": 0
+        },
+        {
+          "pixels": 8294400,
+          "changed": 0,
+          "over2": 0,
+          "over10": 0,
+          "max": 0
+        },
+        {
+          "pixels": 8294400,
+          "changed": 0,
+          "over2": 0,
+          "over10": 0,
+          "max": 0
+        }
+      ]
+    },
+    {
+      "kind": "glass010isolated",
+      "width": 3840,
+      "rate": 4,
+      "reverse": false,
+      "variant": "focus",
+      "style": {
+        "aside": {
+          "rect": [
+            41.5625,
+            25.90625,
+            621.125,
+            2108.1875
+          ],
+          "background": "radial-gradient(42% 13% at 39% 93%, rgba(255, 178, 91, 0.8) 0%, rgba(216, 126, 60, 0.44) 24%, rgba(166, 92, 57, 0.173) 59%, rgba(0, 0, 0, 0) 100%) repeat scroll 0% 0% / auto padding-box border-box, radial-gradient(65% 16% at 0% 9%, rgba(184, 107, 61, 0.26), rgba(0, 0, 0, 0) 100%) repeat scroll 0% 0% / auto padding-box border-box, radial-gradient(55% 18% at 100% 34%, rgba(181, 105, 67, 0.22), rgba(0, 0, 0, 0) 100%) repeat scroll 0% 0% / auto padding-box border-box, linear-gradient(145deg, rgba(255, 255, 255, 0.118), rgba(255, 255, 255, 0.043) 48%, rgba(255, 255, 255, 0.086)) repeat scroll 0% 0% / auto padding-box border-box, rgba(26, 27, 29, 0.514) none repeat scroll 0% 0% / auto padding-box border-box",
+          "filter": "none",
+          "backdrop": "blur(32px) saturate(1.5)",
+          "shadow": "rgba(255, 255, 255, 0.2) 0px 1px 3px 0px inset, rgba(255, 255, 255, 0.133) 0px -1px 4px 0px inset, rgba(0, 0, 0, 0.333) 0px 12px 40px 0px",
+          "radius": "78.5076px"
+        },
+        "nav": {
+          "rect": [
+            42.5625,
+            273.953125,
+            619.125,
+            1859.140625
+          ],
+          "background": "rgba(0, 0, 0, 0) none repeat scroll 0% 0% / auto padding-box border-box",
+          "filter": "none",
+          "backdrop": "none",
+          "shadow": "none",
+          "radius": "0px"
+        },
+        "lens": {
+          "rect": [
+            70.5625,
+            296.953125,
+            564,
+            152
+          ],
+          "background": "radial-gradient(at 2% 54%, rgba(255, 151, 8, 0.89), rgba(239, 145, 15, 0.29) 36%, rgba(0, 0, 0, 0) 73%) repeat scroll 0% 0% / auto padding-box border-box, radial-gradient(at 85% 115%, rgba(255, 169, 22, 0.44), rgba(0, 0, 0, 0) 65%) repeat scroll 0% 0% / auto padding-box border-box, rgba(0, 0, 0, 0) linear-gradient(155deg, rgba(255, 213, 143, 0.21), rgba(255, 255, 255, 0.024) 46%, rgba(217, 141, 37, 0.18)) repeat scroll 0% 0% / auto padding-box border-box",
+          "filter": "none",
+          "backdrop": "none",
+          "shadow": "rgba(255, 241, 207, 0.38) 0px 1px 2px 0px inset, rgba(255, 174, 35, 0.34) 0px -2px 9px 0px inset, rgba(247, 153, 16, 0.43) 0px 0px 10px 0px",
+          "radius": "999px"
+        },
+        "hero": {
+          "rect": [
+            744,
+            0,
+            3034.5625,
+            993.59375
+          ],
+          "background": "rgba(0, 0, 0, 0) none repeat scroll 0% 0% / auto padding-box border-box",
+          "filter": "none",
+          "backdrop": "none",
+          "shadow": "none",
+          "radius": "0px"
+        },
+        "blur": "blur(42px) saturate(1.15)",
+        "mask": "linear-gradient(to right, rgba(0, 0, 0, 0) 5%, rgb(0, 0, 0) 65%), linear-gradient(rgb(0, 0, 0) 0%, rgb(0, 0, 0) 50%, rgba(0, 0, 0, 0) 100%)",
+        "shimmer": [
+          "tv-liquid",
+          "4.8s",
+          "ease-in-out"
+        ]
+      },
+      "isolated": {
+        "events": {
+          "js": {
+            "count": 209,
+            "total_ms": 69.75500000000005,
+            "p95": 1.035
+          },
+          "style": {
+            "count": 90,
+            "total_ms": 82.696,
+            "p95": 2.088
+          },
+          "layout": {
+            "count": 11,
+            "total_ms": 11.702000000000002,
+            "p95": 3.232
+          },
+          "paint": {
+            "count": 81,
+            "total_ms": 34.545,
+            "p95": 1.243
+          },
+          "raster": {
+            "count": 396,
+            "total_ms": 273.8380000000002,
+            "p95": 2.707
+          },
+          "composite": {
+            "count": 75,
+            "total_ms": 63.56899999999997,
+            "p95": 2.891
+          }
+        },
+        "frames": {
+          "n": 70,
+          "p50": 66.60000000000036,
+          "p95": 83.29999999999927,
+          "p99": 100.10000000000036,
+          "max": 100.10000000000036
+        },
+        "framesPerAnimation": [
+          14,
+          11,
+          12,
+          11,
+          11,
+          11
+        ],
+        "longTasks": 0
+      },
+      "idle": {
+        "events": {
+          "js": {
+            "count": 54,
+            "total_ms": 11.381000000000006,
+            "p95": 0.865
+          },
+          "style": {
+            "count": 27,
+            "total_ms": 10.051999999999998,
+            "p95": 0.911
+          },
+          "layout": {
+            "count": 0,
+            "total_ms": 0,
+            "p95": null
+          },
+          "paint": {
+            "count": 0,
+            "total_ms": 0,
+            "p95": null
+          },
+          "raster": {
+            "count": 0,
+            "total_ms": 0,
+            "p95": null
+          },
+          "composite": {
+            "count": 26,
+            "total_ms": 18.994999999999997,
+            "p95": 1.187
+          }
+        },
+        "frames": {
+          "n": 26,
+          "p50": 50.09999999999991,
+          "p95": 66.70000000000027,
+          "p99": 83.29999999999973,
+          "max": 83.29999999999973
+        }
+      },
+      "motion": {
+        "events": {
+          "js": {
+            "count": 486,
+            "total_ms": 296.6109999999999,
+            "p95": 6.412
+          },
+          "style": {
+            "count": 153,
+            "total_ms": 180.21199999999996,
+            "p95": 1.986
+          },
+          "layout": {
+            "count": 68,
+            "total_ms": 53.672000000000004,
+            "p95": 1.25
+          },
+          "paint": {
+            "count": 284,
+            "total_ms": 101.66800000000008,
+            "p95": 1.351
+          },
+          "raster": {
+            "count": 705,
+            "total_ms": 549.0489999999994,
+            "p95": 3.031
+          },
+          "composite": {
+            "count": 81,
+            "total_ms": 99.02700000000007,
+            "p95": 3.795
+          }
+        },
+        "frames": {
+          "n": 80,
+          "p50": 66.59999999999945,
+          "p95": 83.30000000000018,
+          "p99": 133.30000000000018,
+          "max": 133.30000000000018
+        },
+        "handler": {
+          "n": 40,
+          "p50": 6.300000000017462,
+          "p95": 8.800000000017462,
+          "p99": 9.10000000000582,
+          "max": 9.10000000000582
+        },
+        "longTasks": 0
+      },
+      "sections": {
+        "n": 40,
+        "p50": 298.1000000000058,
+        "p95": 506.20000000001164,
+        "p99": 539.1000000000058,
+        "max": 539.1000000000058
+      },
+      "sectionTrace": {
+        "js": {
+          "count": 1379,
+          "total_ms": 4514.879000000005,
+          "p95": 16.334
+        },
+        "style": {
+          "count": 328,
+          "total_ms": 1021.6940000000006,
+          "p95": 18.907
+        },
+        "layout": {
+          "count": 183,
+          "total_ms": 701.0079999999999,
+          "p95": 23.131
+        },
+        "paint": {
+          "count": 247,
+          "total_ms": 340.9110000000001,
+          "p95": 8.33
+        },
+        "raster": {
+          "count": 18798,
+          "total_ms": 18154.195000000167,
+          "p95": 5.656
+        },
+        "composite": {
+          "count": 79,
+          "total_ms": 107.02399999999997,
+          "p95": 3.279
+        }
+      },
+      "longTasks": 45,
+      "memory": [
+        {
+          "heap": 2052908,
+          "documents": 1,
+          "nodes": 2046,
+          "jsEventListeners": 446
+        },
+        {
+          "heap": 2259456,
+          "documents": 1,
+          "nodes": 2834,
+          "jsEventListeners": 660
+        }
+      ],
+      "qa": {
+        "carousel": "PASS",
+        "detailBack": "PASS"
+      },
+      "visual": [
+        {
+          "pixels": 8294400,
+          "changed": 39553,
+          "over2": 0,
+          "over10": 0,
+          "max": 2
+        },
+        {
+          "pixels": 8294400,
+          "changed": 52666,
+          "over2": 6,
+          "over10": 0,
+          "max": 3
+        },
+        {
+          "pixels": 8294400,
+          "changed": 57590,
+          "over2": 65,
+          "over10": 0,
+          "max": 4
+        },
+        {
+          "pixels": 8294400,
+          "changed": 26755,
+          "over2": 1,
+          "over10": 0,
+          "max": 3
+        }
+      ]
+    },
+    {
+      "kind": "glass010isolated",
+      "width": 3840,
+      "rate": 4,
+      "reverse": false,
+      "variant": "simple",
+      "style": {
+        "aside": {
+          "rect": [
+            41.5625,
+            25.90625,
+            621.125,
+            2108.1875
+          ],
+          "background": "radial-gradient(42% 13% at 39% 93%, rgba(255, 178, 91, 0.8) 0%, rgba(216, 126, 60, 0.44) 24%, rgba(166, 92, 57, 0.173) 59%, rgba(0, 0, 0, 0) 100%) repeat scroll 0% 0% / auto padding-box border-box, radial-gradient(65% 16% at 0% 9%, rgba(184, 107, 61, 0.26), rgba(0, 0, 0, 0) 100%) repeat scroll 0% 0% / auto padding-box border-box, radial-gradient(55% 18% at 100% 34%, rgba(181, 105, 67, 0.22), rgba(0, 0, 0, 0) 100%) repeat scroll 0% 0% / auto padding-box border-box, linear-gradient(145deg, rgba(255, 255, 255, 0.118), rgba(255, 255, 255, 0.043) 48%, rgba(255, 255, 255, 0.086)) repeat scroll 0% 0% / auto padding-box border-box, rgba(26, 27, 29, 0.514) none repeat scroll 0% 0% / auto padding-box border-box",
+          "filter": "none",
+          "backdrop": "blur(32px) saturate(1.5)",
+          "shadow": "rgba(255, 255, 255, 0.2) 0px 1px 3px 0px inset, rgba(255, 255, 255, 0.133) 0px -1px 4px 0px inset, rgba(0, 0, 0, 0.333) 0px 12px 40px 0px",
+          "radius": "78.5076px"
+        },
+        "nav": {
+          "rect": [
+            42.5625,
+            273.953125,
+            619.125,
+            1859.140625
+          ],
+          "background": "rgba(0, 0, 0, 0) none repeat scroll 0% 0% / auto padding-box border-box",
+          "filter": "none",
+          "backdrop": "none",
+          "shadow": "none",
+          "radius": "0px"
+        },
+        "lens": {
+          "rect": [
+            70.5625,
+            296.953125,
+            564,
+            152
+          ],
+          "background": "radial-gradient(at 2% 54%, rgba(255, 151, 8, 0.89), rgba(239, 145, 15, 0.29) 36%, rgba(0, 0, 0, 0) 73%) repeat scroll 0% 0% / auto padding-box border-box, radial-gradient(at 85% 115%, rgba(255, 169, 22, 0.44), rgba(0, 0, 0, 0) 65%) repeat scroll 0% 0% / auto padding-box border-box, rgba(0, 0, 0, 0) linear-gradient(155deg, rgba(255, 213, 143, 0.21), rgba(255, 255, 255, 0.024) 46%, rgba(217, 141, 37, 0.18)) repeat scroll 0% 0% / auto padding-box border-box",
+          "filter": "none",
+          "backdrop": "none",
+          "shadow": "rgba(255, 241, 207, 0.38) 0px 1px 2px 0px inset, rgba(255, 174, 35, 0.34) 0px -2px 9px 0px inset, rgba(247, 153, 16, 0.43) 0px 0px 10px 0px",
+          "radius": "999px"
+        },
+        "hero": {
+          "rect": [
+            744,
+            0,
+            3034.5625,
+            993.59375
+          ],
+          "background": "rgba(0, 0, 0, 0) none repeat scroll 0% 0% / auto padding-box border-box",
+          "filter": "none",
+          "backdrop": "none",
+          "shadow": "none",
+          "radius": "0px"
+        },
+        "blur": "blur(42px) saturate(1.15)",
+        "mask": "linear-gradient(to right, rgba(0, 0, 0, 0) 5%, rgb(0, 0, 0) 65%), linear-gradient(rgb(0, 0, 0) 0%, rgb(0, 0, 0) 50%, rgba(0, 0, 0, 0) 100%)",
+        "shimmer": [
+          "tv-liquid",
+          "4.8s",
+          "ease-in-out"
+        ]
+      },
+      "isolated": {
+        "events": {
+          "js": {
+            "count": 211,
+            "total_ms": 74.81400000000005,
+            "p95": 1.067
+          },
+          "style": {
+            "count": 90,
+            "total_ms": 81.45500000000001,
+            "p95": 1.912
+          },
+          "layout": {
+            "count": 11,
+            "total_ms": 10.533999999999999,
+            "p95": 3.953
+          },
+          "paint": {
+            "count": 81,
+            "total_ms": 33.18499999999999,
+            "p95": 1.43
+          },
+          "raster": {
+            "count": 402,
+            "total_ms": 275.518,
+            "p95": 2.808
+          },
+          "composite": {
+            "count": 76,
+            "total_ms": 68.534,
+            "p95": 2.906
+          }
+        },
+        "frames": {
+          "n": 71,
+          "p50": 66.5,
+          "p95": 66.79999999999927,
+          "p99": 83.29999999999927,
+          "max": 83.29999999999927
+        },
+        "framesPerAnimation": [
+          13,
+          11,
+          11,
+          13,
+          12,
+          11
+        ],
+        "longTasks": 0
+      },
+      "idle": {
+        "events": {
+          "js": {
+            "count": 56,
+            "total_ms": 8.443999999999996,
+            "p95": 0.695
+          },
+          "style": {
+            "count": 25,
+            "total_ms": 12.427999999999997,
+            "p95": 0.983
+          },
+          "layout": {
+            "count": 0,
+            "total_ms": 0,
+            "p95": null
+          },
+          "paint": {
+            "count": 0,
+            "total_ms": 0,
+            "p95": null
+          },
+          "raster": {
+            "count": 60,
+            "total_ms": 18.772000000000006,
+            "p95": 0.452
+          },
+          "composite": {
+            "count": 24,
+            "total_ms": 19.369,
+            "p95": 1.211
+          }
+        },
+        "frames": {
+          "n": 24,
+          "p50": 50,
+          "p95": 83.30000000000018,
+          "p99": 83.40000000000009,
+          "max": 83.40000000000009
+        }
+      },
+      "motion": {
+        "events": {
+          "js": {
+            "count": 486,
+            "total_ms": 314.48699999999985,
+            "p95": 6.692
+          },
+          "style": {
+            "count": 153,
+            "total_ms": 178.45200000000006,
+            "p95": 1.964
+          },
+          "layout": {
+            "count": 68,
+            "total_ms": 51.97700000000001,
+            "p95": 1.182
+          },
+          "paint": {
+            "count": 286,
+            "total_ms": 87.10300000000005,
+            "p95": 1.15
+          },
+          "raster": {
+            "count": 725,
+            "total_ms": 579.6369999999996,
+            "p95": 3.01
+          },
+          "composite": {
+            "count": 81,
+            "total_ms": 97.35899999999998,
+            "p95": 3.018
+          }
+        },
+        "frames": {
+          "n": 80,
+          "p50": 66.60000000000036,
+          "p95": 66.70000000000073,
+          "p99": 83.29999999999973,
+          "max": 83.29999999999973
+        },
+        "handler": {
+          "n": 40,
+          "p50": 6.5,
+          "p95": 8.799999999988358,
+          "p99": 9.10000000000582,
+          "max": 9.10000000000582
+        },
+        "longTasks": 0
+      },
+      "sections": {
+        "n": 40,
+        "p50": 308.8999999999942,
+        "p95": 471.5999999999767,
+        "p99": 535.1999999999825,
+        "max": 535.1999999999825
+      },
+      "sectionTrace": {
+        "js": {
+          "count": 1378,
+          "total_ms": 4356.873000000002,
+          "p95": 18.055
+        },
+        "style": {
+          "count": 327,
+          "total_ms": 987.3649999999996,
+          "p95": 15.711
+        },
+        "layout": {
+          "count": 179,
+          "total_ms": 671.1259999999996,
+          "p95": 24.711
+        },
+        "paint": {
+          "count": 252,
+          "total_ms": 387.5009999999998,
+          "p95": 7.895
+        },
+        "raster": {
+          "count": 18574,
+          "total_ms": 18054.654000000173,
+          "p95": 5.683
+        },
+        "composite": {
+          "count": 79,
+          "total_ms": 109.88200000000003,
+          "p95": 4.07
+        }
+      },
+      "longTasks": 48,
+      "memory": [
+        {
+          "heap": 2053576,
+          "documents": 1,
+          "nodes": 2040,
+          "jsEventListeners": 446
+        },
+        {
+          "heap": 2259476,
+          "documents": 1,
+          "nodes": 2834,
+          "jsEventListeners": 660
+        }
+      ],
+      "qa": {
+        "carousel": "PASS",
+        "detailBack": "PASS"
+      },
+      "visual": [
+        {
+          "pixels": 8294400,
+          "changed": 39553,
+          "over2": 0,
+          "over10": 0,
+          "max": 2
+        },
+        {
+          "pixels": 8294400,
+          "changed": 52666,
+          "over2": 6,
+          "over10": 0,
+          "max": 3
+        },
+        {
+          "pixels": 8294400,
+          "changed": 57590,
+          "over2": 65,
+          "over10": 0,
+          "max": 4
+        },
+        {
+          "pixels": 8294400,
+          "changed": 26755,
+          "over2": 1,
+          "over10": 0,
+          "max": 3
+        }
+      ]
+    }
+  ]
+}
