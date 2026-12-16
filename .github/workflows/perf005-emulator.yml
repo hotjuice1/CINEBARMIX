@@ -1,0 +1,47 @@
+name: Performance 005 Android TV emulator QA
+on:
+  push:
+    branches: [performance/tv-optimization]
+    paths:
+      - 'web-prototype/index.html'
+      - 'web-prototype/android-tv/**'
+      - 'web-prototype/qa/android-emulator.sh'
+      - '.github/workflows/perf005-emulator.yml'
+permissions:
+  contents: read
+jobs:
+  emulator:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.10.2'
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - run: gradle --no-daemon :app:assembleDebug
+        working-directory: web-prototype/android-tv
+      - name: Android TV WebView smoke and frame diagnostics
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: android-tv
+          arch: x86
+          disable-animations: false
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+          script: bash web-prototype/qa/android-emulator.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: perf005-emulator-evidence
+          path: web-prototype/qa/evidence/android/
