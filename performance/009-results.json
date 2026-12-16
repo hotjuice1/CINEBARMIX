@@ -1,0 +1,24 @@
+{
+  "baseline": "e4f5dc2b5336d9df4647779b62a83cde467b1b71",
+  "bounded_run": 49798772332,
+  "stale_run": 49799495326,
+  "original_build": 49799307973,
+  "enhanced_build": 49799989103,
+  "enhanced_jobs": [
+    {
+      "name": "build",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "telemetry-qa",
+      "status": "completed",
+      "conclusion": "success"
+    }
+  ],
+  "verified_artifact_run": 49799989103,
+  "artifact_id": 17004505260,
+  "physicalDeviceTested": false,
+  "twoHourSoakExecuted": false,
+  "htmlIdentical": true
+}

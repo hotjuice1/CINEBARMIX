@@ -1,0 +1,3660 @@
+{
+  "baseline": "f31fa4d7008053613b3218ed6edb0999440d8510",
+  "candidate": "55f53b00b6ce73636c19d04707dcd25dce148595",
+  "layout_commit": "ee88ab64f0016ae94e1f2c8cd016ca91fdafa37a",
+  "ci_run": 49772894676,
+  "layout_run": 49773197726,
+  "job_ids": [
+    {
+      "id": 153335900661,
+      "name": "compare (3840, plain)",
+      "conclusion": "success"
+    },
+    {
+      "id": 153335901189,
+      "name": "compare (3840, images-cpu4)",
+      "conclusion": "success"
+    },
+    {
+      "id": 153335901305,
+      "name": "compare (1920, images-cpu4)",
+      "conclusion": "success"
+    },
+    {
+      "id": 153335901329,
+      "name": "compare (1920, plain)",
+      "conclusion": "success"
+    }
+  ],
+  "rows": [
+    {
+      "size": 100,
+      "width": 3840,
+      "profile": "plain",
+      "rate": 1,
+      "variant": "before",
+      "render": {
+        "ms": 24.100000000093132,
+        "dom": 395,
+        "mounted": 100,
+        "logical": 100,
+        "gridHeight": 17767.125,
+        "firstRect": [
+          772,
+          378.90625,
+          570.109375,
+          855.15625
+        ]
+      },
+      "settled": {
+        "dom": 403,
+        "mounted": 100,
+        "images": 0
+      },
+      "heap_delta_bytes": 55088,
+      "nav_handler_layout_ms": {
+        "p50": 2.099999999627471,
+        "p95": 4.2000000001862645,
+        "p99": 6.100000000093132,
+        "max": 6.100000000093132,
+        "samples": 24
+      },
+      "raf_interval_ms": {
+        "p50": 66.70000000000027,
+        "p95": 133.4000000000001,
+        "p99": 166.70000000000005,
+        "max": 166.70000000000005,
+        "samples": 48
+      },
+      "input_to_next_raf_ms": {
+        "p50": 65.60000000000036,
+        "p95": 94.70000000000005,
+        "p99": 160.1999999997206,
+        "max": 160.1999999997206,
+        "samples": 24
+      },
+      "long_task_ms": [
+        84
+      ],
+      "max_mounted": 100,
+      "tailGeometry": [
+        3180.4375,
+        1280.875,
+        570.109375,
+        855.15625
+      ],
+      "focus_restored": true,
+      "scroll_delta_px": 0,
+      "reused_on_refresh": false
+    },
+    {
+      "size": 100,
+      "width": 3840,
+      "profile": "plain",
+      "rate": 1,
+      "variant": "after",
+      "render": {
+        "ms": 69.6999999997206,
+        "dom": 404,
+        "mounted": 40,
+        "logical": 100,
+        "gridHeight": 17767.125,
+        "firstRect": [
+          772,
+          378.90625,
+          570.09375,
+          855.140625
+        ]
+      },
+      "settled": {
+        "dom": 404,
+        "mounted": 40,
+        "images": 0
+      },
+      "heap_delta_bytes": 64000,
+      "nav_handler_layout_ms": {
+        "p50": 1.3999999999068677,
+        "p95": 2.2999999998137355,
+        "p99": 4.699999999720603,
+        "max": 4.699999999720603,
+        "samples": 24
+      },
+      "raf_interval_ms": {
+        "p50": 83.30000000000018,
+        "p95": 100,
+        "p99": 183.4000000000001,
+        "max": 183.4000000000001,
+        "samples": 48
+      },
+      "input_to_next_raf_ms": {
+        "p50": 81.09999999990691,
+        "p95": 94.69999999981383,
+        "p99": 166.5999999999069,
+        "max": 166.5999999999069,
+        "samples": 24
+      },
+      "long_task_ms": [],
+      "max_mounted": 55,
+      "tailGeometry": [
+        3180.421875,
+        1280.875,
+        570.09375,
+        855.140625
+      ],
+      "focus_restored": true,
+      "scroll_delta_px": 0,
+      "reused_on_refresh": true
+    },
+    {
+      "size": 500,
+      "width": 3840,
+      "profile": "plain",
+      "rate": 1,
+      "variant": "before",
+      "render": {
+        "ms": 34,
+        "dom": 1195,
+        "mounted": 500,
+        "logical": 500,
+        "gridHeight": 88739.625,
+        "firstRect": [
+          772,
+          378.90625,
+          570.109375,
+          855.15625
+        ]
+      },
+      "settled": {
+        "dom": 1203,
+        "mounted": 500,
+        "images": 0
+      },
+      "heap_delta_bytes": 198120,
+      "nav_handler_layout_ms": {
+        "p50": 3.3999999999068677,
+        "p95": 7.2000000001862645,
+        "p99": 17.399999999906868,
+        "max": 17.399999999906868,
+        "samples": 24
+      },
+      "raf_interval_ms": {
+        "p50": 83.29999999999973,
+        "p95": 100,
+        "p99": 100,
+        "max": 100,
+        "samples": 48
+      },
+      "input_to_next_raf_ms": {
+        "p50": 65.80000000018617,
+        "p95": 87.50000000027921,
+        "p99": 96.9000000002793,
+        "max": 96.9000000002793,
+        "samples": 24
+      },
+      "long_task_ms": [
+        95
+      ],
+      "max_mounted": 500,
+      "tailGeometry": [
+        3180.4375,
+        1280.375,
+        570.109375,
+        855.15625
+      ],
+      "focus_restored": true,
+      "scroll_delta_px": 0,
+      "reused_on_refresh": false
+    },
+    {
+      "size": 500,
+      "width": 3840,
+      "profile": "plain",
+      "rate": 1,
+      "variant": "after",
+      "render": {
+        "ms": 33.5,
+        "dom": 404,
+        "mounted": 40,
+        "logical": 500,
+        "gridHeight": 88739.625,
+        "firstRect": [
+          772,
+          378.90625,
+          570.09375,
+          855.140625
+        ]
+      },
+      "settled": {
+        "dom": 404,
+        "mounted": 40,
+        "images": 0
+      },
+      "heap_delta_bytes": 163384,
+      "nav_handler_layout_ms": {
+        "p50": 1.2999999998137355,
+        "p95": 1.5,
+        "p99": 4.7999999998137355,
+        "max": 4.7999999998137355,
+        "samples": 24
+      },
+      "raf_interval_ms": {
+        "p50": 66.70000000000005,
+        "p95": 99.90000000000009,
+        "p99": 100,
+        "max": 100,
+        "samples": 48
+      },
+      "input_to_next_raf_ms": {
+        "p50": 67.50000000009322,
+        "p95": 85.39999999981364,
+        "p99": 92.10000000009313,
+        "max": 92.10000000009313,
+        "samples": 24
+      },
+      "long_task_ms": [],
+      "max_mounted": 55,
+      "tailGeometry": [
+        3180.421875,
+        1280.375,
+        570.09375,
+        855.140625
+      ],
+      "focus_restored": true,
+      "scroll_delta_px": 0,
+      "reused_on_refresh": true
+    },
+    {
+      "size": 1000,
+      "width": 3840,
+      "profile": "plain",
+      "rate": 1,
+      "variant": "before",
+      "render": {
+        "ms": 86.3000000002794,
+        "dom": 2195,
+        "mounted": 1000,
+        "logical": 1000,
+        "gridHeight": 177455.25,
+        "firstRect": [
+          772,
+          378.90625,
+          570.109375,
+          855.15625
+        ]
+      },
+      "settled": {
+        "dom": 2203,
+        "mounted": 1000,
+        "images": 0
+      },
+      "heap_delta_bytes": 456816,
+      "nav_handler_layout_ms": {
+        "p50": 4.899999999906868,
+        "p95": 10.299999999813735,
+        "p99": 18.5,
+        "max": 18.5,
+        "samples": 24
+      },
+      "raf_interval_ms": {
+        "p50": 66.70000000000027,
+        "p95": 100,
+        "p99": 133.29999999999973,
+        "max": 133.29999999999973,
+        "samples": 48
+      },
+      "input_to_next_raf_ms": {
+        "p50": 72.19999999990705,
+        "p95": 83.19999999990705,
+        "p99": 118.59999999990669,
+        "max": 118.59999999990669,
+        "samples": 24
+      },
+      "long_task_ms": [
+        142,
+        61,
+        52
+      ],
+      "max_mounted": 1000,
+      "tailGeometry": [
+        3180.4375,
+        1281,
+        570.109375,
+        855.15625
+      ],
+      "focus_restored": true,
+      "scroll_delta_px": 0,
+      "reused_on_refresh": false
+    },
+    {
+      "size": 1000,
+      "width": 3840,
+      "profile": "plain",
+      "rate": 1,
+      "variant": "after",
+      "render": {
+        "ms": 44,
+        "dom": 404,
+        "mounted": 40,
+        "logical": 1000,
+        "gridHeight": 177455.25,
+        "firstRect": [
+          772,
+          378.90625,
+          570.09375,
+          855.140625
+        ]
+      },
+      "settled": {
+        "dom": 404,
+        "mounted": 40,
+        "images": 0
+      },
+      "heap_delta_bytes": 328964,
+      "nav_handler_layout_ms": {
+        "p50": 1.2999999998137355,
+        "p95": 1.599999999627471,
+        "p99": 4.800000000279397,
+        "max": 4.800000000279397,
+        "samples": 24
+      },
+      "raf_interval_ms": {
+        "p50": 66.70000000000005,
+        "p95": 100,
+        "p99": 133.4000000000001,
+        "max": 133.4000000000001,
+        "samples": 48
+      },
+      "input_to_next_raf_ms": {
+        "p50": 68.9000000002793,
+        "p95": 91.20000000037248,
+        "p99": 93.70000000037248,
+        "max": 93.70000000037248,
+        "samples": 24
+      },
+      "long_task_ms": [],
+      "max_mounted": 55,
+      "tailGeometry": [
+        3180.421875,
+        1281,
+        570.09375,
+        855.140625
+      ],
+      "focus_restored": true,
+      "scroll_delta_px": 0,
+      "reused_on_refresh": true
+    },
+    {
+      "size": 2000,
+      "width": 3840,
+      "profile": "plain",
+      "rate": 1,
+      "variant": "before",
+      "render": {
+        "ms": 97.20000000018626,
+        "dom": 4195,
+        "mounted": 2000,
+        "logical": 2000,
+        "gridHeight": 354886.5,
+        "firstRect": [
+          772,
+          378.90625,
+          570.109375,
+          855.15625
+        ]
+      },
+      "settled": {
+        "dom": 4203,
+        "mounted": 2000,
+        "images": 0
+      },
+      "heap_delta_bytes": 853044,
+      "nav_handler_layout_ms": {
+        "p50": 8.600000000093132,
+        "p95": 15.199999999720603,
+        "p99": 42.799999999813735,
+        "max": 42.799999999813735,
+        "samples": 24
+      },
+      "raf_interval_ms": {
+        "p50": 66.70000000000005,
+        "p95": 99.90000000000009,
+        "p99": 133.30000000000018,
+        "max": 133.30000000000018,
+        "samples": 48
+      },
+      "input_to_next_raf_ms": {
+        "p50": 66.90000000018631,
+        "p95": 104.30000000018617,
+        "p99": 121.90000000009331,
+        "max": 121.90000000009331,
+        "samples": 24
+      },
+      "long_task_ms": [
+        258,
+        98
+      ],
+      "max_mounted": 2000,
+      "tailGeometry": [
+        3180.4375,
+        1281.25,
+        570.109375,
+        855.15625
+      ],
+      "focus_restored": true,
+      "scroll_delta_px": 0,
+      "reused_on_refresh": false
+    },
+    {
+      "size": 2000,
+      "width": 3840,
+      "profile": "plain",
+      "rate": 1,
+      "variant": "after",
+      "render": {
+        "ms": 57.700000000186265,
+        "dom": 404,
+        "mounted": 40,
+        "logical": 2000,
+        "gridHeight": 354886.5,
+        "firstRect": [
+          772,
+          378.90625,
+          570.09375,
+          855.140625
+        ]
+      },
+      "settled": {
+        "dom": 404,
+        "mounted": 40,
+        "images": 0
+      },
+      "heap_delta_bytes": 594688,
+      "nav_handler_layout_ms": {
+        "p50": 1.1999999997206032,
+        "p95": 1.6000000000931323,
+        "p99": 2.8999999999068677,
+        "max": 2.8999999999068677,
+        "samples": 24
+      },
+      "raf_interval_ms": {
+        "p50": 66.70000000000027,
+        "p95": 100,
+        "p99": 166.5999999999999,
+        "max": 166.5999999999999,
+        "samples": 48
+      },
+      "input_to_next_raf_ms": {
+        "p50": 65.80000000009318,
+        "p95": 94.50000000018622,
+        "p99": 151.80000000018617,
+        "max": 151.80000000018617,
+        "samples": 24
+      },
+      "long_task_ms": [],
+      "max_mounted": 55,
+      "tailGeometry": [
+        3180.421875,
+        1281.25,
+        570.09375,
+        855.140625
+      ],
+      "focus_restored": true,
+      "scroll_delta_px": 0,
+      "reused_on_refresh": true
+    },
+    {
+      "size": 5000,
+      "width": 3840,
+      "profile": "plain",
+      "rate": 1,
+      "variant": "before",
+      "render": {
+        "ms": 341.40000000037253,
+        "dom": 10195,
+        "mounted": 5000,
+        "logical": 5000,
+        "gridHeight": 887180.25,
+        "firstRect": [
+          772,
+          378.90625,
+          570.109375,
+          855.15625
+        ]
+      },
+      "settled": {
+        "dom": 10203,
+        "mounted": 5000,
+        "images": 0
+      },
+      "heap_delta_bytes": 2004308,
+      "nav_handler_layout_ms": {
+        "p50": 19,
+        "p95": 55.60000000009313,
+        "p99": 85,
+        "max": 85,
+        "samples": 24
+      },
+      "raf_interval_ms": {
+        "p50": 66.69999999999982,
+        "p95": 100.09999999999991,
+        "p99": 166.60000000000014,
+        "max": 166.60000000000014,
+        "samples": 48
+      },
+      "input_to_next_raf_ms": {
+        "p50": 60.30000000000018,
+        "p95": 120.30000000000018,
+        "p99": 158.49999999981378,
+        "max": 158.49999999981378,
+        "samples": 24
+      },
+      "long_task_ms": [
+        98,
+        85,
+        50,
+        73,
+        437,
+        69,
+        277,
+        61
+      ],
+      "max_mounted": 5000,
+      "tailGeometry": [
+        3180.4375,
+        1281,
+        570.109375,
+        855.15625
+      ],
+      "focus_restored": true,
+      "scroll_delta_px": 0,
+      "reused_on_refresh": false
+    },
+    {
+      "size": 5000,
+      "width": 3840,
+      "profile": "plain",
+      "rate": 1,
+      "variant": "after",
+      "render": {
+        "ms": 42.5,
+        "dom": 404,
+        "mounted": 40,
+        "logical": 5000,
+        "gridHeight": 887180.25,
+        "firstRect": [
+          772,
+          378.90625,
+          570.09375,
+          855.140625
+        ]
+      },
+      "settled": {
+        "dom": 404,
+        "mounted": 40,
+        "images": 0
+      },
+      "heap_delta_bytes": 1515040,
+      "nav_handler_layout_ms": {
+        "p50": 1.1999999997206032,
+        "p95": 1.6000000000931323,
+        "p99": 2.8999999999068677,
+        "max": 2.8999999999068677,
+        "samples": 24
+      },
+      "raf_interval_ms": {
+        "p50": 66.69999999999982,
+        "p95": 83.40000000000009,
+        "p99": 150,
+        "max": 150,
+        "samples": 48
+      },
+      "input_to_next_raf_ms": {
+        "p50": 64.80000000000018,
+        "p95": 90.70000000000005,
+        "p99": 140.8000000002794,
+        "max": 140.8000000002794,
+        "samples": 24
+      },
+      "long_task_ms": [],
+      "max_mounted": 55,
+      "tailGeometry": [
+        3180.421875,
+        1281.03125,
+        570.09375,
+        855.140625
+      ],
+      "focus_restored": true,
+      "scroll_delta_px": 0,
+      "reused_on_refresh": true
+    },
+    {
+      "size": 10000,
+      "width": 3840,
+      "profile": "plain",
+      "rate": 1,
+      "variant": "before",
+      "render": {
+        "ms": 560.5,
+        "dom": 20195,
+        "mounted": 10000,
+        "logical": 10000,
+        "gridHeight": 1774336.5,
+        "firstRect": [
+          772,
+          378.90625,
+          570.109375,
+          855.15625
+        ]
+      },
+      "settled": {
+        "dom": 20203,
+        "mounted": 10000,
+        "images": 0
+      },
+      "heap_delta_bytes": 4179672,
+      "nav_handler_layout_ms": {
+        "p50": 37.200000000186265,
+        "p95": 43,
+        "p99": 166.5,
+        "max": 166.5,
+        "samples": 24
+      },
+      "raf_interval_ms": {
+        "p50": 83.30000000000018,
+        "p95": 133.30000000000018,
+        "p99": 249.89999999999986,
+        "max": 249.89999999999986,
+        "samples": 48
+      },
+      "input_to_next_raf_ms": {
+        "p50": 61.30000000009295,
+        "p95": 127.5,
+        "p99": 233.00000000018622,
+        "max": 233.00000000018622,
+        "samples": 24
+      },
+      "long_task_ms": [
+        200,
+        86,
+        76,
+        70,
+        108,
+        80,
+        65,
+        53,
+        72,
+        65,
+        74,
+        68,
+        58,
+        58,
+        76,
+        82,
+        88,
+        51,
+        80,
+        57,
+        86,
+        73,
+        81,
+        70,
+        105,
+        69,
+        65,
+        71,
+        71,
+        56,
+        83,
+        904,
+        71,
+        560,
+        66,
+        56
+      ],
+      "max_mounted": 10000,
+      "tailGeometry": [
+        3180.4375,
+        1281.25,
+        570.109375,
+        855.15625
+      ],
+      "focus_restored": true,
+      "scroll_delta_px": 0,
+      "reused_on_refresh": false
+    },
+    {
+      "size": 10000,
+      "width": 3840,
+      "profile": "plain",
+      "rate": 1,
+      "variant": "after",
+      "render": {
+        "ms": 132.60000000009313,
+        "dom": 404,
+        "mounted": 40,
+        "logical": 10000,
+        "gridHeight": 1774336.5,
+        "firstRect": [
+          772,
+          378.90625,
+          570.09375,
+          855.140625
+        ]
+      },
+      "settled": {
+        "dom": 404,
+        "mounted": 40,
+        "images": 0
+      },
+      "heap_delta_bytes": 2973344,
+      "nav_handler_layout_ms": {
+        "p50": 1.2000000001862645,
+        "p95": 1.6000000000931323,
+        "p99": 3,
+        "max": 3,
+        "samples": 24
+      },
+      "raf_interval_ms": {
+        "p50": 66.69999999999982,
+        "p95": 116.5,
+        "p99": 150.0999999999999,
+        "max": 150.0999999999999,
+        "samples": 48
+      },
+      "input_to_next_raf_ms": {
+        "p50": 70.99999999990678,
+        "p95": 113.9000000002793,
+        "p99": 140.5,
+        "max": 140.5,
+        "samples": 24
+      },
+      "long_task_ms": [
+        82
+      ],
+      "max_mounted": 55,
+      "tailGeometry": [
+        3180.421875,
+        1281.28125,
+        570.09375,
+        855.140625
+      ],
+      "focus_restored": true,
+      "scroll_delta_px": 0,
+      "reused_on_refresh": true
+    },
+    {
+      "size": 100,
+      "width": 3840,
+      "profile": "images-cpu4",
+      "rate": 4,
+      "variant": "before",
+      "render": {
+        "ms": 149.5,
+        "dom": 395,
+        "mounted": 100,
+        "logical": 100,
+        "gridHeight": 17767.125,
+        "firstRect": [
+          772,
+          378.90625,
+          570.109375,
+          855.15625
+        ]
+      },
+      "settled": {
+        "dom": 418,
+        "mounted": 100,
+        "images": 15
+      },
+      "heap_delta_bytes": 70016,
+      "nav_handler_layout_ms": {
+        "p50": 12.5,
+        "p95": 35.5,
+        "p99": 43.600000000034925,
+        "max": 43.600000000034925,
+        "samples": 24
+      },
+      "raf_interval_ms": {
+        "p50": 116.59999999999991,
+        "p95": 216.59999999999945,
+        "p99": 366.60000000000036,
+        "max": 366.60000000000036,
+        "samples": 48
+      },
+      "input_to_next_raf_ms": {
+        "p50": 102.79999999998836,
+        "p95": 206.29999999997654,
+        "p99": 351.19999999996526,
+        "max": 351.19999999996526,
+        "samples": 24
+      },
+      "long_task_ms": [
+        113,
+        84,
+        87,
+        141,
+        76,
+        88,
+        73,
+        131,
+        241,
+        152
+      ],
+      "max_mounted": 100,
+      "tailGeometry": [
+        3180.4375,
+        1280.875,
+        570.109375,
+        855.15625
+      ],
+      "focus_restored": true,
+      "scroll_delta_px": 0,
+      "reused_on_refresh": false
+    },
+    {
+      "size": 100,
+      "width": 3840,
+      "profile": "images-cpu4",
+      "rate": 4,
+      "variant": "after",
+      "render": {
+        "ms": 175.79999999998836,
+        "dom": 404,
+        "mounted": 40,
+        "logical": 100,
+        "gridHeight": 17767.125,
+        "firstRect": [
+          772,
+          378.90625,
+          570.09375,
+          855.140625
+        ]
+      },
+      "settled": {
+        "dom": 419,
+        "mounted": 40,
+        "images": 15
+      },
+      "heap_delta_bytes": 80324,
+      "nav_handler_layout_ms": {
+        "p50": 7.7000000000116415,
+        "p95": 19.400000000023283,
+        "p99": 20.5,
+        "max": 20.5,
+        "samples": 24
+      },
+      "raf_interval_ms": {
+        "p50": 100,
+        "p95": 166.70000000000073,
+        "p99": 216.69999999999982,
+        "max": 216.69999999999982,
+        "samples": 48
+      },
+      "input_to_next_raf_ms": {
+        "p50": 91.29999999998836,
+        "p95": 143.19999999996526,
+        "p99": 161.39999999998872,
+        "max": 161.39999999998872,
+        "samples": 24
+      },
+      "long_task_ms": [
+        175
+      ],
+      "max_mounted": 55,
+      "tailGeometry": [
+        3180.421875,
+        1280.875,
+        570.09375,
+        855.140625
+      ],
+      "focus_restored": true,
+      "scroll_delta_px": 0,
+      "reused_on_refresh": true
+    },
+    {
+      "size": 500,
+      "width": 3840,
+      "profile": "images-cpu4",
+      "rate": 4,
+      "variant": "before",
+      "render": {
+        "ms": 225.10000000003492,
+        "dom": 1195,
+        "mounted": 500,
+        "logical": 500,
+        "gridHeight": 88739.625,
+        "firstRect": [
+          772,
+          378.90625,
+          570.109375,
+          855.15625
+        ]
+      },
+      "settled": {
+        "dom": 1218,
+        "mounted": 500,
+        "images": 15
+      },
+      "heap_delta_bytes": 267356,
+      "nav_handler_layout_ms": {
+        "p50": 17.20000000001164,
+        "p95": 33.800000000046566,
+        "p99": 93,
+        "max": 93,
+        "samples": 24
+      },
+      "raf_interval_ms": {
+        "p50": 100,
+        "p95": 166.59999999999945,
+        "p99": 183.39999999999986,
+        "max": 183.39999999999986,
+        "samples": 48
+      },
+      "input_to_next_raf_ms": {
+        "p50": 93.59999999997672,
+        "p95": 149.70000000001164,
+        "p99": 159.99999999997635,
+        "max": 159.99999999997635,
+        "samples": 24
+      },
+      "long_task_ms": [
+        111,
+        58,
+        66,
+        58,
+        53,
+        59,
+        400,
+        150
+      ],
+      "max_mounted": 500,
+      "tailGeometry": [
+        3180.4375,
+        1280.375,
+        570.109375,
+        855.15625
+      ],
+      "focus_restored": true,
+      "scroll_delta_px": 0,
+      "reused_on_refresh": false
+    },
+    {
+      "size": 500,
+      "width": 3840,
+      "profile": "images-cpu4",
+      "rate": 4,
+      "variant": "after",
+      "render": {
+        "ms": 128.79999999998836,
+        "dom": 404,
+        "mounted": 40,
+        "logical": 500,
+        "gridHeight": 88739.625,
+        "firstRect": [
+          772,
+          378.90625,
+          570.09375,
+          855.140625
+        ]
+      },
+      "settled": {
+        "dom": 419,
+        "mounted": 40,
+        "images": 15
+      },
+      "heap_delta_bytes": 215200,
+      "nav_handler_layout_ms": {
+        "p50": 6.899999999965075,
+        "p95": 14.299999999988358,
+        "p99": 27.900000000023283,
+        "max": 27.900000000023283,
+        "samples": 24
+      },
+      "raf_interval_ms": {
+        "p50": 100,
+        "p95": 183.19999999999982,
+        "p99": 216.5999999999999,
+        "max": 216.5999999999999,
+        "samples": 48
+      },
+      "input_to_next_raf_ms": {
+        "p50": 93.09999999999991,
+        "p95": 108.4999999999884,
+        "p99": 112.5,
+        "max": 112.5,
+        "samples": 24
+      },
+      "long_task_ms": [
+        53,
+        191,
+        50,
+        76,
+        50
+      ],
+      "max_mounted": 55,
+      "tailGeometry": [
+        3180.421875,
+        1280.375,
+        570.09375,
+        855.140625
+      ],
+      "focus_restored": true,
+      "scroll_delta_px": 0,
+      "reused_on_refresh": true
+    },
+    {
+      "size": 1000,
+      "width": 3840,
+      "profile": "images-cpu4",
+      "rate": 4,
+      "variant": "before",
+      "render": {
+        "ms": 219.89999999996508,
+        "dom": 2195,
+        "mounted": 1000,
+        "logical": 1000,
+        "gridHeight": 177455.25,
+        "firstRect": [
+          772,
+          378.90625,
+          570.109375,
+          855.15625
+        ]
+      },
+      "settled": {
+        "dom": 2218,
+        "mounted": 1000,
+        "images": 15
+      },
+      "heap_delta_bytes": 541468,
+      "nav_handler_layout_ms": {
+        "p50": 26.400000000023283,
+        "p95": 49.5,
+        "p99": 150.29999999998836,
+        "max": 150.29999999998836,
+        "samples": 24
+      },
+      "raf_interval_ms": {
+        "p50": 100,
+        "p95": 199.9000000000001,
+        "p99": 216.5999999999999,
+        "max": 216.5999999999999,
+        "samples": 48
+      },
+      "input_to_next_raf_ms": {
+        "p50": 92.300000000012,
+        "p95": 180.70000000002346,
+        "p99": 212.5999999999999,
+        "max": 212.5999999999999,
+        "samples": 24
+      },
+      "long_task_ms": [
+        167,
+        50,
+        52,
+        55,
+        88,
+        90,
+        61,
+        72,
+        77,
+        58,
+        65,
+        72,
+        93,
+        72,
+        61,
+        70,
+        52,
+        55,
+        69,
+        73,
+        517,
+        53,
+        299,
+        50
+      ],
+      "max_mounted": 1000,
+      "tailGeometry": [
+        3180.4375,
+        1281,
+        570.109375,
+        855.15625
+      ],
+      "focus_restored": true,
+      "scroll_delta_px": 0,
+      "reused_on_refresh": false
+    },
+    {
+      "size": 1000,
+      "width": 3840,
+      "profile": "images-cpu4",
+      "rate": 4,
+      "variant": "after",
+      "render": {
+        "ms": 127.40000000002328,
+        "dom": 404,
+        "mounted": 40,
+        "logical": 1000,
+        "gridHeight": 177455.25,
+        "firstRect": [
+          772,
+          378.90625,
+          570.09375,
+          855.140625
+        ]
+      },
+      "settled": {
+        "dom": 419,
+        "mounted": 40,
+        "images": 15
+      },
+      "heap_delta_bytes": 407452,
+      "nav_handler_layout_ms": {
+        "p50": 9.900000000023283,
+        "p95": 12.199999999953434,
+        "p99": 15.600000000034925,
+        "max": 15.600000000034925,
+        "samples": 24
+      },
+      "raf_interval_ms": {
+        "p50": 100,
+        "p95": 116.79999999999973,
+        "p99": 200,
+        "max": 200,
+        "samples": 48
+      },
+      "input_to_next_raf_ms": {
+        "p50": 91.4000000000351,
+        "p95": 181.60000000003492,
+        "p99": 193.10000000004675,
+        "max": 193.10000000004675,
+        "samples": 24
+      },
+      "long_task_ms": [
+        64,
+        50,
+        190,
+        90
+      ],
+      "max_mounted": 55,
+      "tailGeometry": [
+        3180.421875,
+        1281,
+        570.09375,
+        855.140625
+      ],
+      "focus_restored": true,
+      "scroll_delta_px": 0,
+      "reused_on_refresh": true
+    },
+    {
+      "size": 2000,
+      "width": 3840,
+      "profile": "images-cpu4",
+      "rate": 4,
+      "variant": "before",
+      "render": {
+        "ms": 436.80000000004657,
+        "dom": 4195,
+        "mounted": 2000,
+        "logical": 2000,
+        "gridHeight": 354886.5,
+        "firstRect": [
+          772,
+          378.90625,
+          570.109375,
+          855.15625
+        ]
+      },
+      "settled": {
+        "dom": 4218,
+        "mounted": 2000,
+        "images": 15
+      },
+      "heap_delta_bytes": 969444,
+      "nav_handler_layout_ms": {
+        "p50": 46.90000000002328,
+        "p95": 87.40000000002328,
+        "p99": 159.70000000001164,
+        "max": 159.70000000001164,
+        "samples": 24
+      },
+      "raf_interval_ms": {
+        "p50": 100,
+        "p95": 200,
+        "p99": 216.79999999999973,
+        "max": 216.79999999999973,
+        "samples": 48
+      },
+      "input_to_next_raf_ms": {
+        "p50": 84.39999999996508,
+        "p95": 187.0999999999649,
+        "p99": 203.39999999995325,
+        "max": 203.39999999995325,
+        "samples": 24
+      },
+      "long_task_ms": [
+        194,
+        107,
+        83,
+        50,
+        82,
+        123,
+        81,
+        58,
+        85,
+        62,
+        85,
+        80,
+        61,
+        149,
+        92,
+        75,
+        64,
+        83,
+        77,
+        90,
+        102,
+        135,
+        84,
+        127,
+        84,
+        156,
+        60,
+        80,
+        124,
+        85,
+        78,
+        79,
+        60,
+        1017,
+        65,
+        51,
+        410,
+        83,
+        63
+      ],
+      "max_mounted": 2000,
+      "tailGeometry": [
+        3180.4375,
+        1281.25,
+        570.109375,
+        855.15625
+      ],
+      "focus_restored": true,
+      "scroll_delta_px": 0,
+      "reused_on_refresh": false
+    },
+    {
+      "size": 2000,
+      "width": 3840,
+      "profile": "images-cpu4",
+      "rate": 4,
+      "variant": "after",
+      "render": {
+        "ms": 174.79999999998836,
+        "dom": 404,
+        "mounted": 40,
+        "logical": 2000,
+        "gridHeight": 354886.5,
+        "firstRect": [
+          772,
+          378.90625,
+          570.09375,
+          855.140625
+        ]
+      },
+      "settled": {
+        "dom": 419,
+        "mounted": 40,
+        "images": 15
+      },
+      "heap_delta_bytes": 760768,
+      "nav_handler_layout_ms": {
+        "p50": 6.599999999976717,
+        "p95": 12.700000000011642,
+        "p99": 15.899999999965075,
+        "max": 15.899999999965075,
+        "samples": 24
+      },
+      "raf_interval_ms": {
+        "p50": 100,
+        "p95": 116.80000000000018,
+        "p99": 216.70000000000005,
+        "max": 216.70000000000005,
+        "samples": 48
+      },
+      "input_to_next_raf_ms": {
+        "p50": 84.79999999996517,
+        "p95": 101.29999999996517,
+        "p99": 106.69999999996526,
+        "max": 106.69999999996526,
+        "samples": 24
+      },
+      "long_task_ms": [
+        204,
+        123
+      ],
+      "max_mounted": 55,
+      "tailGeometry": [
+        3180.421875,
+        1281.25,
+        570.09375,
+        855.140625
+      ],
+      "focus_restored": true,
+      "scroll_delta_px": 0,
+      "reused_on_refresh": true
+    },
+    {
+      "size": 5000,
+      "width": 3840,
+      "profile": "images-cpu4",
+      "rate": 4,
+      "variant": "before",
+      "render": {
+        "ms": 1012.3999999999651,
+        "dom": 10195,
+        "mounted": 5000,
+        "logical": 5000,
+        "gridHeight": 887180.25,
+        "firstRect": [
+          772,
+          378.90625,
+          570.109375,
+          855.15625
+        ]
+      },
+      "settled": {
+        "dom": 10218,
+        "mounted": 5000,
+        "images": 15
+      },
+      "heap_delta_bytes": 2492956,
+      "nav_handler_layout_ms": {
+        "p50": 104.79999999998836,
+        "p95": 134.20000000001164,
+        "p99": 401.70000000001164,
+        "max": 401.70000000001164,
+        "samples": 24
+      },
+      "raf_interval_ms": {
+        "p50": 183.39999999999964,
+        "p95": 316.6999999999989,
+        "p99": 533.3000000000002,
+        "max": 533.3000000000002,
+        "samples": 48
+      },
+      "input_to_next_raf_ms": {
+        "p50": 154.89999999996508,
+        "p95": 276.99999999997635,
+        "p99": 521.8999999999769,
+        "max": 521.8999999999769,
+        "samples": 24
+      },
+      "long_task_ms": [
+        63,
+        469,
+        149,
+        213,
+        91,
+        102,
+        81,
+        189,
+        175,
+        215,
+        73,
+        214,
+        251,
+        127,
+        73,
+        255,
+        103,
+        135,
+        126,
+        233,
+        166,
+        214,
+        150,
+        229,
+        193,
+        242,
+        92,
+        216,
+        147,
+        140,
+        75,
+        249,
+        204,
+        250,
+        195,
+        281,
+        91,
+        242,
+        127,
+        216,
+        104,
+        215,
+        63,
+        171,
+        102,
+        181,
+        70,
+        175,
+        69,
+        139,
+        201,
+        142,
+        2086,
+        179,
+        62,
+        934,
+        187,
+        117
+      ],
+      "max_mounted": 5000,
+      "tailGeometry": [
+        3180.4375,
+        1281,
+        570.109375,
+        855.15625
+      ],
+      "focus_restored": true,
+      "scroll_delta_px": 0,
+      "reused_on_refresh": false
+    },
+    {
+      "size": 5000,
+      "width": 3840,
+      "profile": "images-cpu4",
+      "rate": 4,
+      "variant": "after",
+      "render": {
+        "ms": 187.59999999997672,
+        "dom": 404,
+        "mounted": 40,
+        "logical": 5000,
+        "gridHeight": 887180.25,
+        "firstRect": [
+          772,
+          378.90625,
+          570.09375,
+          855.140625
+        ]
+      },
+      "settled": {
+        "dom": 419,
+        "mounted": 40,
+        "images": 15
+      },
+      "heap_delta_bytes": 1910996,
+      "nav_handler_layout_ms": {
+        "p50": 6.7999999999883585,
+        "p95": 14.400000000023283,
+        "p99": 16.20000000001164,
+        "max": 16.20000000001164,
+        "samples": 24
+      },
+      "raf_interval_ms": {
+        "p50": 100,
+        "p95": 133.39999999999986,
+        "p99": 199.9000000000001,
+        "max": 199.9000000000001,
+        "samples": 48
+      },
+      "input_to_next_raf_ms": {
+        "p50": 97.79999999998836,
+        "p95": 110.1000000000231,
+        "p99": 118.5000000000116,
+        "max": 118.5000000000116,
+        "samples": 24
+      },
+      "long_task_ms": [
+        257,
+        128
+      ],
+      "max_mounted": 55,
+      "tailGeometry": [
+        3180.421875,
+        1281.03125,
+        570.09375,
+        855.140625
+      ],
+      "focus_restored": true,
+      "scroll_delta_px": 0,
+      "reused_on_refresh": true
+    },
+    {
+      "size": 10000,
+      "width": 3840,
+      "profile": "images-cpu4",
+      "rate": 4,
+      "variant": "before",
+      "render": {
+        "ms": 1775,
+        "dom": 20195,
+        "mounted": 10000,
+        "logical": 10000,
+        "gridHeight": 1774336.5,
+        "firstRect": [
+          772,
+          378.90625,
+          570.109375,
+          855.15625
+        ]
+      },
+      "settled": {
+        "dom": 20218,
+        "mounted": 10000,
+        "images": 15
+      },
+      "heap_delta_bytes": 4962420,
+      "nav_handler_layout_ms": {
+        "p50": 214.20000000001164,
+        "p95": 292.5999999999767,
+        "p99": 829,
+        "max": 829,
+        "samples": 24
+      },
+      "raf_interval_ms": {
+        "p50": 350,
+        "p95": 583.3000000000002,
+        "p99": 966.6000000000004,
+        "max": 966.6000000000004,
+        "samples": 48
+      },
+      "input_to_next_raf_ms": {
+        "p50": 336.1999999999898,
+        "p95": 459.09999999998854,
+        "p99": 941.6999999999771,
+        "max": 941.6999999999771,
+        "samples": 24
+      },
+      "long_task_ms": [
+        107,
+        1062,
+        221,
+        509,
+        302,
+        280,
+        223,
+        608,
+        240,
+        417,
+        293,
+        583,
+        427,
+        279,
+        304,
+        593,
+        129,
+        303,
+        224,
+        530,
+        224,
+        389,
+        224,
+        659,
+        221,
+        419,
+        348,
+        541,
+        247,
+        497,
+        222,
+        560,
+        423,
+        520,
+        317,
+        548,
+        258,
+        481,
+        139,
+        470,
+        223,
+        429,
+        147,
+        480,
+        248,
+        439,
+        185,
+        472,
+        202,
+        319,
+        303,
+        184,
+        3961,
+        296,
+        218,
+        2094,
+        381,
+        177
+      ],
+      "max_mounted": 10000,
+      "tailGeometry": [
+        3180.4375,
+        1281.25,
+        570.109375,
+        855.15625
+      ],
+      "focus_restored": true,
+      "scroll_delta_px": 0,
+      "reused_on_refresh": false
+    },
+    {
+      "size": 10000,
+      "width": 3840,
+      "profile": "images-cpu4",
+      "rate": 4,
+      "variant": "after",
+      "render": {
+        "ms": 302.8999999999651,
+        "dom": 404,
+        "mounted": 40,
+        "logical": 10000,
+        "gridHeight": 1774336.5,
+        "firstRect": [
+          772,
+          378.90625,
+          570.09375,
+          855.140625
+        ]
+      },
+      "settled": {
+        "dom": 419,
+        "mounted": 40,
+        "images": 15
+      },
+      "heap_delta_bytes": 3757680,
+      "nav_handler_layout_ms": {
+        "p50": 9.399999999965075,
+        "p95": 12.800000000046566,
+        "p99": 27.70000000001164,
+        "max": 27.70000000001164,
+        "samples": 24
+      },
+      "raf_interval_ms": {
+        "p50": 100,
+        "p95": 183.29999999999927,
+        "p99": 200,
+        "max": 200,
+        "samples": 48
+      },
+      "input_to_next_raf_ms": {
+        "p50": 90.59999999999991,
+        "p95": 180.10000000001128,
+        "p99": 183,
+        "max": 183,
+        "samples": 24
+      },
+      "long_task_ms": [
+        322,
+        73,
+        216
+      ],
+      "max_mounted": 55,
+      "tailGeometry": [
+        3180.421875,
+        1281.28125,
+        570.09375,
+        855.140625
+      ],
+      "focus_restored": true,
+      "scroll_delta_px": 0,
+      "reused_on_refresh": true
+    },
+    {
+      "size": 100,
+      "width": 1920,
+      "profile": "images-cpu4",
+      "rate": 4,
+      "variant": "before",
+      "render": {
+        "ms": 100.20000000000437,
+        "dom": 395,
+        "mounted": 100,
+        "logical": 100,
+        "gridHeight": 8724.546875,
+        "firstRect": [
+          396,
+          305.4375,
+          271.59375,
+          407.390625
+        ]
+      },
+      "settled": {
+        "dom": 418,
+        "mounted": 100,
+        "images": 15
+      },
+      "heap_delta_bytes": 74940,
+      "nav_handler_layout_ms": {
+        "p50": 11.900000000001455,
+        "p95": 20.400000000001455,
+        "p99": 21,
+        "max": 21,
+        "samples": 24
+      },
+      "raf_interval_ms": {
+        "p50": 33.30000000000018,
+        "p95": 66.79999999999995,
+        "p99": 83.39999999999986,
+        "max": 83.39999999999986,
+        "samples": 48
+      },
+      "input_to_next_raf_ms": {
+        "p50": 19.999999999998636,
+        "p95": 48.19999999999982,
+        "p99": 49.40000000000009,
+        "max": 49.40000000000009,
+        "samples": 24
+      },
+      "long_task_ms": [
+        179,
+        89
+      ],
+      "max_mounted": 100,
+      "tailGeometry": [
+        1593.6875,
+        648.59375,
+        271.59375,
+        407.390625
+      ],
+      "focus_restored": true,
+      "scroll_delta_px": 0,
+      "reused_on_refresh": false
+    },
+    {
+      "size": 100,
+      "width": 1920,
+      "profile": "images-cpu4",
+      "rate": 4,
+      "variant": "after",
+      "render": {
+        "ms": 109.5,
+        "dom": 404,
+        "mounted": 40,
+        "logical": 100,
+        "gridHeight": 8724.765625,
+        "firstRect": [
+          396,
+          305.4375,
+          271.59375,
+          407.390625
+        ]
+      },
+      "settled": {
+        "dom": 419,
+        "mounted": 40,
+        "images": 15
+      },
+      "heap_delta_bytes": 84260,
+      "nav_handler_layout_ms": {
+        "p50": 10,
+        "p95": 16,
+        "p99": 24,
+        "max": 24,
+        "samples": 24
+      },
+      "raf_interval_ms": {
+        "p50": 33.40000000000009,
+        "p95": 66.70000000000005,
+        "p99": 116.59999999999991,
+        "max": 116.59999999999991,
+        "samples": 48
+      },
+      "input_to_next_raf_ms": {
+        "p50": 24.1000000000015,
+        "p95": 46.00000000000432,
+        "p99": 47.700000000004366,
+        "max": 47.700000000004366,
+        "samples": 24
+      },
+      "long_task_ms": [
+        60,
+        110,
+        90
+      ],
+      "max_mounted": 55,
+      "tailGeometry": [
+        1593.734375,
+        648.8125,
+        271.59375,
+        407.390625
+      ],
+      "focus_restored": true,
+      "scroll_delta_px": 0,
+      "reused_on_refresh": true
+    },
+    {
+      "size": 500,
+      "width": 1920,
+      "profile": "images-cpu4",
+      "rate": 4,
+      "variant": "before",
+      "render": {
+        "ms": 214.59999999999854,
+        "dom": 1195,
+        "mounted": 500,
+        "logical": 500,
+        "gridHeight": 43542.046875,
+        "firstRect": [
+          396,
+          305.4375,
+          271.59375,
+          407.390625
+        ]
+      },
+      "settled": {
+        "dom": 1218,
+        "mounted": 500,
+        "images": 15
+      },
+      "heap_delta_bytes": 267356,
+      "nav_handler_layout_ms": {
+        "p50": 27.19999999999709,
+        "p95": 35.400000000001455,
+        "p99": 73.80000000000291,
+        "max": 73.80000000000291,
+        "samples": 24
+      },
+      "raf_interval_ms": {
+        "p50": 50,
+        "p95": 83.40000000000009,
+        "p99": 100,
+        "max": 100,
+        "samples": 48
+      },
+      "input_to_next_raf_ms": {
+        "p50": 43.700000000003,
+        "p95": 74.80000000000427,
+        "p99": 78.60000000000446,
+        "max": 78.60000000000446,
+        "samples": 24
+      },
+      "long_task_ms": [
+        96,
+        51,
+        60,
+        56,
+        52,
+        56,
+        51,
+        54,
+        57,
+        74,
+        73,
+        63,
+        59,
+        52,
+        400,
+        244
+      ],
+      "max_mounted": 500,
+      "tailGeometry": [
+        1593.6875,
+        649.09375,
+        271.59375,
+        407.390625
+      ],
+      "focus_restored": true,
+      "scroll_delta_px": 0,
+      "reused_on_refresh": false
+    },
+    {
+      "size": 500,
+      "width": 1920,
+      "profile": "images-cpu4",
+      "rate": 4,
+      "variant": "after",
+      "render": {
+        "ms": 141.1999999999971,
+        "dom": 404,
+        "mounted": 40,
+        "logical": 500,
+        "gridHeight": 43543.21875,
+        "firstRect": [
+          396,
+          305.4375,
+          271.59375,
+          407.390625
+        ]
+      },
+      "settled": {
+        "dom": 419,
+        "mounted": 40,
+        "images": 15
+      },
+      "heap_delta_bytes": 215516,
+      "nav_handler_layout_ms": {
+        "p50": 8.099999999998545,
+        "p95": 16.700000000004366,
+        "p99": 18.5,
+        "max": 18.5,
+        "samples": 24
+      },
+      "raf_interval_ms": {
+        "p50": 33.30000000000007,
+        "p95": 50,
+        "p99": 116.70000000000005,
+        "max": 116.70000000000005,
+        "samples": 48
+      },
+      "input_to_next_raf_ms": {
+        "p50": 19.900000000001455,
+        "p95": 35.09999999999559,
+        "p99": 94.79999999999859,
+        "max": 94.79999999999859,
+        "samples": 24
+      },
+      "long_task_ms": [
+        144,
+        60
+      ],
+      "max_mounted": 55,
+      "tailGeometry": [
+        1593.734375,
+        648.265625,
+        271.59375,
+        407.390625
+      ],
+      "focus_restored": true,
+      "scroll_delta_px": 0,
+      "reused_on_refresh": true
+    },
+    {
+      "size": 1000,
+      "width": 1920,
+      "profile": "images-cpu4",
+      "rate": 4,
+      "variant": "before",
+      "render": {
+        "ms": 237.09999999999854,
+        "dom": 2195,
+        "mounted": 1000,
+        "logical": 1000,
+        "gridHeight": 87063.921875,
+        "firstRect": [
+          396,
+          305.4375,
+          271.59375,
+          407.390625
+        ]
+      },
+      "settled": {
+        "dom": 2218,
+        "mounted": 1000,
+        "images": 15
+      },
+      "heap_delta_bytes": 540852,
+      "nav_handler_layout_ms": {
+        "p50": 32.80000000000291,
+        "p95": 48.70000000001164,
+        "p99": 97.5,
+        "max": 97.5,
+        "samples": 24
+      },
+      "raf_interval_ms": {
+        "p50": 50,
+        "p95": 100,
+        "p99": 133.29999999999995,
+        "max": 133.29999999999995,
+        "samples": 48
+      },
+      "input_to_next_raf_ms": {
+        "p50": 49.59999999999991,
+        "p95": 76.30000000000564,
+        "p99": 120.70000000000005,
+        "max": 120.70000000000005,
+        "samples": 24
+      },
+      "long_task_ms": [
+        127,
+        66,
+        69,
+        51,
+        68,
+        67,
+        50,
+        63,
+        51,
+        67,
+        50,
+        80,
+        52,
+        75,
+        81,
+        54,
+        69,
+        60,
+        64,
+        50,
+        71,
+        70,
+        50,
+        61,
+        602,
+        291,
+        75
+      ],
+      "max_mounted": 1000,
+      "tailGeometry": [
+        1593.6875,
+        648.96875,
+        271.59375,
+        407.390625
+      ],
+      "focus_restored": true,
+      "scroll_delta_px": 0,
+      "reused_on_refresh": false
+    },
+    {
+      "size": 1000,
+      "width": 1920,
+      "profile": "images-cpu4",
+      "rate": 4,
+      "variant": "after",
+      "render": {
+        "ms": 136.1999999999971,
+        "dom": 404,
+        "mounted": 40,
+        "logical": 1000,
+        "gridHeight": 87066.28125,
+        "firstRect": [
+          396,
+          305.4375,
+          271.59375,
+          407.390625
+        ]
+      },
+      "settled": {
+        "dom": 419,
+        "mounted": 40,
+        "images": 15
+      },
+      "heap_delta_bytes": 406660,
+      "nav_handler_layout_ms": {
+        "p50": 9.400000000008731,
+        "p95": 15,
+        "p99": 17.80000000000291,
+        "max": 17.80000000000291,
+        "samples": 24
+      },
+      "raf_interval_ms": {
+        "p50": 33.299999999999955,
+        "p95": 66.70000000000005,
+        "p99": 83.30000000000018,
+        "max": 83.30000000000018,
+        "samples": 48
+      },
+      "input_to_next_raf_ms": {
+        "p50": 16.700000000002888,
+        "p95": 42.500000000002956,
+        "p99": 68.200000000003,
+        "max": 68.200000000003,
+        "samples": 24
+      },
+      "long_task_ms": [
+        51,
+        50,
+        141,
+        74
+      ],
+      "max_mounted": 55,
+      "tailGeometry": [
+        1593.734375,
+        648.328125,
+        271.59375,
+        407.390625
+      ],
+      "focus_restored": true,
+      "scroll_delta_px": 0,
+      "reused_on_refresh": true
+    },
+    {
+      "size": 2000,
+      "width": 1920,
+      "profile": "images-cpu4",
+      "rate": 4,
+      "variant": "before",
+      "render": {
+        "ms": 458.1999999999971,
+        "dom": 4195,
+        "mounted": 2000,
+        "logical": 2000,
+        "gridHeight": 174107.671875,
+        "firstRect": [
+          396,
+          305.4375,
+          271.59375,
+          407.390625
+        ]
+      },
+      "settled": {
+        "dom": 4218,
+        "mounted": 2000,
+        "images": 15
+      },
+      "heap_delta_bytes": 969444,
+      "nav_handler_layout_ms": {
+        "p50": 49.5,
+        "p95": 80.80000000000291,
+        "p99": 181.89999999999418,
+        "max": 181.89999999999418,
+        "samples": 24
+      },
+      "raf_interval_ms": {
+        "p50": 83.30000000000018,
+        "p95": 166.69999999999982,
+        "p99": 200,
+        "max": 200,
+        "samples": 48
+      },
+      "input_to_next_raf_ms": {
+        "p50": 74.60000000000855,
+        "p95": 120.10000000000582,
+        "p99": 187.5999999999999,
+        "max": 187.5999999999999,
+        "samples": 24
+      },
+      "long_task_ms": [
+        209,
+        114,
+        57,
+        96,
+        99,
+        52,
+        172,
+        98,
+        58,
+        128,
+        64,
+        58,
+        53,
+        125,
+        93,
+        79,
+        119,
+        158,
+        90,
+        80,
+        58,
+        142,
+        77,
+        106,
+        57,
+        112,
+        83,
+        123,
+        70,
+        143,
+        115,
+        65,
+        84,
+        80,
+        112,
+        73,
+        72,
+        79,
+        1053,
+        68,
+        598,
+        65
+      ],
+      "max_mounted": 2000,
+      "tailGeometry": [
+        1593.6875,
+        648.71875,
+        271.59375,
+        407.390625
+      ],
+      "focus_restored": true,
+      "scroll_delta_px": 0,
+      "reused_on_refresh": false
+    },
+    {
+      "size": 2000,
+      "width": 1920,
+      "profile": "images-cpu4",
+      "rate": 4,
+      "variant": "after",
+      "render": {
+        "ms": 157.29999999998836,
+        "dom": 404,
+        "mounted": 40,
+        "logical": 2000,
+        "gridHeight": 174112.40625,
+        "firstRect": [
+          396,
+          305.4375,
+          271.59375,
+          407.390625
+        ]
+      },
+      "settled": {
+        "dom": 419,
+        "mounted": 40,
+        "images": 15
+      },
+      "heap_delta_bytes": 761080,
+      "nav_handler_layout_ms": {
+        "p50": 9.5,
+        "p95": 13,
+        "p99": 17.29999999998836,
+        "max": 17.29999999998836,
+        "samples": 24
+      },
+      "raf_interval_ms": {
+        "p50": 33.299999999999955,
+        "p95": 66.59999999999991,
+        "p99": 66.70000000000005,
+        "max": 66.70000000000005,
+        "samples": 48
+      },
+      "input_to_next_raf_ms": {
+        "p50": 17.699999999994134,
+        "p95": 41.09999999999127,
+        "p99": 49.39999999999418,
+        "max": 49.39999999999418,
+        "samples": 24
+      },
+      "long_task_ms": [
+        52,
+        192,
+        117
+      ],
+      "max_mounted": 55,
+      "tailGeometry": [
+        1593.734375,
+        648.453125,
+        271.59375,
+        407.390625
+      ],
+      "focus_restored": true,
+      "scroll_delta_px": 0,
+      "reused_on_refresh": true
+    },
+    {
+      "size": 5000,
+      "width": 1920,
+      "profile": "images-cpu4",
+      "rate": 4,
+      "variant": "before",
+      "render": {
+        "ms": 1259.300000000003,
+        "dom": 10195,
+        "mounted": 5000,
+        "logical": 5000,
+        "gridHeight": 435238.9375,
+        "firstRect": [
+          396,
+          305.4375,
+          271.59375,
+          407.390625
+        ]
+      },
+      "settled": {
+        "dom": 10218,
+        "mounted": 5000,
+        "images": 15
+      },
+      "heap_delta_bytes": 2516460,
+      "nav_handler_layout_ms": {
+        "p50": 125.69999999999709,
+        "p95": 209.10000000000582,
+        "p99": 625.6999999999971,
+        "max": 625.6999999999971,
+        "samples": 24
+      },
+      "raf_interval_ms": {
+        "p50": 183.3000000000011,
+        "p95": 333.39999999999964,
+        "p99": 716.6000000000004,
+        "max": 716.6000000000004,
+        "samples": 48
+      },
+      "input_to_next_raf_ms": {
+        "p50": 160.69999999999345,
+        "p95": 279.89999999999964,
+        "p99": 679.9999999999945,
+        "max": 679.9999999999945,
+        "samples": 24
+      },
+      "long_task_ms": [
+        95,
+        756,
+        103,
+        283,
+        112,
+        144,
+        90,
+        302,
+        105,
+        184,
+        89,
+        279,
+        140,
+        250,
+        77,
+        312,
+        132,
+        205,
+        124,
+        337,
+        111,
+        197,
+        95,
+        229,
+        142,
+        284,
+        102,
+        303,
+        208,
+        183,
+        276,
+        314,
+        143,
+        293,
+        231,
+        221,
+        114,
+        225,
+        113,
+        233,
+        157,
+        195,
+        112,
+        229,
+        113,
+        262,
+        181,
+        217,
+        90,
+        118,
+        149,
+        126,
+        2718,
+        140,
+        108,
+        1206,
+        149,
+        88
+      ],
+      "max_mounted": 5000,
+      "tailGeometry": [
+        1593.6875,
+        648.96875,
+        271.59375,
+        407.390625
+      ],
+      "focus_restored": true,
+      "scroll_delta_px": 0,
+      "reused_on_refresh": false
+    },
+    {
+      "size": 5000,
+      "width": 1920,
+      "profile": "images-cpu4",
+      "rate": 4,
+      "variant": "after",
+      "render": {
+        "ms": 217.40000000000873,
+        "dom": 404,
+        "mounted": 40,
+        "logical": 5000,
+        "gridHeight": 435250.78125,
+        "firstRect": [
+          396,
+          305.4375,
+          271.59375,
+          407.390625
+        ]
+      },
+      "settled": {
+        "dom": 419,
+        "mounted": 40,
+        "images": 15
+      },
+      "heap_delta_bytes": 1910744,
+      "nav_handler_layout_ms": {
+        "p50": 8.5,
+        "p95": 11.5,
+        "p99": 28,
+        "max": 28,
+        "samples": 24
+      },
+      "raf_interval_ms": {
+        "p50": 33.299999999999955,
+        "p95": 50,
+        "p99": 66.70000000000005,
+        "max": 66.70000000000005,
+        "samples": 48
+      },
+      "input_to_next_raf_ms": {
+        "p50": 19.09999999999991,
+        "p95": 36.99999999999409,
+        "p99": 48.80000000000291,
+        "max": 48.80000000000291,
+        "samples": 24
+      },
+      "long_task_ms": [
+        280,
+        184
+      ],
+      "max_mounted": 55,
+      "tailGeometry": [
+        1593.734375,
+        648.84375,
+        271.59375,
+        407.390625
+      ],
+      "focus_restored": true,
+      "scroll_delta_px": 0,
+      "reused_on_refresh": true
+    },
+    {
+      "size": 10000,
+      "width": 1920,
+      "profile": "images-cpu4",
+      "rate": 4,
+      "variant": "before",
+      "render": {
+        "ms": 2282.699999999997,
+        "dom": 20195,
+        "mounted": 10000,
+        "logical": 10000,
+        "gridHeight": 870457.6875,
+        "firstRect": [
+          396,
+          305.4375,
+          271.59375,
+          407.390625
+        ]
+      },
+      "settled": {
+        "dom": 20218,
+        "mounted": 10000,
+        "images": 15
+      },
+      "heap_delta_bytes": 4953196,
+      "nav_handler_layout_ms": {
+        "p50": 286.1000000000058,
+        "p95": 397.8000000000029,
+        "p99": 1030.300000000003,
+        "max": 1030.300000000003,
+        "samples": 24
+      },
+      "raf_interval_ms": {
+        "p50": 350,
+        "p95": 666.6000000000004,
+        "p99": 1166.7000000000007,
+        "max": 1166.7000000000007,
+        "samples": 48
+      },
+      "input_to_next_raf_ms": {
+        "p50": 388.2000000000007,
+        "p95": 572.0999999999985,
+        "p99": 1108.2000000000062,
+        "max": 1108.2000000000062,
+        "samples": 24
+      },
+      "long_task_ms": [
+        93,
+        1249,
+        190,
+        526,
+        331,
+        248,
+        289,
+        641,
+        211,
+        416,
+        187,
+        667,
+        198,
+        329,
+        194,
+        854,
+        194,
+        457,
+        134,
+        548,
+        182,
+        318,
+        202,
+        720,
+        253,
+        538,
+        208,
+        461,
+        194,
+        458,
+        225,
+        840,
+        157,
+        649,
+        263,
+        462,
+        176,
+        737,
+        141,
+        507,
+        176,
+        666,
+        269,
+        828,
+        177,
+        525,
+        276,
+        467,
+        232,
+        350,
+        341,
+        318,
+        5201,
+        333,
+        210,
+        2522,
+        274,
+        202
+      ],
+      "max_mounted": 10000,
+      "tailGeometry": [
+        1593.6875,
+        648.71875,
+        271.59375,
+        407.390625
+      ],
+      "focus_restored": true,
+      "scroll_delta_px": 0,
+      "reused_on_refresh": false
+    },
+    {
+      "size": 10000,
+      "width": 1920,
+      "profile": "images-cpu4",
+      "rate": 4,
+      "variant": "after",
+      "render": {
+        "ms": 291,
+        "dom": 404,
+        "mounted": 40,
+        "logical": 10000,
+        "gridHeight": 870481.4375,
+        "firstRect": [
+          396,
+          305.4375,
+          271.59375,
+          407.390625
+        ]
+      },
+      "settled": {
+        "dom": 419,
+        "mounted": 40,
+        "images": 15
+      },
+      "heap_delta_bytes": 3761456,
+      "nav_handler_layout_ms": {
+        "p50": 8.10000000000582,
+        "p95": 13,
+        "p99": 23.60000000000582,
+        "max": 23.60000000000582,
+        "samples": 24
+      },
+      "raf_interval_ms": {
+        "p50": 33.30000000000018,
+        "p95": 66.70000000000005,
+        "p99": 66.79999999999995,
+        "max": 66.79999999999995,
+        "samples": 48
+      },
+      "input_to_next_raf_ms": {
+        "p50": 21.400000000006003,
+        "p95": 37.10000000001173,
+        "p99": 47.20000000002324,
+        "max": 47.20000000002324,
+        "samples": 24
+      },
+      "long_task_ms": [
+        303,
+        199
+      ],
+      "max_mounted": 55,
+      "tailGeometry": [
+        1593.734375,
+        648.4375,
+        271.59375,
+        407.390625
+      ],
+      "focus_restored": true,
+      "scroll_delta_px": 0,
+      "reused_on_refresh": true
+    },
+    {
+      "size": 100,
+      "width": 1920,
+      "profile": "plain",
+      "rate": 1,
+      "variant": "before",
+      "render": {
+        "ms": 23.900000000023283,
+        "dom": 395,
+        "mounted": 100,
+        "logical": 100,
+        "gridHeight": 8724.546875,
+        "firstRect": [
+          396,
+          305.4375,
+          271.59375,
+          407.390625
+        ]
+      },
+      "settled": {
+        "dom": 403,
+        "mounted": 100,
+        "images": 0
+      },
+      "heap_delta_bytes": 54808,
+      "nav_handler_layout_ms": {
+        "p50": 1.8999999999941792,
+        "p95": 3.1000000000058208,
+        "p99": 8,
+        "max": 8,
+        "samples": 24
+      },
+      "raf_interval_ms": {
+        "p50": 33.299999999999955,
+        "p95": 33.40000000000009,
+        "p99": 50.09999999999991,
+        "max": 50.09999999999991,
+        "samples": 48
+      },
+      "input_to_next_raf_ms": {
+        "p50": 14.500000000011596,
+        "p95": 28.200000000005844,
+        "p99": 29.200000000023238,
+        "max": 29.200000000023238,
+        "samples": 24
+      },
+      "long_task_ms": [
+        51
+      ],
+      "max_mounted": 100,
+      "tailGeometry": [
+        1593.6875,
+        648.59375,
+        271.59375,
+        407.390625
+      ],
+      "focus_restored": true,
+      "scroll_delta_px": 0,
+      "reused_on_refresh": false
+    },
+    {
+      "size": 100,
+      "width": 1920,
+      "profile": "plain",
+      "rate": 1,
+      "variant": "after",
+      "render": {
+        "ms": 24.5,
+        "dom": 404,
+        "mounted": 40,
+        "logical": 100,
+        "gridHeight": 8724.765625,
+        "firstRect": [
+          396,
+          305.4375,
+          271.59375,
+          407.390625
+        ]
+      },
+      "settled": {
+        "dom": 404,
+        "mounted": 40,
+        "images": 0
+      },
+      "heap_delta_bytes": 64024,
+      "nav_handler_layout_ms": {
+        "p50": 1.2999999999883585,
+        "p95": 2.1000000000058208,
+        "p99": 3.8999999999941792,
+        "max": 3.8999999999941792,
+        "samples": 24
+      },
+      "raf_interval_ms": {
+        "p50": 33.299999999999955,
+        "p95": 33.40000000000009,
+        "p99": 33.40000000000009,
+        "max": 33.40000000000009,
+        "samples": 48
+      },
+      "input_to_next_raf_ms": {
+        "p50": 19.800000000023374,
+        "p95": 30.800000000023374,
+        "p99": 31.400000000005775,
+        "max": 31.400000000005775,
+        "samples": 24
+      },
+      "long_task_ms": [],
+      "max_mounted": 55,
+      "tailGeometry": [
+        1593.734375,
+        648.8125,
+        271.59375,
+        407.390625
+      ],
+      "focus_restored": true,
+      "scroll_delta_px": 0,
+      "reused_on_refresh": true
+    },
+    {
+      "size": 500,
+      "width": 1920,
+      "profile": "plain",
+      "rate": 1,
+      "variant": "before",
+      "render": {
+        "ms": 57.89999999999418,
+        "dom": 1195,
+        "mounted": 500,
+        "logical": 500,
+        "gridHeight": 43542.046875,
+        "firstRect": [
+          396,
+          305.4375,
+          271.59375,
+          407.390625
+        ]
+      },
+      "settled": {
+        "dom": 1203,
+        "mounted": 500,
+        "images": 0
+      },
+      "heap_delta_bytes": 203052,
+      "nav_handler_layout_ms": {
+        "p50": 4.600000000005821,
+        "p95": 7.599999999976717,
+        "p99": 18,
+        "max": 18,
+        "samples": 24
+      },
+      "raf_interval_ms": {
+        "p50": 33.19999999999993,
+        "p95": 33.40000000000009,
+        "p99": 33.40000000000009,
+        "max": 33.40000000000009,
+        "samples": 48
+      },
+      "input_to_next_raf_ms": {
+        "p50": 14.5,
+        "p95": 28.599999999976717,
+        "p99": 29.999999999988404,
+        "max": 29.999999999988404,
+        "samples": 24
+      },
+      "long_task_ms": [
+        116
+      ],
+      "max_mounted": 500,
+      "tailGeometry": [
+        1593.6875,
+        649.09375,
+        271.59375,
+        407.390625
+      ],
+      "focus_restored": true,
+      "scroll_delta_px": 0,
+      "reused_on_refresh": false
+    },
+    {
+      "size": 500,
+      "width": 1920,
+      "profile": "plain",
+      "rate": 1,
+      "variant": "after",
+      "render": {
+        "ms": 34.89999999999418,
+        "dom": 404,
+        "mounted": 40,
+        "logical": 500,
+        "gridHeight": 43543.21875,
+        "firstRect": [
+          396,
+          305.4375,
+          271.59375,
+          407.390625
+        ]
+      },
+      "settled": {
+        "dom": 404,
+        "mounted": 40,
+        "images": 0
+      },
+      "heap_delta_bytes": 163408,
+      "nav_handler_layout_ms": {
+        "p50": 1.2000000000116415,
+        "p95": 1.6000000000058208,
+        "p99": 3.8999999999941792,
+        "max": 3.8999999999941792,
+        "samples": 24
+      },
+      "raf_interval_ms": {
+        "p50": 33.299999999999955,
+        "p95": 33.40000000000009,
+        "p99": 50,
+        "max": 50,
+        "samples": 48
+      },
+      "input_to_next_raf_ms": {
+        "p50": 20.299999999994156,
+        "p95": 32.39999999997667,
+        "p99": 34.69999999998254,
+        "max": 34.69999999998254,
+        "samples": 24
+      },
+      "long_task_ms": [],
+      "max_mounted": 55,
+      "tailGeometry": [
+        1593.734375,
+        648.265625,
+        271.59375,
+        407.390625
+      ],
+      "focus_restored": true,
+      "scroll_delta_px": 0,
+      "reused_on_refresh": true
+    },
+    {
+      "size": 1000,
+      "width": 1920,
+      "profile": "plain",
+      "rate": 1,
+      "variant": "before",
+      "render": {
+        "ms": 96.09999999997672,
+        "dom": 2195,
+        "mounted": 1000,
+        "logical": 1000,
+        "gridHeight": 87063.921875,
+        "firstRect": [
+          396,
+          305.4375,
+          271.59375,
+          407.390625
+        ]
+      },
+      "settled": {
+        "dom": 2203,
+        "mounted": 1000,
+        "images": 0
+      },
+      "heap_delta_bytes": 456808,
+      "nav_handler_layout_ms": {
+        "p50": 7,
+        "p95": 11.800000000017462,
+        "p99": 32.69999999998254,
+        "max": 32.69999999998254,
+        "samples": 24
+      },
+      "raf_interval_ms": {
+        "p50": 33.200000000000045,
+        "p95": 33.40000000000009,
+        "p99": 66.60000000000002,
+        "max": 66.60000000000002,
+        "samples": 48
+      },
+      "input_to_next_raf_ms": {
+        "p50": 12.800000000005866,
+        "p95": 34.699999999994134,
+        "p99": 64.4999999999942,
+        "max": 64.4999999999942,
+        "samples": 24
+      },
+      "long_task_ms": [
+        184,
+        69
+      ],
+      "max_mounted": 1000,
+      "tailGeometry": [
+        1593.6875,
+        648.96875,
+        271.59375,
+        407.390625
+      ],
+      "focus_restored": true,
+      "scroll_delta_px": 0,
+      "reused_on_refresh": false
+    },
+    {
+      "size": 1000,
+      "width": 1920,
+      "profile": "plain",
+      "rate": 1,
+      "variant": "after",
+      "render": {
+        "ms": 35.59999999997672,
+        "dom": 404,
+        "mounted": 40,
+        "logical": 1000,
+        "gridHeight": 87066.28125,
+        "firstRect": [
+          396,
+          305.4375,
+          271.59375,
+          407.390625
+        ]
+      },
+      "settled": {
+        "dom": 404,
+        "mounted": 40,
+        "images": 0
+      },
+      "heap_delta_bytes": 329020,
+      "nav_handler_layout_ms": {
+        "p50": 1.1999999999825377,
+        "p95": 1.6000000000058208,
+        "p99": 5.399999999994179,
+        "max": 5.399999999994179,
+        "samples": 24
+      },
+      "raf_interval_ms": {
+        "p50": 33.299999999999955,
+        "p95": 33.40000000000009,
+        "p99": 50,
+        "max": 50,
+        "samples": 48
+      },
+      "input_to_next_raf_ms": {
+        "p50": 20.89999999999418,
+        "p95": 33.30000000001746,
+        "p99": 39.79999999999427,
+        "max": 39.79999999999427,
+        "samples": 24
+      },
+      "long_task_ms": [],
+      "max_mounted": 55,
+      "tailGeometry": [
+        1593.734375,
+        648.328125,
+        271.59375,
+        407.390625
+      ],
+      "focus_restored": true,
+      "scroll_delta_px": 0,
+      "reused_on_refresh": true
+    },
+    {
+      "size": 2000,
+      "width": 1920,
+      "profile": "plain",
+      "rate": 1,
+      "variant": "before",
+      "render": {
+        "ms": 150.20000000001164,
+        "dom": 4195,
+        "mounted": 2000,
+        "logical": 2000,
+        "gridHeight": 174107.671875,
+        "firstRect": [
+          396,
+          305.4375,
+          271.59375,
+          407.390625
+        ]
+      },
+      "settled": {
+        "dom": 4203,
+        "mounted": 2000,
+        "images": 0
+      },
+      "heap_delta_bytes": 809880,
+      "nav_handler_layout_ms": {
+        "p50": 11.89999999999418,
+        "p95": 27,
+        "p99": 62.19999999998254,
+        "max": 62.19999999998254,
+        "samples": 24
+      },
+      "raf_interval_ms": {
+        "p50": 33.299999999999955,
+        "p95": 50.09999999999991,
+        "p99": 66.69999999999993,
+        "max": 66.69999999999993,
+        "samples": 48
+      },
+      "input_to_next_raf_ms": {
+        "p50": 15.200000000000045,
+        "p95": 38.69999999998845,
+        "p99": 51.49999999998249,
+        "max": 51.49999999998249,
+        "samples": 24
+      },
+      "long_task_ms": [
+        69,
+        342,
+        156
+      ],
+      "max_mounted": 2000,
+      "tailGeometry": [
+        1593.6875,
+        648.71875,
+        271.59375,
+        407.390625
+      ],
+      "focus_restored": true,
+      "scroll_delta_px": 0,
+      "reused_on_refresh": false
+    },
+    {
+      "size": 2000,
+      "width": 1920,
+      "profile": "plain",
+      "rate": 1,
+      "variant": "after",
+      "render": {
+        "ms": 54.60000000000582,
+        "dom": 404,
+        "mounted": 40,
+        "logical": 2000,
+        "gridHeight": 174112.40625,
+        "firstRect": [
+          396,
+          305.4375,
+          271.59375,
+          407.390625
+        ]
+      },
+      "settled": {
+        "dom": 404,
+        "mounted": 40,
+        "images": 0
+      },
+      "heap_delta_bytes": 600844,
+      "nav_handler_layout_ms": {
+        "p50": 1.2999999999883585,
+        "p95": 2.1000000000058208,
+        "p99": 3.7999999999883585,
+        "max": 3.7999999999883585,
+        "samples": 24
+      },
+      "raf_interval_ms": {
+        "p50": 33.299999999999955,
+        "p95": 50,
+        "p99": 50.09999999999991,
+        "max": 50.09999999999991,
+        "samples": 48
+      },
+      "input_to_next_raf_ms": {
+        "p50": 17.79999999999427,
+        "p95": 39.10000000000002,
+        "p99": 40.799999999999955,
+        "max": 40.799999999999955,
+        "samples": 24
+      },
+      "long_task_ms": [],
+      "max_mounted": 55,
+      "tailGeometry": [
+        1593.734375,
+        648.453125,
+        271.59375,
+        407.390625
+      ],
+      "focus_restored": true,
+      "scroll_delta_px": 0,
+      "reused_on_refresh": true
+    },
+    {
+      "size": 5000,
+      "width": 1920,
+      "profile": "plain",
+      "rate": 1,
+      "variant": "before",
+      "render": {
+        "ms": 354.19999999998254,
+        "dom": 10195,
+        "mounted": 5000,
+        "logical": 5000,
+        "gridHeight": 435238.9375,
+        "firstRect": [
+          396,
+          305.4375,
+          271.59375,
+          407.390625
+        ]
+      },
+      "settled": {
+        "dom": 10203,
+        "mounted": 5000,
+        "images": 0
+      },
+      "heap_delta_bytes": 2137620,
+      "nav_handler_layout_ms": {
+        "p50": 30.5,
+        "p95": 40.10000000000582,
+        "p99": 154.39999999999418,
+        "max": 154.39999999999418,
+        "samples": 24
+      },
+      "raf_interval_ms": {
+        "p50": 33.40000000000009,
+        "p95": 66.79999999999995,
+        "p99": 166.5999999999999,
+        "max": 166.5999999999999,
+        "samples": 48
+      },
+      "input_to_next_raf_ms": {
+        "p50": 35.19999999999436,
+        "p95": 58.900000000006,
+        "p99": 152.79999999999995,
+        "max": 152.79999999999995,
+        "samples": 24
+      },
+      "long_task_ms": [
+        172,
+        56,
+        50,
+        52,
+        52,
+        50,
+        50,
+        74,
+        78,
+        65,
+        55,
+        54,
+        58,
+        50,
+        752,
+        351
+      ],
+      "max_mounted": 5000,
+      "tailGeometry": [
+        1593.6875,
+        648.96875,
+        271.59375,
+        407.390625
+      ],
+      "focus_restored": true,
+      "scroll_delta_px": 0,
+      "reused_on_refresh": false
+    },
+    {
+      "size": 5000,
+      "width": 1920,
+      "profile": "plain",
+      "rate": 1,
+      "variant": "after",
+      "render": {
+        "ms": 88.30000000001746,
+        "dom": 404,
+        "mounted": 40,
+        "logical": 5000,
+        "gridHeight": 435250.78125,
+        "firstRect": [
+          396,
+          305.4375,
+          271.59375,
+          407.390625
+        ]
+      },
+      "settled": {
+        "dom": 404,
+        "mounted": 40,
+        "images": 0
+      },
+      "heap_delta_bytes": 1513292,
+      "nav_handler_layout_ms": {
+        "p50": 1.2999999999883585,
+        "p95": 1.400000000023283,
+        "p99": 3.8999999999941792,
+        "max": 3.8999999999941792,
+        "samples": 24
+      },
+      "raf_interval_ms": {
+        "p50": 33.299999999999955,
+        "p95": 33.5,
+        "p99": 83.19999999999993,
+        "max": 83.19999999999993,
+        "samples": 48
+      },
+      "input_to_next_raf_ms": {
+        "p50": 21.600000000011732,
+        "p95": 31.300000000005866,
+        "p99": 38.70000000001164,
+        "max": 38.70000000001164,
+        "samples": 24
+      },
+      "long_task_ms": [
+        71
+      ],
+      "max_mounted": 55,
+      "tailGeometry": [
+        1593.734375,
+        648.84375,
+        271.59375,
+        407.390625
+      ],
+      "focus_restored": true,
+      "scroll_delta_px": 0,
+      "reused_on_refresh": true
+    },
+    {
+      "size": 10000,
+      "width": 1920,
+      "profile": "plain",
+      "rate": 1,
+      "variant": "before",
+      "render": {
+        "ms": 715.8000000000175,
+        "dom": 20195,
+        "mounted": 10000,
+        "logical": 10000,
+        "gridHeight": 870457.6875,
+        "firstRect": [
+          396,
+          305.4375,
+          271.59375,
+          407.390625
+        ]
+      },
+      "settled": {
+        "dom": 20203,
+        "mounted": 10000,
+        "images": 0
+      },
+      "heap_delta_bytes": 4185212,
+      "nav_handler_layout_ms": {
+        "p50": 57.70000000001164,
+        "p95": 75.69999999998254,
+        "p99": 313.8999999999942,
+        "max": 313.8999999999942,
+        "samples": 24
+      },
+      "raf_interval_ms": {
+        "p50": 66.69999999999982,
+        "p95": 133.30000000000018,
+        "p99": 349.9999999999998,
+        "max": 349.9999999999998,
+        "samples": 48
+      },
+      "input_to_next_raf_ms": {
+        "p50": 69.10000000001764,
+        "p95": 109.10000000000036,
+        "p99": 335.6999999999998,
+        "max": 335.6999999999998,
+        "samples": 24
+      },
+      "long_task_ms": [
+        348,
+        130,
+        54,
+        112,
+        69,
+        57,
+        107,
+        91,
+        62,
+        104,
+        55,
+        134,
+        118,
+        55,
+        58,
+        50,
+        104,
+        57,
+        112,
+        81,
+        59,
+        128,
+        64,
+        120,
+        73,
+        111,
+        93,
+        101,
+        101,
+        88,
+        89,
+        126,
+        62,
+        53,
+        59,
+        1491,
+        85,
+        802,
+        99
+      ],
+      "max_mounted": 10000,
+      "tailGeometry": [
+        1593.6875,
+        648.71875,
+        271.59375,
+        407.390625
+      ],
+      "focus_restored": true,
+      "scroll_delta_px": 0,
+      "reused_on_refresh": false
+    },
+    {
+      "size": 10000,
+      "width": 1920,
+      "profile": "plain",
+      "rate": 1,
+      "variant": "after",
+      "render": {
+        "ms": 106.39999999999418,
+        "dom": 404,
+        "mounted": 40,
+        "logical": 10000,
+        "gridHeight": 870481.4375,
+        "firstRect": [
+          396,
+          305.4375,
+          271.59375,
+          407.390625
+        ]
+      },
+      "settled": {
+        "dom": 404,
+        "mounted": 40,
+        "images": 0
+      },
+      "heap_delta_bytes": 2969720,
+      "nav_handler_layout_ms": {
+        "p50": 1.2000000000116415,
+        "p95": 1.6999999999825377,
+        "p99": 5.2999999999883585,
+        "max": 5.2999999999883585,
+        "samples": 24
+      },
+      "raf_interval_ms": {
+        "p50": 16.799999999999955,
+        "p95": 49.90000000000009,
+        "p99": 50,
+        "max": 50,
+        "samples": 48
+      },
+      "input_to_next_raf_ms": {
+        "p50": 11.60000000000582,
+        "p95": 35.900000000017485,
+        "p99": 40.200000000000045,
+        "max": 40.200000000000045,
+        "samples": 24
+      },
+      "long_task_ms": [
+        118,
+        70
+      ],
+      "max_mounted": 55,
+      "tailGeometry": [
+        1593.734375,
+        648.4375,
+        271.59375,
+        407.390625
+      ],
+      "focus_restored": true,
+      "scroll_delta_px": 0,
+      "reused_on_refresh": true
+    }
+  ],
+  "layout": [
+    {
+      "width": 1920,
+      "variant": "before",
+      "horizontal": {
+        "count": 1001,
+        "initial": {
+          "x": 372,
+          "y": 711.015625,
+          "w": 229.671875,
+          "h": 344.5,
+          "scrollWidth": 257778,
+          "clientWidth": 1565
+        },
+        "lastGeometry": {
+          "x": 1659,
+          "y": 711.015625,
+          "w": 229.671875,
+          "h": 344.5,
+          "scroll": 256213
+        },
+        "mounted": 1001,
+        "back": true,
+        "restored": true,
+        "previousDifferent": true,
+        "scrollDelta": 0
+      },
+      "resized": {
+        "focused": "Остальная коллекция::shelf-999",
+        "mounted": 1001,
+        "scrollWidth": 214810,
+        "clientWidth": 1304
+      }
+    },
+    {
+      "width": 1920,
+      "variant": "after",
+      "horizontal": {
+        "count": 1001,
+        "initial": {
+          "x": 372,
+          "y": 711.015625,
+          "w": 229.671875,
+          "h": 344.5,
+          "scrollWidth": 257790,
+          "clientWidth": 1565
+        },
+        "lastGeometry": {
+          "x": 1658.875,
+          "y": 711.015625,
+          "w": 229.671875,
+          "h": 344.5,
+          "scroll": 256225
+        },
+        "mounted": 14,
+        "back": true,
+        "restored": true,
+        "previousDifferent": true,
+        "scrollDelta": 0
+      },
+      "resized": {
+        "focused": "Остальная коллекция::shelf-999",
+        "mounted": 14,
+        "scrollWidth": 214822,
+        "clientWidth": 1304
+      }
+    },
+    {
+      "width": 3840,
+      "variant": "before",
+      "horizontal": {
+        "count": 1001,
+        "initial": {
+          "x": 744,
+          "y": 1417.53125,
+          "w": 479.09375,
+          "h": 718.640625,
+          "scrollWidth": 511629,
+          "clientWidth": 3091
+        },
+        "lastGeometry": {
+          "x": 3299.75,
+          "y": 1417.53125,
+          "w": 479.09375,
+          "h": 718.640625,
+          "scroll": 508538
+        },
+        "mounted": 1001,
+        "back": true,
+        "restored": true,
+        "previousDifferent": true,
+        "scrollDelta": 0
+      },
+      "resized": {
+        "focused": "Остальная коллекция::shelf-999",
+        "mounted": 1001,
+        "scrollWidth": 342867,
+        "clientWidth": 2079
+      }
+    },
+    {
+      "width": 3840,
+      "variant": "after",
+      "horizontal": {
+        "count": 1001,
+        "initial": {
+          "x": 744,
+          "y": 1417.53125,
+          "w": 479.09375,
+          "h": 718.640625,
+          "scrollWidth": 511629,
+          "clientWidth": 3091
+        },
+        "lastGeometry": {
+          "x": 3299.75,
+          "y": 1417.53125,
+          "w": 479.09375,
+          "h": 718.640625,
+          "scroll": 508538
+        },
+        "mounted": 14,
+        "back": true,
+        "restored": true,
+        "previousDifferent": true,
+        "scrollDelta": 0
+      },
+      "resized": {
+        "focused": "Остальная коллекция::shelf-999",
+        "mounted": 14,
+        "scrollWidth": 342867,
+        "clientWidth": 2079
+      }
+    }
+  ],
+  "notable_regressions_over_5_percent": [
+    {
+      "width": 1920,
+      "profile": "plain",
+      "size": 100,
+      "metric": "heap",
+      "before": 54808,
+      "after": 64024
+    },
+    {
+      "width": 1920,
+      "profile": "plain",
+      "size": 500,
+      "metric": "RAF p99",
+      "before": 33.40000000000009,
+      "after": 50
+    },
+    {
+      "width": 1920,
+      "profile": "images-cpu4",
+      "size": 100,
+      "metric": "render",
+      "before": 100.20000000000437,
+      "after": 109.5
+    },
+    {
+      "width": 1920,
+      "profile": "images-cpu4",
+      "size": 100,
+      "metric": "RAF p99",
+      "before": 83.39999999999986,
+      "after": 116.59999999999991
+    },
+    {
+      "width": 1920,
+      "profile": "images-cpu4",
+      "size": 100,
+      "metric": "heap",
+      "before": 74940,
+      "after": 84260
+    },
+    {
+      "width": 1920,
+      "profile": "images-cpu4",
+      "size": 100,
+      "metric": "long tasks",
+      "before": 2,
+      "after": 3
+    },
+    {
+      "width": 1920,
+      "profile": "images-cpu4",
+      "size": 500,
+      "metric": "RAF p99",
+      "before": 100,
+      "after": 116.70000000000005
+    },
+    {
+      "width": 3840,
+      "profile": "plain",
+      "size": 100,
+      "metric": "render",
+      "before": 24.100000000093132,
+      "after": 69.6999999997206
+    },
+    {
+      "width": 3840,
+      "profile": "plain",
+      "size": 100,
+      "metric": "RAF p99",
+      "before": 166.70000000000005,
+      "after": 183.4000000000001
+    },
+    {
+      "width": 3840,
+      "profile": "plain",
+      "size": 100,
+      "metric": "heap",
+      "before": 55088,
+      "after": 64000
+    },
+    {
+      "width": 3840,
+      "profile": "plain",
+      "size": 2000,
+      "metric": "RAF p99",
+      "before": 133.30000000000018,
+      "after": 166.5999999999999
+    },
+    {
+      "width": 3840,
+      "profile": "images-cpu4",
+      "size": 100,
+      "metric": "render",
+      "before": 149.5,
+      "after": 175.79999999998836
+    },
+    {
+      "width": 3840,
+      "profile": "images-cpu4",
+      "size": 100,
+      "metric": "heap",
+      "before": 70016,
+      "after": 80324
+    },
+    {
+      "width": 3840,
+      "profile": "images-cpu4",
+      "size": 500,
+      "metric": "RAF p95",
+      "before": 166.59999999999945,
+      "after": 183.19999999999982
+    },
+    {
+      "width": 3840,
+      "profile": "images-cpu4",
+      "size": 500,
+      "metric": "RAF p99",
+      "before": 183.39999999999986,
+      "after": 216.5999999999999
+    }
+  ]
+}
