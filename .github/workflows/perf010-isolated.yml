@@ -1,0 +1,41 @@
+name: Performance 010 isolated focus and repeat order
+on:
+  push:
+    branches: [performance/tv-optimization]
+    paths:
+      - 'performance/glass010isolated.cjs'
+      - 'performance/010-focus-candidate.html'
+      - '.github/workflows/perf010-isolated.yml'
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    strategy:
+      fail-fast: false
+      matrix:
+        width: [1920,3840]
+        cpu: [4]
+        reverse: [0,1]
+    env:
+      WIDTH: ${{ matrix.width }}
+      CPU: ${{ matrix.cpu }}
+      REVERSE: ${{ matrix.reverse }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --package-lock=false playwright@1.52.0 pngjs@7.0.0
+      - run: npx playwright install chromium
+      - if: matrix.width == 1920 && matrix.cpu == 1
+        run: |
+          node web-prototype/qa/tv-functional.cjs
+          node web-prototype/qa/packaged-tv.cjs
+      - run: node performance/glass010isolated.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: glass010isolated-${{ matrix.width }}-${{ matrix.cpu }}-${{ matrix.reverse }}
+          path: web-prototype/qa/evidence/
