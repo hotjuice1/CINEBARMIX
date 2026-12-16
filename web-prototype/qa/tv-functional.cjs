@@ -22,6 +22,32 @@ try{for(const viewport of [{width:1920,height:1080},{width:3840,height:2160}]){
  await check('filters open close',async()=>{await nav('Фильмы').click();await page.locator('#genreTrigger').focus();await page.keyboard.press('Enter');await page.locator('#genrePanel').waitFor({state:'visible'});await page.keyboard.press('Escape');await page.locator('#genrePanel').waitFor({state:'hidden'});assert.match(await active(),/genreTrigger/)});
  await check('no horizontal document overflow',async()=>{assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2))});
  await check('RUTUBE embed and Back cleanup',async()=>{await nav('Фильмы').click();const card=page.locator('.poster[data-film-id="sannikov"]').first();await card.focus();await page.keyboard.press('Enter');await page.keyboard.press('Enter');await page.locator('#embedSlot iframe').waitFor({state:'attached'});assert.match(await page.locator('#embedSlot iframe').getAttribute('src'),/^https:\/\/rutube\.ru\/play\/embed\/[a-f0-9]{32}\//);await page.locator('#cinemaQuality').focus();await page.keyboard.press('Enter');await page.locator('#cinemaMenu').waitFor({state:'visible'});await page.keyboard.press('Escape');await page.locator('#cinemaMenu').waitFor({state:'hidden'});assert.equal(await page.evaluate(()=>document.activeElement.id),'cinemaQuality');await page.keyboard.press('Escape');assert.equal(await page.locator('#modal').evaluate(e=>e.open&&e.classList.contains('anime-controls-hidden')),true);await page.keyboard.press('Enter');assert.equal(await page.locator('#modal').evaluate(e=>e.classList.contains('anime-controls-hidden')),false);assert.equal(await page.evaluate(()=>document.activeElement.id),'cinemaQuality');await page.keyboard.press('Escape');assert.equal(await page.locator('#modal').evaluate(e=>e.open&&e.classList.contains('anime-controls-hidden')),true);await page.keyboard.press('Escape');await page.locator('#modal').waitFor({state:'hidden'});await page.waitForFunction(()=>!document.querySelector('#embedSlot iframe'));assert.equal(await page.evaluate(()=>document.activeElement.dataset.filmId),'sannikov')});
+ await check('saved provider overrides navigation and survives exact video aliases',async()=>{
+   const result=await page.evaluate(()=>{
+     const id='a'.repeat(32),f={id:'fixture-provider',rutube:[id],anime:true,aniSourceId:'ani:fixture-provider'};
+     const previous=page;try{
+       page='RUTUBE';rememberProvider(f,'AniLiberty');
+       const first=preferredProvider(f);
+       page='Поиск';const second=preferredProvider({...f,id:'rt:'+id});
+       rememberProvider(f,'RUTUBE');page='AniLiberty';
+       const third=preferredProvider(f);
+       const fourth=preferredProvider({id:'rt:'+id,rutube:[id]});
+       return [first,second,third,fourth];
+     }finally{page=previous;for(const key of playbackIdentityKeys(f))localStorage.removeItem('cineweb.'+key)}
+   });
+   assert.deepEqual(result,['AniLiberty','AniLiberty','RUTUBE','RUTUBE']);
+ });
+ await check('catalog never merges distinct video ids by title and year',async()=>{
+   const result=await page.evaluate(()=>{
+     const old=rutubeItems,snapshot=renderCatalogSnapshot;
+     const a='b'.repeat(32),b='c'.repeat(32);
+     const fixture=id=>({id:'rt:'+id,rutube:[id],name:'Exact identity fixture',year:1999,type:'Фильмы',available:true});
+     try{renderCatalogSnapshot=null;normalizedCatalogCache=null;rutubeItems=[fixture(a),fixture(b),{...fixture(a),id:'fixture-alias'}];
+       return catalog().filter(f=>f.name==='Exact identity fixture').map(f=>f.rutube);
+     }finally{rutubeItems=old;renderCatalogSnapshot=snapshot;normalizedCatalogCache=null}
+   });
+   assert.deepEqual(result,[['b'.repeat(32)],['c'.repeat(32)]]);
+ });
  await check('RUTUBE identical embed path and ad event isolation',async()=>{
    await nav('Фильмы').click();
    const card=page.locator('.poster[data-film-id="sannikov"]').first();
