@@ -69,8 +69,6 @@ def info():
     move("DPAD_RIGHT","info","Подробнее")
 
 print("PROBE",phase)
-if phase=="focus":
-    adb("install","-r","app/build/outputs/apk/debug/app-debug.apk",timeout=90)
 adb("shell","am","force-stop",package)
 adb("logcat","-c")
 print(adb("shell","am","start","-W","-n",package+"/com.cinebarmix.ratings.MainActivity",timeout=50))
@@ -88,6 +86,14 @@ if phase=="focus":
     adb("shell","input","text","zzzzzzzz")
     dismiss_ime()
     assert "Ничего не найдено" in text_of("dismissed")
+elif phase=="metadata":
+    search()
+    time.sleep(1)
+    capture("search")
+    adb("shell","input","text","animatsiya")
+    dismiss_ime()
+    xml=text_of("dismissed")
+    assert "Большой Бак" in xml and "Мечта слонов" in xml and "Слёзы стали" not in xml
 elif phase=="details":
     info()
     move("DPAD_CENTER","opened","Смотреть")
@@ -95,8 +101,14 @@ elif phase=="details":
     move("DPAD_CENTER","saved","В избранном")
     move("BACK","return","Подробнее")
     for i in range(10):
-        move("DPAD_CENTER","open"+str(i),"Смотреть")
-        move("BACK","close"+str(i),"Подробнее")
+        press("DPAD_CENTER")
+        time.sleep(.65)
+        press("BACK")
+        time.sleep(.55)
+    focus("after-ten", "Подробнее")
+    logs=adb("logcat","-d","-v","raw","CINEBARMIX:I","*:S")
+    assert logs.splitlines().count("DETAIL_OPEN")==11,logs[-1000:]
+    assert logs.splitlines().count("DETAIL_CLOSE")==11,logs[-1000:]
 elif phase=="playback":
     info()
     play("Q1173161","Подробнее",[(1280,534)])

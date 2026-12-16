@@ -499,12 +499,6 @@ private fun GlassButton(label: String, modifier: Modifier = Modifier, primary: B
 private fun Modifier.glow(focused: Boolean, shape: RoundedCornerShape) =
     if (focused) shadow(12.dp, shape, clip = false, ambientColor = Gold, spotColor = Gold) else this
 
-private fun Title.genre() = when (key) {
-    "Q1173161" -> "Фантастика"
-    "Q825197", "Q282456" -> "Анимация"
-    else -> if (kind == Kind.MOVIE) "Фильм" else "Сериал"
-}
-
 private fun Title.quality() = when (key) {
     "Q282456" -> "4K*"
     "Q1173161" -> "1280×534"
@@ -796,6 +790,11 @@ private fun Details(item: RatedTitle, playable: Boolean, favorite: Boolean, togg
                 Txt(title.credit,17,color = Muted,lines = 3)
             }
         }
+    }
+    androidx.compose.runtime.DisposableEffect(Unit) {
+        if (android.util.Log.isLoggable("CINEBARMIX", android.util.Log.INFO))
+            android.util.Log.i("CINEBARMIX", "DETAIL_OPEN")
+        onDispose { android.util.Log.i("CINEBARMIX", "DETAIL_CLOSE") }
     }
     LaunchedEffect(Unit) { first.requestFocus() }
 }

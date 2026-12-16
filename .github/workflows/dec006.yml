@@ -58,7 +58,7 @@ jobs:
         run: |
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;35.0.0" "platforms;android-35"
           echo "Testing $(git rev-parse HEAD)"
-          ./gradlew --no-build-cache -I gradle/scopes.init.gradle --dependency-verification strict testDebugUnitTest --tests com.cinebarmix.ratings.FocusAnchorTest assembleDebug
+          ./gradlew --no-build-cache -I gradle/scopes.init.gradle --dependency-verification strict testDebugUnitTest --tests com.cinebarmix.ratings.TitleSearchTest assembleDebug
       - run: python3 tools/check-clean-apk.py app/build/outputs/apk/debug/app-debug.apk
       - working-directory: app/build/outputs/apk/debug
         run: |
@@ -152,7 +152,7 @@ jobs:
           }
           trap finish EXIT
           emulator -avd cinebar -no-metrics -cores 2 -memory 3072 -partition-size 3072 -port 5554 -accel on -no-window -no-snapshot -no-audio \
-            -no-boot-anim -gpu swiftshader -feature -Vulkan > tv-results/emulator.log 2>&1 &
+            -no-boot-anim -gpu swangle > tv-results/emulator.log 2>&1 &
           pid=$!
           deadline=$((SECONDS + 300))
           until [[ "$(timeout 5 adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)" == 1 ]]; do
@@ -165,8 +165,10 @@ jobs:
           adb shell input keyevent KEYCODE_WAKEUP
           adb shell wm dismiss-keyguard
           # Each phase starts from the launcher. Keep diagnostics if a different phase fails.
+          timeout 90 adb wait-for-device install --no-streaming app/build/outputs/apk/debug/app-debug.apk
+          adb logcat -v threadtime -T 1 'CINEBARMIX:I' 'AndroidRuntime:E' 'ActivityManager:W' 'HWUI:W' '*:E' > tv-results/live.log &
           status=0
-          for phase in focus details playback visual; do
+          for phase in metadata details playback visual; do
             timeout 205 python3 -u tools/mvp-tv.py "$phase" || status=1
             timeout 8 adb shell echo ready || exit 1
           done

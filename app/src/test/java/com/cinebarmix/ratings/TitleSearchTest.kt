@@ -44,4 +44,15 @@ class TitleSearchTest {
         assertTrue(searchTitles(listOf(buck), "tears").isEmpty())
         assertEquals(listOf(tears), searchTitles(items, "steel".padEnd(160) + "buck"))
     }
+
+    @Test fun metadataAfterTitles() {
+        val animation = buck.copy(title = buck.title.copy(key = "Q282456"))
+        val exact = film("Анимация")
+        val series = tears.copy(title = tears.title.copy(kind = Kind.SERIES))
+        val all = listOf(animation, series, exact)
+        assertEquals(listOf(exact, animation), searchTitles(all, "анимация"))
+        assertEquals(listOf(series), searchTitles(all, "сериалы 2012"))
+        assertEquals(listOf(animation), searchTitles(all, "фильмы bunny"))
+        assertTrue(searchTitles(all, "анимация 200").isEmpty())
+    }
 }

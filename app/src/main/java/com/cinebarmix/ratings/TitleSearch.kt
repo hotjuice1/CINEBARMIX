@@ -20,6 +20,12 @@ private fun variants(raw: String): List<String> {
     return listOf(text, transliteration).filter(String::isNotEmpty).distinct()
 }
 
+internal fun Title.genre() = when (key) {
+    "Q1173161" -> "Фантастика"
+    "Q825197", "Q282456" -> "Анимация"
+    else -> if (kind == Kind.MOVIE) "Фильм" else "Сериал"
+}
+
 // Operate only on the already filtered collection. Equal scores retain its sort order.
 internal fun searchTitles(items: List<RatedTitle>, query: String): List<RatedTitle> {
     if (query.isBlank()) return items
@@ -35,7 +41,19 @@ internal fun searchTitles(items: List<RatedTitle>, query: String): List<RatedTit
             val tokens = name.split(' ') + listOfNotNull(title.year.takeIf { it > 0 }?.toString())
             queries.maxOf { (q, words) -> score(name, tokens, q, words) }
         } ?: 0.0
-        if (best > 0) item to best else null
+        if (best > 0) return@mapNotNull item to best
+        // Prototype smartScore fallback. Numeric tokens must still match in full.
+        val type = if (title.kind == Kind.MOVIE) "Фильмы" else "Сериалы"
+        val meta = variants(listOfNotNull(title.genre(), type, title.original,
+            title.year.takeIf { it > 0 }?.toString()).joinToString(" "))
+        val matches = queries.values.any { words ->
+            meta.any { field ->
+                words.all { word ->
+                    if (word.any(Char::isDigit)) word in field.split(' ') else field.contains(word)
+                }
+            }
+        }
+        if (matches) item to 120.0 else null
     }.sortedByDescending { it.second }.map { it.first }
 }
 
