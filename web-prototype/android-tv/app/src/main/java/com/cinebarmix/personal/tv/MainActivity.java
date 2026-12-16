@@ -79,6 +79,20 @@ public final class MainActivity extends Activity {
         web.setFocusable(true);web.setFocusableInTouchMode(true);web.requestFocus();
         web.loadUrl(ORIGIN+"/index.html?tv=1");
     }
+    // RUTUBE iframe consumes vertical D-pad as volume. Route it back to host controls.
+    @Override public boolean dispatchKeyEvent(android.view.KeyEvent event) {
+        int key=event.getKeyCode();
+        if(web!=null&&custom==null&&web.hasFocus()&&event.getAction()==android.view.KeyEvent.ACTION_DOWN
+            &&(key==android.view.KeyEvent.KEYCODE_DPAD_UP||key==android.view.KeyEvent.KEYCODE_DPAD_DOWN)){
+            android.view.KeyEvent copy=new android.view.KeyEvent(event);
+            WebView target=web;
+            target.evaluateJavascript("(function(){var m=document.getElementById('modal'),f=document.activeElement;if(!m||!m.open||!m.classList.contains('cinema-rutube')||!f||f.tagName!=='IFRAME'||!document.getElementById('embedSlot').contains(f))return false;var b=document.getElementById('rutubeControls');if(!b||b.hidden)b=document.getElementById('cinemaPlay');if(b)b.focus({preventScroll:true});return true})()", result->{
+                if(web==target&&!isFinishing()&&!"true".equals(result))super.dispatchKeyEvent(copy);
+            });
+            return true;
+        }
+        return super.dispatchKeyEvent(event);
+    }
     private void immersive(){getWindow().getDecorView().setSystemUiVisibility(5894|View.SYSTEM_UI_FLAG_LAYOUT_STABLE);}
     private static boolean local(Uri u){return "https".equals(u.getScheme())&&HOST.equals(u.getHost())&&u.getPort()==8765;}
     private static WebResourceResponse json(int status,String body){
