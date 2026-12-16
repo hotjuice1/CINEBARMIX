@@ -114,3 +114,17 @@ class SmartSourceEngine(
             .sortedByDescending { it.height }
     }
 }
+
+
+// The UI passes only the index in this title's local allowlist. Resolve again
+// with actual decoder capabilities before applying the preference.
+internal fun Title.sourceLabels(): List<String> = approvedSources().map {
+    "${it.height}p · ${java.net.URI(it.url).host}"
+}
+
+internal fun Title.prioritize(eligible: List<VideoSource>, choice: Int): List<VideoSource> {
+    val approved = approvedSources()
+    val safe = eligible.filter { it in approved }.distinctBy { it.url }
+    val preferred = approved.getOrNull(choice)?.takeIf { it in safe } ?: return safe
+    return listOf(preferred) + safe.filterNot { it == preferred }
+}

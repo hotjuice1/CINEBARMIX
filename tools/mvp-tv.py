@@ -1,5 +1,6 @@
 """Smoke test for the native TV debug build in a disposable emulator."""
 import sys
+import xml.etree.ElementTree as ET
 import runpy
 import subprocess
 import time
@@ -21,7 +22,14 @@ def move(key, step, expected):
 
 def play(key, title, size, resume=False):
     press("DPAD_CENTER")
-    focus(key+"-details","Смотреть")
+    saved = adb("shell", "run-as", package, "sh", "-c", "'cat shared_prefs/playback.xml 2>/dev/null || true'")
+    has_position = bool(saved.strip()) and any(
+        node.get("name") == key and int(node.get("value", "0")) > 0
+        for node in ET.fromstring(saved).findall("long")
+    )
+    if resume:
+        assert has_position, "missing saved position"
+    focus(key+"-details", "Продолжить" if has_position else "Смотреть")
     adb("logcat","-c")
     press("DPAD_CENTER")
     end=time.monotonic()+65
@@ -41,7 +49,7 @@ def play(key, title, size, resume=False):
         print("STREAM FAIL",key,logs[-1000:])
         (out/"decoder.log").write_text(adb("logcat","-d","-t","500"))
         failed.append(key)
-    move("BACK",key+"-return","Смотреть")
+    move("BACK",key+"-return","Продолжить")
     move("BACK",key+"-card",title)
 
 phase = sys.argv[1]
@@ -130,7 +138,7 @@ elif phase=="resume":
     assert not failed
     play("Q1173161","Подробнее",[(1280,534)],resume=True)
     assert not failed
-    move("DPAD_CENTER","again","Смотреть")
+    move("DPAD_CENTER","again","Продолжить")
     move("DPAD_RIGHT","favorite","В избранное")
     move("DPAD_RIGHT","from-start","С начала")
     adb("logcat","-c")

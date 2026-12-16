@@ -98,7 +98,8 @@ class PlayerActivity : ComponentActivity() {
                     val support = detectAvc()
                     val strict = intent.getBooleanExtra("only4k", false)
                     Log.i("CINEBARMIX", "AVC hardwareUhd=${support.hardwareUhd} fullHd=${support.fullHd} only4k=$strict")
-                    SmartSourceEngine(capabilities = support, only4k = strict).resolve(title)
+                    val eligible = SmartSourceEngine(capabilities = support, only4k = strict).resolve(title)
+                    title.prioritize(eligible, intent.getIntExtra("sourceIndex", -1))
                 }
             } catch (cancelled: CancellationException) {
                 throw cancelled

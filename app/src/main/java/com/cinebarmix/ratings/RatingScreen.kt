@@ -107,7 +107,7 @@ private val Source.tint get() = when (this) {
 private fun Double.scoreText() = String.format(Locale.ROOT, "%.1f", this)
 
 @Composable
-fun RatingScreen(items: List<RatedTitle>, orderedIds: List<String>, supports: (Title) -> Boolean, onPlay: (Title, Boolean) -> Unit) {
+fun RatingScreen(items: List<RatedTitle>, orderedIds: List<String>, supports: (Title) -> Boolean, onPlay: (Title, Boolean, Int) -> Unit) {
     var section by rememberSaveable { mutableStateOf<Section>(Section.HOME) }
     var shelf by rememberSaveable { mutableStateOf<Shelf>(Shelf.CATALOG) }
     var query by rememberSaveable { mutableStateOf<String>("") }
@@ -302,7 +302,7 @@ fun RatingScreen(items: List<RatedTitle>, orderedIds: List<String>, supports: (T
                                 val index = banner.coerceIn(featured.indices)
                                 val film = featured[index].title
                                 Hero(film, hero, info, nav, catalogTab, ::rememberButton, index, featured.size,
-                                    { banner = it }, { open(film) }, { onPlay(film, false) },
+                                    { banner = it }, { open(film) }, { onPlay(film, false, -1) },
                                     film.key in favorites, { toggle(film) })
                             }
                             if (!home) {
@@ -377,7 +377,7 @@ fun RatingScreen(items: List<RatedTitle>, orderedIds: List<String>, supports: (T
                         snapshot.firstOrNull { it.title.key == id }?.let { item ->
                             Details(item, supports(item.title), item.title.key in favorites,
                                 { toggle(item.title) }, ::closeDetails, item.title.key in bookmarks) {
-                                restart -> onPlay(item.title, restart)
+                                restart, source -> onPlay(item.title, restart, source)
                             }
                         }
                     }
@@ -1026,7 +1026,7 @@ private fun Modifier.backdropBlur(): Modifier = layout { measurable, bounds ->
 
 @Composable
 private fun Details(item: RatedTitle, playable: Boolean, favorite: Boolean, toggle: () -> Unit,
-                    close: () -> Unit, canRestart: Boolean, play: (Boolean) -> Unit) {
+                    close: () -> Unit, canRestart: Boolean, play: (Boolean, Int) -> Unit) {
     val density = LocalDensity.current
     val detailHeight = (756f * density.density.coerceAtLeast(1f)).coerceAtMost(880f)
     val title = item.title
@@ -1034,8 +1034,30 @@ private fun Details(item: RatedTitle, playable: Boolean, favorite: Boolean, togg
     val closeTarget = remember { FocusRequester() }
     val favoriteTarget = remember { FocusRequester() }
     val restartTarget = remember { FocusRequester() }
+    val chooseSource = remember { FocusRequester() }
+    val versions = remember(title) { title.sourceLabels() }
+    val showSources = playable && versions.size > 1
+    var picker by remember(title.key) { mutableStateOf(false) }
+    var selectedSource by rememberSaveable(title.key) { mutableIntStateOf(-1) }
     val saveTarget = if (playable) favoriteTarget else first
-    BackHandler(onBack = close)
+    BackHandler(enabled = !picker, onBack = close)
+    if (picker) {
+        val current = remember { FocusRequester() }
+        Modal({ picker = false }) {
+            Text("Источник видео", fontWeight = FontWeight.Bold)
+            Text("При недоступности выбранной версии плеер попробует другие совместимые источники.")
+            for (index in -1 until versions.size) {
+                val selected = selectedSource == index
+                Choice(versions.getOrNull(index) ?: "Авто · лучшее доступное качество", selected,
+                    if (selected) Modifier.focusRequester(current) else Modifier) {
+                    selectedSource = index
+                    picker = false
+                    first.requestFocus()
+                }
+            }
+            LaunchedEffect(Unit) { current.requestFocus() }
+        }
+    }
     // The prototype caps the dialog at 1800px including its border, even on UHD.
     CompositionLocalProvider(LocalDensity provides Density(density.density.coerceAtMost(1f), density.fontScale)) {
         Box(Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures { close() } }
@@ -1047,7 +1069,8 @@ private fun Details(item: RatedTitle, playable: Boolean, favorite: Boolean, togg
                     .focusRequester(closeTarget).focusProperties {
                         left = first; down = first; right = closeTarget; up = closeTarget
                     },icon = "×",compact = true,click = close)
-                Column(Modifier.align(Alignment.BottomStart).padding(start = 95.dp,bottom = 94.dp).width(820.dp),
+                Column(Modifier.align(Alignment.BottomStart).padding(start = 95.dp,bottom = 94.dp)
+                    .width(if (showSources) 904.dp else 820.dp),
                     verticalArrangement = Arrangement.spacedBy(17.dp)) {
                     Txt(title.name,72,FontWeight.Bold)
                     Txt("${title.year}  ·  ${title.genre()}",23,color = Color(0xFFE0CEBB))
@@ -1058,16 +1081,21 @@ private fun Details(item: RatedTitle, playable: Boolean, favorite: Boolean, togg
                             (it.asOf?.let { date -> " · $date" } ?: "")
                     } + " · Wikidata CC0",20,lines = 2)
                     Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                        if (playable) GlassButton("Смотреть",Modifier.size(200.dp,77.dp).focusRequester(first)
+                        if (playable) GlassButton(if (canRestart) "Продолжить" else "Смотреть",
+                            Modifier.size(if (canRestart) 220.dp else 200.dp, 77.dp).focusRequester(first)
                             .focusProperties {
                                 left = first; right = favoriteTarget
                                 up = closeTarget; down = first
-                            },true,"▶") { play(false) }
+                            },true,"▶") { play(false, selectedSource) }
                         GlassButton(if (favorite) "В избранном" else "В избранное", Modifier.size(236.dp,77.dp)
                             .focusRequester(saveTarget)
                             .focusProperties {
                                 left = if (playable) first else saveTarget
-                                right = if (playable && canRestart) restartTarget else saveTarget
+                                right = when {
+                                    playable && canRestart -> restartTarget
+                                    showSources -> chooseSource
+                                    else -> saveTarget
+                                }
                                 up = closeTarget; down = saveTarget
                             },
                             icon = if (favorite) "♥\uFE0E" else "♡",click = toggle)
@@ -1075,10 +1103,19 @@ private fun Details(item: RatedTitle, playable: Boolean, favorite: Boolean, togg
                             GlassButton("С начала", Modifier.size(190.dp, 77.dp).focusRequester(restartTarget)
                                 .focusProperties {
                                     left = saveTarget
-                                    right = restartTarget
+                                    right = if (showSources) chooseSource else restartTarget
                                     up = closeTarget
                                     down = restartTarget
-                                }) { play(true) }
+                                }) { play(true, selectedSource) }
+                        }
+                        if (showSources) {
+                            GlassButton(if (selectedSource < 0) "Источник" else "Источник ${selectedSource + 1}",
+                                Modifier.size(208.dp, 77.dp).focusRequester(chooseSource).focusProperties {
+                                    left = if (canRestart) restartTarget else saveTarget
+                                    right = chooseSource
+                                    up = closeTarget
+                                    down = chooseSource
+                                }) { picker = true }
                         }
                     }
                 }
