@@ -89,3 +89,13 @@ Big Buck Bunny © 2008 Blender Foundation. Версия [Sunflower](https://bbb3
 | VK Видео | В прототипе нет подтверждённого нового способа допуска. | Решение №006.1 сохраняется. |
 
 Сохранить отбор по точному ID до ранжирования и дедупликацию. Для будущего адаптера разделять фильм, версию, часть и серию. Нормализация названия полезна при поиске, не даёт права объединять файлы или позиции. Трейлеры и фрагменты не входят в разрешённый список. В текущей версии прямые ссылки закреплены, сетевого поиска и кеша лент нет. Загрузку страниц, iframe и веб-хранилище не переносить.
+
+## №006.4 · файлы для проверки, вне рабочего каталога
+
+[All Creatures Welcome](https://media.ccc.de/v/all_creatures_welcome) (2018), Sandra Trostel. [Конкретная версия](https://commons.wikimedia.org/wiki/File:All_Creatures_Welcome_-_official_version_%28SUBs-DE-EN%29.webm) с указанием авторства и [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). [Проверены](https://github.com/hotjuice1/CINEBARMIX/actions/runs/49742031212) первые 1 048 576 байт исходного WebM по прямой HTTPS-ссылке без ключей, перенаправлений и оплаты. HTTP 206, размер 2 412 955 385 байт, длительность по контейнеру 5211,186 с, 1920×1080 VP9/Opus. VP9 нельзя проверять через AvcSupport. Проба tools/feature не входит в приложение. Не подтверждены весь фильм без рекламы, постер, регион, условия постоянного доступа, воспроизведение и звук на TCL.
+
+Резерв без допуска. [MarginalizedAadhaar](https://commons.wikimedia.org/wiki/File:MarginalizedAadhaar_2021.webm) (2021) по карточке автора CC BY-SA 4.0, AV1/Opus 853×364, 69 мин. Нужна проверка декодера и версии. [Jalachhayam](https://commons.wikimedia.org/wiki/File:Jalachhayam,_the_first_Indian_feature_film_in_Malayalam_shot_on_Camera_Phone-2010.mpg) (2010), MPEG-2 MPG, 720×576. Текущий список контейнеров не расширять для этого файла.
+
+[Первая проба](https://github.com/hotjuice1/CINEBARMIX/actions/runs/49742391435) остановлена до воспроизведения из-за отключения adb. [На TV 34](https://github.com/hotjuice1/CINEBARMIX/actions/runs/49743807624) без идентификатора приложения Media3 прочитал длительность, затем получил ошибку HTTP. Использован [информативный User-Agent](https://foundation.wikimedia.org/wiki/Policy:Wikimedia_Foundation_User-Agent_Policy), как в проверке заголовков. Точная причина первого отказа неизвестна.
+
+[4120994](https://github.com/hotjuice1/CINEBARMIX/actions/runs/49745416711) — на эмуляторе Android TV 34 Media3 показал первый кадр и продвижение до 5393 мс, после перехода на 2600000 мс — новый кадр и продвижение до 2605373 мс. 1920×1080 VP9, выбран Opus. Проверка не доказывает синхронизацию, отсутствие рекламы во всём фильме или региональную доступность на TCL. Полных допусков 0/10.
