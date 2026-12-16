@@ -1,0 +1,2 @@
+# HANDOFF 009 — hardware profiling and image candidate
+Baseline e4f5dc2b5336d9df4647779b62a83cde467b1b71, release 47. Owner runtime unchanged. Experimental image admission: max six concurrent poster loads, same original sources, aspect ratio fallback, CSS, animation. Cancellation of stale generation and detached virtual tiles. Candidate isolated from production, awaiting A/B. No physical device connected to this session.
