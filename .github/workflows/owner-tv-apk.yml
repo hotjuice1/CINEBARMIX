@@ -78,7 +78,7 @@ jobs:
         with:
           name: CINEBARMIX-TV-debug
           path: dist
-      - name: Publish isolated owner preview
+      - name: Publish owner TV release
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
@@ -92,6 +92,7 @@ jobs:
           printf 'Owner WebView TV debug preview.\n\nCommit: %s\nBuild and browser QA passed. Physical TV playback not certified. Debug signing may require uninstalling an earlier APK.\n' "$GITHUB_SHA" > release-notes.txt
           if gh release view "$tag" >/dev/null 2>&1; then
             gh release upload "$tag" dist/*.apk dist/SHA256SUMS.txt --clobber
+            gh release edit "$tag" --prerelease=false --latest
           else
-            gh release create "$tag" dist/*.apk dist/SHA256SUMS.txt --target "$GITHUB_SHA" --title "CINEBARMIX TV preview 0.9.44 #${GITHUB_RUN_NUMBER}" --notes-file release-notes.txt --prerelease --latest=false
+            gh release create "$tag" dist/*.apk dist/SHA256SUMS.txt --target "$GITHUB_SHA" --title "CINEBARMIX TV 0.9.44 #${GITHUB_RUN_NUMBER}" --notes-file release-notes.txt --latest
           fi
