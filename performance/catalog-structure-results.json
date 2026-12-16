@@ -1,0 +1,143 @@
+{
+  "scope": "mock DOM structural counts before IntersectionObserver delivery, actual extracted section() on both revisions; no browser timing or RAM claims",
+  "before": {
+    "ref": "36d11a54119b0891924892ea44212848e35d7d28",
+    "rows": [
+      {
+        "size": 100,
+        "initial": {
+          "nodes": 1003,
+          "posters": 100,
+          "hydrated": 100
+        },
+        "tail": {
+          "nodes": 1003,
+          "posters": 100,
+          "hydrated": 100
+        }
+      },
+      {
+        "size": 500,
+        "initial": {
+          "nodes": 5003,
+          "posters": 500,
+          "hydrated": 500
+        },
+        "tail": {
+          "nodes": 5003,
+          "posters": 500,
+          "hydrated": 500
+        }
+      },
+      {
+        "size": 1000,
+        "initial": {
+          "nodes": 10003,
+          "posters": 1000,
+          "hydrated": 1000
+        },
+        "tail": {
+          "nodes": 10003,
+          "posters": 1000,
+          "hydrated": 1000
+        }
+      },
+      {
+        "size": 2000,
+        "initial": {
+          "nodes": 20003,
+          "posters": 2000,
+          "hydrated": 2000
+        },
+        "tail": {
+          "nodes": 20003,
+          "posters": 2000,
+          "hydrated": 2000
+        }
+      },
+      {
+        "size": 5000,
+        "initial": {
+          "nodes": 50003,
+          "posters": 5000,
+          "hydrated": 5000
+        },
+        "tail": {
+          "nodes": 50003,
+          "posters": 5000,
+          "hydrated": 5000
+        }
+      }
+    ]
+  },
+  "after": {
+    "ref": "4fae2f226e19440a7fdadb209c96782c68e02aa8",
+    "rows": [
+      {
+        "size": 100,
+        "initial": {
+          "nodes": 395,
+          "posters": 100,
+          "hydrated": 24
+        },
+        "tail": {
+          "nodes": 403,
+          "posters": 100,
+          "hydrated": 25
+        }
+      },
+      {
+        "size": 500,
+        "initial": {
+          "nodes": 1195,
+          "posters": 500,
+          "hydrated": 24
+        },
+        "tail": {
+          "nodes": 1203,
+          "posters": 500,
+          "hydrated": 25
+        }
+      },
+      {
+        "size": 1000,
+        "initial": {
+          "nodes": 2195,
+          "posters": 1000,
+          "hydrated": 24
+        },
+        "tail": {
+          "nodes": 2203,
+          "posters": 1000,
+          "hydrated": 25
+        }
+      },
+      {
+        "size": 2000,
+        "initial": {
+          "nodes": 4195,
+          "posters": 2000,
+          "hydrated": 24
+        },
+        "tail": {
+          "nodes": 4203,
+          "posters": 2000,
+          "hydrated": 25
+        }
+      },
+      {
+        "size": 5000,
+        "initial": {
+          "nodes": 10195,
+          "posters": 5000,
+          "hydrated": 24
+        },
+        "tail": {
+          "nodes": 10203,
+          "posters": 5000,
+          "hydrated": 25
+        }
+      }
+    ]
+  }
+}
