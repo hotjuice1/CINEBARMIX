@@ -55,6 +55,7 @@ public final class MainActivity extends Activity {
                             return new WebResourceResponse("text/html","UTF-8",getAssets().open("index.html"));
                         case "/_catalog/health": return json(200,"{\"ok\":true}");
                         case "/_catalog/rutube": return catalog(u.getQueryParameter("url"));
+                        case "/_catalog/rutube-channel": return resolveChannel(u.getQueryParameter("slug"));
                         case "/_catalog/aniliberty": return animeCatalog(u.getQueryParameter("path"));
                         case "/_catalog/artwork": return artwork(u);
                         default: return json(404,"{\"error\":\"Not found\"}");
@@ -104,7 +105,37 @@ public final class MainActivity extends Activity {
         return "https".equals(url.getProtocol())&&"rutube.ru".equals(url.getHost())
             &&url.getUserInfo()==null&&(url.getPort()==-1||url.getPort()==443)
             &&url.getRef()==null&&!url.getPath().contains("..")
-            &&url.getPath().matches("/api/(feeds|metainfo|video|tags|playlist|playlists|cardgroup|cardgroups|tv|person)/[A-Za-z0-9_/-]+/?");
+            &&(url.getPath().equals("/api/search/video/")||url.getPath().matches("/api/(feeds|metainfo|video|tags|playlist|playlists|cardgroup|cardgroups|tv|person)/[A-Za-z0-9_/-]+/?"));
+    }
+    private WebResourceResponse resolveChannel(String slug)throws Exception{
+        if(slug==null||!slug.matches("[A-Za-z0-9_]{1,80}"))return json(403,"{\"error\":\"Invalid channel alias\"}");
+        if(!slots.tryAcquire())return json(503,"{\"error\":\"Busy\"}");
+        try{
+            URL url=new URL("https://rutube.ru/u/"+slug+"/");
+            for(int i=0;i<3;i++){
+                if(!"https".equals(url.getProtocol())||!"rutube.ru".equals(url.getHost())||url.getUserInfo()!=null||(url.getPort()!=-1&&url.getPort()!=443)||!url.getPath().matches("/(u/[A-Za-z0-9_]+|channel/[0-9]+)/?"))return json(403,"{\"error\":\"Unsupported redirect\"}");
+                HttpURLConnection conn=(HttpURLConnection)url.openConnection();
+                conn.setInstanceFollowRedirects(false);conn.setConnectTimeout(5000);conn.setReadTimeout(5000);
+                conn.setRequestProperty("Accept","text/html");conn.setRequestProperty("User-Agent","Mozilla/5.0");
+                try{
+                    int status=conn.getResponseCode();
+                    if(status==301||status==302||status==307||status==308){String next=conn.getHeaderField("Location");if(next==null)break;url=new URL(url,next);continue;}
+                    if(status!=200)return json(404,"{\"error\":\"Channel alias not found\"}");
+                    String id=null;
+                    java.util.regex.Matcher direct=java.util.regex.Pattern.compile("^/channel/([0-9]+)/?$").matcher(url.getPath());
+                    if(direct.matches())id=direct.group(1);
+                    else try(InputStream in=conn.getInputStream();ByteArrayOutputStream out=new ByteArrayOutputStream()){
+                        byte[] buf=new byte[8192];int n;while((n=in.read(buf))!=-1){if(out.size()+n>LIMIT)break;out.write(buf,0,n);}
+                        String html=out.toString("UTF-8");
+                        int start=html.indexOf("channelIdBySlug");
+                        if(start>=0){String area=html.substring(start,Math.min(html.length(),start+12000));java.util.regex.Matcher m=java.util.regex.Pattern.compile("\"?channel_id\"?\\s*:\\s*\"?([0-9]{1,15})").matcher(area);if(m.find())id=m.group(1);}
+                    }
+                    if(id==null)return json(404,"{\"error\":\"Channel ID not found\"}");
+                    return json(200,new JSONObject().put("id",id).put("alias",slug).toString());
+                }finally{conn.disconnect();}
+            }
+            return json(503,"{\"error\":\"Channel resolution failed\"}");
+        }catch(IOException e){return json(503,"{\"error\":\"Channel network failure\"}");}finally{slots.release();}
     }
     private static final class UpstreamHttpException extends IOException {
         final int status;
