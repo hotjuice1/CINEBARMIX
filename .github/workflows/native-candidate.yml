@@ -3,7 +3,8 @@ on:
   push:
     branches: [performance/native-overnight]
     paths: ['.github/workflows/native-candidate.yml']
-permissions: {}
+permissions:
+  contents: read
 jobs:
   inspect:
     runs-on: ubuntu-latest
@@ -20,13 +21,35 @@ jobs:
           inspect() {
             local url="$1" container="$2"
             echo "Inspecting $url"
-            curl --proto '=https' -fsS --max-time 40 --max-filesize 2097152 --range 0-2097151 -D headers -o sample "$url" || return 1
+            curl -A "CINEBARMIX/0.1 (https://github.com/hotjuice1/CINEBARMIX)" --proto '=https' -fsS --max-time 40 --max-filesize 2097152 --range 0-2097151 -D headers -o sample "$url" || return 1
             grep -Ei '^(HTTP/|Content-Type:|Content-Range:)' headers
             grep -Eiq '^Content-Range: bytes 0-2097151/[0-9]+' headers || return 1
             grep -Eq '^HTTP/[^ ]+ 206' headers || return 1
             test "$(stat -c %s sample)" = 2097152 || return 1
             ffprobe -v error -protocol_whitelist file -f "$container" -show_entries stream=codec_name,profile,width,height,channels:stream_tags=language:format=duration -of json sample | tee tracks.json || return 1
-            jq -e '(.format.duration|tonumber|.>800 and .<1000) and any(.streams[]; .width>=1280) and any(.streams[]; .channels>0)' tracks.json
+            jq -e '(.format.duration|tonumber|.>700 and .<1000) and any(.streams[]; .width>=1280) and any(.streams[]; .channels>0)' tracks.json
           }
-          if inspect "https://mirror.ossplanet.net/blender/demo/movies/Sintel.2010.1080p.mkv" matroska; then exit 0; fi
-          inspect "https://storage.googleapis.com/gtv-videos-bucket/sample/Sintel.mp4" mov
+          root=https://upload.wikimedia.org/wikipedia/commons
+          status=0
+          inspect "$root/f/f1/Sintel_movie_4K.webm" matroska || status=1
+          inspect "$root/c/cb/Tears_of_Steel_1080p.webm" matroska || status=1
+          inspect "$root/transcoded/f/f1/Sintel_movie_4K.webm/Sintel_movie_4K.webm.1080p.vp9.webm" matroska || echo "::notice::VP9 derivative unavailable"
+          exit "$status"
+      - name: Collect licensed artwork for review
+        if: always()
+        run: |
+          set -euo pipefail
+          mkdir art
+          cd art
+          for path in 8/8f/Sintel_poster.jpg d/dc/Sintel_1920x1080.png; do
+            curl --proto '=https' -A "CINEBARMIX/0.1 (https://github.com/hotjuice1/CINEBARMIX)" -fsS --max-time 40 --max-filesize 3000000 -O "https://upload.wikimedia.org/wikipedia/commons/$path"
+          done
+          file Sintel*
+          sha256sum Sintel* > SHA256SUMS
+          echo "© copyright Blender Foundation | durian.blender.org | www.sintel.org | CC BY 3.0 https://creativecommons.org/licenses/by/3.0/ | unchanged Wikimedia Commons originals" > CREDIT.txt
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always() && hashFiles('art/CREDIT.txt') != ''
+        with:
+          name: candidate-art
+          path: art/
+          retention-days: 3
