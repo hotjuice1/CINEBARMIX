@@ -20,6 +20,8 @@ public final class MainActivity extends Activity {
     private static final int LIMIT=4*1024*1024;
     private final Semaphore slots=new Semaphore(4);
     private WebView web;
+    private Perf007 perf007;
+    private SurfaceProbe007 surfaceProbe007;
     private FrameLayout root;
     private View custom;
     private WebChromeClient.CustomViewCallback customCallback;
@@ -29,9 +31,13 @@ public final class MainActivity extends Activity {
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         immersive();
         root=new FrameLayout(this);
+        if(BuildConfig.PERF_007&&getIntent().getBooleanExtra("surface_probe",false)){
+            surfaceProbe007=new SurfaceProbe007(this,root);setContentView(root);return;
+        }
         web=new WebView(this);
         root.addView(web,new FrameLayout.LayoutParams(-1,-1));
         setContentView(root);
+        if(BuildConfig.PERF_007){WebView.setWebContentsDebuggingEnabled(true);perf007=new Perf007(this,root,web,getIntent().getBooleanExtra("low_ui",false));}
         WebSettings settings=web.getSettings();
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
@@ -42,6 +48,8 @@ public final class MainActivity extends Activity {
         settings.setJavaScriptCanOpenWindowsAutomatically(false);
         settings.setSupportMultipleWindows(false);
         web.setWebViewClient(new WebViewClient() {
+            @Override public void onPageStarted(WebView v,String url,android.graphics.Bitmap icon){if(perf007!=null)perf007.pageStarted();}
+            @Override public void onPageFinished(WebView v,String url){if(perf007!=null&&url!=null&&local(Uri.parse(url)))perf007.pageFinished();}
             @Override public boolean shouldOverrideUrlLoading(WebView view,WebResourceRequest req) {
                 return req.isForMainFrame()&&!local(req.getUrl());
             }
@@ -71,7 +79,7 @@ public final class MainActivity extends Activity {
             }
             @Override public void onShowCustomView(View view,CustomViewCallback callback){
                 if(custom!=null){callback.onCustomViewHidden();return;}
-                custom=view;customCallback=callback;web.setVisibility(View.GONE);
+                if(perf007!=null)perf007.forceFull();custom=view;customCallback=callback;web.setVisibility(View.GONE);
                 root.addView(view,new FrameLayout.LayoutParams(-1,-1));immersive();
             }
             @Override public void onHideCustomView(){exitCustom();}
@@ -182,9 +190,9 @@ public final class MainActivity extends Activity {
         } finally {slots.release();}
     }
     private void exitCustom(){if(custom==null)return;root.removeView(custom);custom=null;web.setVisibility(View.VISIBLE);if(customCallback!=null){customCallback.onCustomViewHidden();customCallback=null;}web.requestFocus();immersive();}
-    @Override public void onBackPressed(){if(custom!=null){exitCustom();return;}web.evaluateJavascript("document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}))",null);}
+    @Override public void onBackPressed(){if(surfaceProbe007!=null){finish();return;}if(custom!=null){exitCustom();return;}web.evaluateJavascript("document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}))",null);}
     @Override public void onWindowFocusChanged(boolean focused){super.onWindowFocusChanged(focused);if(focused)immersive();}
-    @Override protected void onPause(){super.onPause();if(web!=null){web.evaluateJavascript("document.querySelectorAll('video').forEach(v=>v.pause());if(document.querySelector('#modal.cinema-rutube[open]'))closeFilm()",null);web.onPause();}}
-    @Override protected void onResume(){super.onResume();if(web!=null)web.onResume();}
-    @Override protected void onDestroy(){exitCustom();if(web!=null){root.removeView(web);web.destroy();web=null;}super.onDestroy();}
+    @Override protected void onPause(){super.onPause();if(surfaceProbe007!=null)surfaceProbe007.pause();if(web!=null){web.evaluateJavascript("document.querySelectorAll('video').forEach(v=>v.pause());if(document.querySelector('#modal.cinema-rutube[open]'))closeFilm()",null);web.onPause();}}
+    @Override protected void onResume(){super.onResume();if(surfaceProbe007!=null)surfaceProbe007.resume();if(web!=null)web.onResume();}
+    @Override protected void onDestroy(){exitCustom();if(surfaceProbe007!=null){surfaceProbe007.close();surfaceProbe007=null;}if(perf007!=null){perf007.close();perf007=null;}if(web!=null){root.removeView(web);web.destroy();web=null;}super.onDestroy();}
 }

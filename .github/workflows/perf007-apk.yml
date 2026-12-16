@@ -1,0 +1,64 @@
+name: Performance 007 diagnostic APK
+on:
+  push:
+    branches: [performance/tv-optimization]
+    paths:
+      - 'web-prototype/android-tv/**'
+      - 'web-prototype/index.html'
+      - 'web-prototype/qa/**'
+      - '.github/workflows/perf007-apk.yml'
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.10.2'
+      - name: Prepare Android SDK
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdk_root="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/lib/android/sdk}}"
+          sdkmanager="$sdk_root/cmdline-tools/latest/bin/sdkmanager"
+          if [[ ! -x "$sdkmanager" ]]; then
+            sdkmanager="$(find "$sdk_root/cmdline-tools" -type f -path '*/bin/sdkmanager' | sort -V | tail -n 1)"
+          fi
+          test -x "$sdkmanager"
+          echo "ANDROID_HOME=$sdk_root" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$sdk_root" >> "$GITHUB_ENV"
+          "$sdkmanager" --sdk_root="$sdk_root" 'platforms;android-35' 'build-tools;35.0.0'
+          test -f "$sdk_root/platforms/android-35/android.jar"
+          test -x "$sdk_root/build-tools/35.0.0/apksigner"
+      - name: Generate synthetic local 4K fixture
+        run: |
+          set -euo pipefail
+          mkdir -p web-prototype/android-tv/app/src/perf007/assets
+          ffmpeg -hide_banner -loglevel error -f lavfi -i testsrc2=size=3840x2160:rate=24 -t 3 -c:v libx264 -preset ultrafast -threads 2 -crf 26 -pix_fmt yuv420p -profile:v high -level 5.1 -movflags +faststart -y web-prototype/android-tv/app/src/perf007/assets/probe-2160p.mp4
+          ffprobe -v error -select_streams v:0 -show_entries stream=codec_name,width,height -of json web-prototype/android-tv/app/src/perf007/assets/probe-2160p.mp4
+      - run: gradle --no-daemon :app:assemblePerf007 :app:lintPerf007
+        working-directory: web-prototype/android-tv
+      - name: Verify APK asset and signature
+        run: |
+          APK=web-prototype/android-tv/app/build/outputs/apk/perf007/app-perf007.apk
+          unzip -p "$APK" assets/index.html | cmp - web-prototype/index.html
+          unzip -p "$APK" assets/perf007.js | cmp - web-prototype/android-tv/app/src/perf007/assets/perf007.js
+          unzip -p "$APK" assets/probe-2160p.mp4 | cmp - web-prototype/android-tv/app/src/perf007/assets/probe-2160p.mp4
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose "$APK"
+          mkdir -p dist
+          cp "$APK" dist/CINEBARMIX-perf007.apk
+          (cd dist && sha256sum *.apk > SHA256SUMS.txt)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CINEBARMIX-TV-perf007
+          path: dist/
+          if-no-files-found: error
