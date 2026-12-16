@@ -55,6 +55,7 @@ public final class MainActivity extends Activity {
                             return new WebResourceResponse("text/html","UTF-8",getAssets().open("index.html"));
                         case "/_catalog/health": return json(200,"{\"ok\":true}");
                         case "/_catalog/rutube": return catalog(u.getQueryParameter("url"));
+                        case "/_catalog/aniliberty": return animeCatalog(u.getQueryParameter("path"));
                         case "/_catalog/artwork": return artwork(u);
                         default: return json(404,"{\"error\":\"Not found\"}");
                     }
@@ -134,6 +135,30 @@ public final class MainActivity extends Activity {
         }catch(IOException e){
             return json(503,"{\"error\":\"RUTUBE network or redirect failure\"}");
         }finally{slots.release();}
+    }
+    private WebResourceResponse animeCatalog(String path)throws Exception{
+        if(path==null||!path.matches("/anime/releases/(latest\\?limit=30|[A-Za-z0-9-]{1,300})"))
+            return json(403,"{\"error\":\"Unsupported anime catalog path\"}");
+        if(!slots.tryAcquire())return json(503,"{\"error\":\"Busy\"}");
+        try{
+            URL url=new URL("https://aniliberty.top/api/v1"+path);
+            for(int i=0;i<3;i++){
+                if(!"https".equals(url.getProtocol())||!Arrays.asList("aniliberty.top","www.aniliberty.top").contains(url.getHost())||url.getUserInfo()!=null||(url.getPort()!=-1&&url.getPort()!=443)||!url.getFile().equals("/api/v1"+path))return json(403,"{\"error\":\"Unsupported redirect\"}");
+                HttpURLConnection conn=(HttpURLConnection)url.openConnection();
+                conn.setInstanceFollowRedirects(false);conn.setConnectTimeout(5000);conn.setReadTimeout(5000);
+                conn.setRequestProperty("Accept","application/json");
+                try{
+                    int status=conn.getResponseCode();
+                    if(status==301||status==302||status==307||status==308){String next=conn.getHeaderField("Location");if(next==null)throw new IOException("Missing redirect");url=new URL(url,next);continue;}
+                    if(status!=200)return json(503,"{\"error\":\"AniLiberty HTTP "+status+"\"}");
+                    try(InputStream in=conn.getInputStream();ByteArrayOutputStream out=new ByteArrayOutputStream()){
+                        byte[] buf=new byte[8192];int n;while((n=in.read(buf))!=-1){if(out.size()+n>LIMIT)throw new IOException("Response too large");out.write(buf,0,n);}
+                        return json(200,out.toString("UTF-8"));
+                    }
+                }finally{conn.disconnect();}
+            }
+            return json(503,"{\"error\":\"Too many redirects\"}");
+        }catch(IOException e){return json(503,"{\"error\":\"AniLiberty network failure\"}");}finally{slots.release();}
     }
     private static String norm(String x){return x.toLowerCase(Locale.ROOT).replace('ё','е').replaceAll("[^\\p{L}\\p{N}]","");}
     private WebResourceResponse artwork(Uri req)throws Exception{
