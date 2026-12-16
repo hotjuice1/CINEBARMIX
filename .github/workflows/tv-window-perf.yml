@@ -1,4 +1,4 @@
-name: TV windowed catalog benchmark
+name: TV performance 004 — frame pacing
 on:
   push:
     branches: [performance/tv-optimization]
@@ -19,6 +19,7 @@ jobs:
     env:
       WIDTH: ${{ matrix.width }}
       PROFILE: ${{ matrix.profile }}
+      BASE_SHA: 14ca9cbcff2630642bcdff8e8274f808be48d815
     steps:
       - uses: actions/checkout@v4
         with:

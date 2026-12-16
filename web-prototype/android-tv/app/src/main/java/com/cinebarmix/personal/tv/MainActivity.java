@@ -20,6 +20,7 @@ public final class MainActivity extends Activity {
     private static final int LIMIT=4*1024*1024;
     private final Semaphore slots=new Semaphore(4);
     private WebView web;
+    private PerfDiagnostics perf;
     private FrameLayout root;
     private View custom;
     private WebChromeClient.CustomViewCallback customCallback;
@@ -30,6 +31,7 @@ public final class MainActivity extends Activity {
         immersive();
         root=new FrameLayout(this);
         web=new WebView(this);
+        if(BuildConfig.PERF_DIAGNOSTIC){WebView.setWebContentsDebuggingEnabled(true);perf=new PerfDiagnostics(getWindow());}
         root.addView(web,new FrameLayout.LayoutParams(-1,-1));
         setContentView(root);
         WebSettings settings=web.getSettings();
@@ -186,5 +188,5 @@ public final class MainActivity extends Activity {
     @Override public void onWindowFocusChanged(boolean focused){super.onWindowFocusChanged(focused);if(focused)immersive();}
     @Override protected void onPause(){super.onPause();if(web!=null){web.evaluateJavascript("document.querySelectorAll('video').forEach(v=>v.pause());if(document.querySelector('#modal.cinema-rutube[open]'))closeFilm()",null);web.onPause();}}
     @Override protected void onResume(){super.onResume();if(web!=null)web.onResume();}
-    @Override protected void onDestroy(){exitCustom();if(web!=null){root.removeView(web);web.destroy();web=null;}super.onDestroy();}
+    @Override protected void onDestroy(){if(perf!=null){perf.close();perf=null;}exitCustom();if(web!=null){root.removeView(web);web.destroy();web=null;}super.onDestroy();}
 }

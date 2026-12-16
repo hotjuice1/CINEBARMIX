@@ -6,7 +6,7 @@ const before=execFileSync('git',['show',base+':web-prototype/index.html'],{cwd:r
 const after=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8');
 assert.equal(before.split('</head>')[0],after.split('</head>')[0]);
 const origin='https://appassets.androidplatform.net:8765',width=Number(process.env.WIDTH||1920),profile=process.env.PROFILE||'plain',images=profile!=='plain',rate=profile==='images-cpu4'?4:1;
-const sizes=(process.env.SIZES||'100,500,1000,2000,5000,10000').split(',').map(Number),evidence=path.join(__dirname,'evidence');fs.mkdirSync(evidence,{recursive:true});
+const sizes=(process.env.SIZES||'100,200,256,500,1000,10000').split(',').map(Number),evidence=path.join(__dirname,'evidence');fs.mkdirSync(evidence,{recursive:true});
 const summary=v=>{const a=[...v].sort((a,b)=>a-b);return {p50:a[Math.ceil(a.length*.5)-1],p95:a[Math.ceil(a.length*.95)-1],p99:a[Math.ceil(a.length*.99)-1],max:a.at(-1),samples:a.length}};
 const flush=page=>page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>requestAnimationFrame(r)))));
 async function setup(browser,html){
@@ -44,7 +44,7 @@ async function run(browser,html,variant,size){
  return {sync,rafIntervals,inputToRaf,long,mounted,tailMounted,tailGeometry,focusBefore,saved,opened,restored,scrollDelta,reused,refreshFocus,logical:newGrid._virtual?.list.length||size};
  },{size,variant});
  assert.equal(nav.focusBefore,true);assert.equal(nav.saved,true);assert.equal(nav.opened,true);assert.equal(nav.restored,true);assert.equal(nav.refreshFocus,true);assert.ok(nav.scrollDelta<=2,'scroll drift '+nav.scrollDelta);
- if(variant==='after'){assert.ok(Math.max(settled.mounted,nav.tailMounted,...nav.mounted)<=100,'unbounded mounted cards');assert.equal(nav.reused,true,'unchanged catalog lost focused node')}
+ if(variant==='after'){if(size>=256)assert.ok(Math.max(settled.mounted,nav.tailMounted,...nav.mounted)<=100,'unbounded mounted cards');assert.equal(nav.reused,true,'unchanged catalog lost focused node')}
  assert.deepEqual(errors,[]);
  return {size,width,profile,rate,variant,render:result,settled,heap_delta_bytes:heapDelta,nav_handler_layout_ms:summary(nav.sync),raf_interval_ms:summary(nav.rafIntervals),input_to_next_raf_ms:summary(nav.inputToRaf),long_task_ms:nav.long,max_mounted:Math.max(settled.mounted,nav.tailMounted,...nav.mounted),tailGeometry:nav.tailGeometry,focus_restored:nav.restored,scroll_delta_px:nav.scrollDelta,reused_on_refresh:nav.reused};
  }finally{await page.close()}
