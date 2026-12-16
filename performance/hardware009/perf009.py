@@ -30,7 +30,7 @@ def section_summary(path):
     input_timed=[e["input_raf_ms"] for e in sections if isinstance(e.get("input_raf_ms"),(int,float))]
     commits=[e["commit_ms"] for e in sections if isinstance(e.get("commit_ms"),(int,float))]
     return dict(section_events=len(sections),click_to_raf=stats(timed),input_to_raf=stats(input_timed),click_to_dom_commit=stats(commits),
-                periodic=[e for e in es if e.get("kind")=="periodic"],viewport=[e for e in es if e.get("kind")=="viewport"])
+                periodic=[e for e in es if e.get("kind")=="periodic"],images=[e for e in es if e.get("kind")=="images"],viewport=[e for e in es if e.get("kind")=="viewport"])
 def parse_gfx(text):
     # Android gfxinfo CSV flags=0, FrameCompleted-IntendedVsync in ns.
     values=[]; header=None
@@ -170,7 +170,8 @@ class Session:
                     time.sleep(.25 if not soak_seconds else 2)
             finally:trace.result()
         self.snapshot(folder,total)
-        result=section_summary(self.logpath);result.update({"verified_switches":total,"duration_s":round(time.monotonic()-started,1),"planned_soak_s":soak_seconds})
+        timeline=[json.loads(p.read_text(encoding="utf-8")) for p in sorted(folder.glob("snapshot-*/summary.json"))]
+        result=section_summary(self.logpath);result.update({"memory_timeline":timeline,"verified_switches":total,"duration_s":round(time.monotonic()-started,1),"planned_soak_s":soak_seconds})
         (folder/"summary.json").write_text(json.dumps(result,indent=2),encoding="utf-8")
         self.stop_log();return result
     def probe(self):
