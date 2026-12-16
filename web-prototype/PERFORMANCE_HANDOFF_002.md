@@ -1,0 +1,7 @@
+# HANDOFF 002 — catalog optimization
+Base 36d11a54119b0891924892ea44212848e35d7d28; experimental branch only.
+- Packaged TV: for lists >=100, create identical tile/poster shells with stable logical focus key and aspect ratio; materialize card metadata, favorite controls and artwork for first 24, viewport plus overscan, or synchronous focus/pointer interaction. Observer disconnected on full render. Old artwork rules unchanged. This is partial content virtualization, not bounded total DOM: shells are O(N), hydrated content stays mounted until the next render. No claim of bounded steady-state heap.
+- Home banner updates in place, preserving catalog nodes and focus; pending catalog refresh falls back to full render.
+- Horizontal adjacent same-row D-pad fast path avoids full controls scan; old fallback unchanged. Vertical D-pad remains O(N).
+- No CSS/head changes; JS syntax parsed successfully. Full browser regression and packaged-origin Before/After run via branch-only workflow. No physical TCL Q7D access; no 60 FPS/4K certification. GPU styles deliberately untouched until trace shows repaint bottleneck. Do not integrate until browser tests and visible layout/focus verified.
+- Benchmark 100/500/1000/2000/5000, 1080p/4K; real baseline/candidate headless Chromium, mocked network. Measures content DOM, render+layout, navigation handler+layout, rAF intervals (not physical FPS), JS heap delta after GC, long tasks and return focus. Reports individual observations, not statistically robust hardware timings. Run: node web-prototype/qa/catalog-perf.cjs.
