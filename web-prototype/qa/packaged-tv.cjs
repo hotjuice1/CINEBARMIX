@@ -11,11 +11,14 @@ await page.route('**/*',async r=>{const u=new URL(r.request().url());if(u.origin
 await page.goto(origin+'/index.html?tv=1');await page.locator('.hero').waitFor();
 assert.equal(await page.evaluate(()=>isPackagedTv()),true);
 assert.equal(await page.evaluate(()=>document.documentElement.classList.contains('packaged-tv')),true);
+async function assertHomeShelf(){await page.waitForFunction(()=>document.body.classList.contains('home')&&document.querySelector('.hero')&&document.querySelector('[data-row-key="Актуальные релизы"] .tile'));const layout=await page.evaluate(()=>{const g=document.querySelector('[data-row-key="Актуальные релизы"]'),tiles=[...g.querySelectorAll(':scope > .tile')].slice(0,3).map(t=>{const r=t.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width}});return {tiles,scrollWidth:g.scrollWidth,clientWidth:g.clientWidth}});assert.ok(layout.tiles.length>=2,'home shelf must have multiple cards');for(let i=1;i<layout.tiles.length;i++){assert.ok(Math.abs(layout.tiles[i].y-layout.tiles[0].y)<2,'home shelf must not wrap');assert.ok(layout.tiles[i].x>layout.tiles[i-1].x,'home shelf must advance horizontally')}assert.ok(layout.scrollWidth>layout.clientWidth,'home shelf must scroll horizontally')}
+await assertHomeShelf();
 const times=[];for(let i=0;i<30;i++){
 const label=i%2?'Главная':'Настройки';
 const elapsed=await page.evaluate(async label=>{const b=[...document.querySelectorAll('#nav button')].find(x=>x.getAttribute('aria-label')===label);const t=performance.now();b.click();for(let i=0;i<120;i++){await new Promise(requestAnimationFrame);if(document.querySelector('.search-intro h1').textContent===label){await new Promise(requestAnimationFrame);return performance.now()-t}}throw Error('Navigation timeout: '+label)},label);
 times.push(elapsed);
 }
+await assertHomeShelf();
 times.sort((a,b)=>a-b);
 await page.evaluate(()=>{const buttons=[...document.querySelectorAll('#nav button')];for(const label of ['Фильмы','Настройки','Фильмы'])buttons.find(b=>b.getAttribute('aria-label')===label).click()});
 await page.waitForFunction(()=>document.querySelector('.search-intro h1').textContent==='Фильмы');
