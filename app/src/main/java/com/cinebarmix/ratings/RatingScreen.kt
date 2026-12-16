@@ -124,7 +124,7 @@ fun RatingScreen(items: List<RatedTitle>, orderedIds: List<String>, supports: (T
     val keyboard = LocalSoftwareKeyboardController.current
     var editing by remember { mutableStateOf<Boolean>(false) }
     val info = remember { FocusRequester() }
-    val cardTargets = remember { mutableMapOf<Pair<String, String>, FocusRequester>() }
+    val cardTargets = remember(section) { mutableMapOf<Pair<String, String>, FocusRequester>() }
     var anchor by remember { mutableStateOf<FocusAnchor?>(null) }
     var restoring by remember { mutableStateOf<Boolean>(false) }
     var lastControl by remember { mutableStateOf<FocusRequester?>(null) }
@@ -181,6 +181,11 @@ fun RatingScreen(items: List<RatedTitle>, orderedIds: List<String>, supports: (T
     val featured = remember(home, results, supports) {
         if (home) results.filter { supports(it.title) }.sortedByDescending { it.title.year }.take(4) else emptyList()
     }
+    val showWide = home && featured.isNotEmpty() && filters == Filters() && years == Years() && active == Shelf.CATALOG
+    val primary = if (showWide) featured else results
+    val remaining = remember(showWide, results, primary) {
+        if (showWide) results.filterNot { it in primary } else emptyList()
+    }
     val lead = if (home && featured.isNotEmpty()) hero else if (search) field else catalogTab
     val nav = menu.getValue(section)
     val continued = remember(home, results, bookmarks) {
@@ -190,6 +195,7 @@ fun RatingScreen(items: List<RatedTitle>, orderedIds: List<String>, supports: (T
     // A changed sort must start at the first result. Reusing the previous lazy
     // state pins its first visible ID even when that film now ranks third.
     val mainRow = key(scrollKey) { rememberLazyListState() }
+    val otherRow = key(scrollKey) { rememberLazyListState() }
     val resumeRow = key(scrollKey) { rememberLazyListState() }
     val firstResult = results.firstOrNull()?.let { cardTargets.getOrPut("main" to it.title.key) { FocusRequester() } }
     fun open(title: Title) {
@@ -213,25 +219,37 @@ fun RatingScreen(items: List<RatedTitle>, orderedIds: List<String>, supports: (T
         if (!restoring || anchor == null) {
             scroll.scrollTo(0)
             if (results.isNotEmpty()) mainRow.scrollToItem(0)
+            if (remaining.isNotEmpty()) otherRow.scrollToItem(0)
             if (continued.isNotEmpty()) resumeRow.scrollToItem(0)
         }
     }
-    LaunchedEffect(restoring) {
+    LaunchedEffect(restoring, section, results, continued) {
         if (!restoring) return@LaunchedEffect
         val origin = anchor
         if (origin != null && origin.screen == section.name) {
-            val row = if (origin.row == "resume") continued else results
-            val state = if (origin.row == "resume") resumeRow else mainRow
+            val (row, state) = when (origin.row) {
+                "resume" -> continued to resumeRow
+                "other" -> remaining to otherRow
+                else -> primary to mainRow
+            }
             val target = origin.resolve(row.map { it.title.key })
             if (target != null) {
                 scroll.scrollTo(origin.verticalOffset)
                 state.scrollToItem(origin.firstVisible.coerceAtMost(row.lastIndex), origin.horizontalOffset)
                 if (state.layoutInfo.visibleItemsInfo.none { it.index == target }) state.scrollToItem(target)
                 val id = row[target].title.key
-                snapshotFlow { state.layoutInfo.visibleItemsInfo.any { it.key == id } }.first { it }
-                (cardTargets[origin.row to id] ?: catalogTab).requestFocus()
+                val visible = kotlinx.coroutines.withTimeoutOrNull(1200L) {
+                    snapshotFlow { state.layoutInfo.visibleItemsInfo.any { it.key == id } }.first { it }
+                } == true
+                // A rapid section change or removal of the last favorite can dispose the poster.
+                if (visible) (cardTargets[origin.row to id] ?: catalogTab).requestFocus()
+                else catalogTab.requestFocus()
             } else catalogTab.requestFocus()
-        } else (lastControl ?: lead).requestFocus()
+        } else {
+            val previous = lastControl
+            val detachedHero = featured.isEmpty() && (previous === hero || previous === info)
+            if (previous == null || detachedHero) lead.requestFocus() else previous.requestFocus()
+        }
         restoring = false
     }
     LaunchedEffect(Unit) {
@@ -245,6 +263,7 @@ fun RatingScreen(items: List<RatedTitle>, orderedIds: List<String>, supports: (T
         }
     }
     fun go(page: Section) {
+        restoring = false
         anchor = null
         lastControl = null
         query = ""
@@ -292,27 +311,15 @@ fun RatingScreen(items: List<RatedTitle>, orderedIds: List<String>, supports: (T
                                 if (search) Txt("Найди то, что хочется посмотреть", if (large) 13 else 20, color = Muted)
                             }
                             if (section == Section.SETTINGS) {
-                                Spacer(Modifier.height(48.dp))
-                                GlassButton(if (onlyUhd) "Только 4K · Вкл" else "Только 4K · Выкл",
-                                    Modifier.size(340.dp, 72.dp).focusRequester(catalogTab)
-                                        .focusProperties { left = nav }, primary = onlyUhd) {
-                                    onlyUhd = !onlyUhd
-                                    settings.edit().putBoolean("only4k", onlyUhd).apply()
-                                }
-                                Spacer(Modifier.height(20.dp))
-                                Txt("В каталоге останутся фильмы с подтверждённой версией 4K.", 24)
-                                Txt("Если телевизор не поддерживает 4K, доступна резервная версия 1080p.", 22, color = Muted)
-                                Spacer(Modifier.height(42.dp))
-                                GlassButton("Перезагрузить приложение", Modifier.size(430.dp, 72.dp)
-                                    .focusProperties { left = nav; up = catalogTab }) {
-                                    context.startActivity(android.content.Intent(context, MainActivity::class.java)
-                                        .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or
-                                            android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK))
+                                SettingsPanel(onlyUhd, catalogTab, nav, bookmarks.isNotEmpty()) { enabled ->
+                                    onlyUhd = enabled
+                                    settings.edit().putBoolean("only4k", enabled).apply()
                                 }
                                 return@Column
                             }
                             val heading = when {
                                 home && (filters != Filters() || years != Years()) -> "Результаты фильтра · " + results.size
+                                showWide -> "Доступно для просмотра"
                                 home -> "Остальная коллекция"
                                 search && query.isNotBlank() -> "Результаты поиска · " + results.size
                                 search -> "Рекомендуем посмотреть"
@@ -345,13 +352,18 @@ fun RatingScreen(items: List<RatedTitle>, orderedIds: List<String>, supports: (T
                             key(scrollKey) {
                                 if (results.isEmpty()) Txt(section.empty ?: if (query.isBlank()) "Пока здесь ничего нет."
                                     else "Ничего не найдено в загруженном каталоге. Попробуйте другое название или меньше слов.", 24)
-                                else ShelfRow(results, section == Section.HISTORY, nav,
+                                else ShelfRow(primary, showWide || section == Section.HISTORY, nav,
                                     if (search) field else catalogTab, favorites, ::toggle, supports,
                                     "main", mainRow, cardTargets, ::rememberCard, ::open)
                                 if (home && continued.isNotEmpty()) {
-                                    Txt("Продолжить просмотр", 35, FontWeight.SemiBold)
+                                    Txt("Продолжить просмотр", if (large) 22 else 35, FontWeight.SemiBold)
                                     ShelfRow(continued, true, nav, null, favorites, ::toggle, supports,
                                         "resume", resumeRow, cardTargets, ::rememberCard, ::open)
+                                }
+                                if (remaining.isNotEmpty()) {
+                                    Txt("Остальная коллекция", if (large) 22 else 35, FontWeight.SemiBold)
+                                    ShelfRow(remaining, false, nav, null, favorites, ::toggle, supports,
+                                        "other", otherRow, cardTargets, ::rememberCard, ::open)
                                 }
                             }
                             Spacer(Modifier.height(60.dp))
@@ -378,6 +390,55 @@ fun RatingScreen(items: List<RatedTitle>, orderedIds: List<String>, supports: (T
             shelf = tab
             filtering = false
             restoring = true
+        }
+    }
+}
+
+@Composable
+private fun SettingsPanel(onlyUhd: Boolean, catalogTab: FocusRequester, nav: FocusRequester,
+                          hasHistory: Boolean, changeUhd: (Boolean) -> Unit) {
+    val context = LocalContext.current
+    var confirm by remember { mutableStateOf(false) }
+    val cancel = remember { FocusRequester() }
+    val reload = remember { FocusRequester() }
+    Spacer(Modifier.height(48.dp))
+    GlassButton(if (onlyUhd) "Только 4K · Вкл" else "Только 4K · Выкл",
+        Modifier.size(340.dp, 72.dp).focusRequester(catalogTab)
+            .focusProperties { left = nav }, primary = onlyUhd) {
+        changeUhd(!onlyUhd)
+    }
+    Spacer(Modifier.height(20.dp))
+    Txt("В каталоге останутся фильмы с подтверждённой версией 4K.", 24)
+    Txt("Если телевизор не поддерживает 4K, доступна резервная версия 1080p.", 22, color = Muted)
+    Spacer(Modifier.height(42.dp))
+    GlassButton("Перезагрузить приложение", Modifier.size(430.dp, 72.dp).focusRequester(reload)
+        .focusProperties { left = nav; up = catalogTab }) {
+        context.startActivity(android.content.Intent(context, MainActivity::class.java)
+            .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or
+                android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK))
+    }
+    Spacer(Modifier.height(22.dp))
+    if (hasHistory) {
+        GlassButton("Очистить историю", Modifier.size(340.dp, 72.dp)
+            .focusProperties { left = nav; up = reload }) { confirm = true }
+    } else Txt("История просмотра пуста", 22, color = Muted)
+    if (confirm) {
+        Modal({ confirm = false }) {
+            Text("Очистить историю?", fontWeight = FontWeight.Bold)
+            Text("Сохранённые позиции просмотра будут удалены. Избранное останется.")
+            Options {
+                Choice("Отмена", modifier = Modifier.focusRequester(cancel)) { confirm = false }
+                Choice("Очистить") {
+                    confirm = false
+                    reload.requestFocus()
+                    val playback = context.getSharedPreferences("playback", 0)
+                    // Explicit removals notify listeners on Android 8–10 as well.
+                    val edit = playback.edit()
+                    playback.all.keys.forEach { edit.remove(it) }
+                    edit.apply()
+                }
+            }
+            LaunchedEffect(Unit) { cancel.requestFocus() }
         }
     }
 }
@@ -732,9 +793,10 @@ private fun CatalogCard(title: Title, wide: Boolean, available: Boolean, favorit
         Box(Modifier.matchParentSize().background(Brush.verticalGradient(0f to Color.Transparent,
             .4f to Color.Transparent, 1f to Color(0xF5101010))))
         Column(Modifier.align(Alignment.BottomStart).padding(18.dp),verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Txt(title.name,24,FontWeight.SemiBold,lines = 2)
-            Txt(title.year.toString(),17)
-            Box(Modifier.background(Color(0x18FFFFFF),CircleShape).border(1.dp,Color(0x33FFE0A3),CircleShape)
+            val compact = LocalDensity.current.density >= 2f
+            Txt(title.name, if (compact) 18 else 24, FontWeight.SemiBold, lines = 2)
+            Txt(title.year.toString(), if (compact) 13 else 17)
+            if (!wide) Box(Modifier.background(Color(0x18FFFFFF),CircleShape).border(1.dp,Color(0x33FFE0A3),CircleShape)
                 .padding(horizontal = 8.dp,vertical = 3.dp)) {
                 Txt(if (available) "OPEN" else "КАТАЛОГ",15,FontWeight.Bold,Color(0xFFFFE0B0))
             }
@@ -875,19 +937,54 @@ private fun FiltersDialog(current: Filters, years: Years, activeShelf: Shelf, ha
             keyboard?.hide()
             footer.requestFocus()
         }
+        // Focusing a year with the remote must not give the IME the next D-pad key.
+        var editingYear by remember { mutableIntStateOf(-1) }
+        val editor = remember { FocusRequester() }
+        LaunchedEffect(editingYear) {
+            if (editingYear >= 0) {
+                editor.requestFocus()
+                keyboard?.show()
+            }
+        }
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            val yearField = Modifier.weight(1f).onPreviewKeyEvent {
-                if (it.key != Key.DirectionDown) false else {
-                    if (it.type == KeyEventType.KeyDown) leaveYear()
-                    true
+            for (index in 0..1) {
+                val label = if (index == 0) "Год от" else "Год до"
+                val value = if (index == 0) from else to
+                if (editingYear != index) {
+                    var focused by remember { mutableStateOf(false) }
+                    Box(Modifier.weight(1f).height(60.dp)
+                        .focusProperties { down = footer }
+                        .onFocusChanged { focused = it.isFocused }
+                        .border(if (focused) 2.dp else 1.dp, if (focused) Gold else Muted, Tile)
+                        .clickable(role = Role.Button) { editingYear = index }
+                        .padding(horizontal = 16.dp), contentAlignment = Alignment.CenterStart) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Text(label, color = if (focused) Gold else Muted)
+                            if (value.isNotEmpty()) Text(value)
+                        }
+                    }
+                } else {
+                    fun finishYear() {
+                        leaveYear()
+                        editingYear = -1
+                    }
+                    BackHandler { finishYear() }
+                    OutlinedTextField(value, { text ->
+                        val digits = text.filter { it in '0'..'9' }.take(4)
+                        if (index == 0) from = digits else to = digits
+                    }, Modifier.weight(1f).focusRequester(editor).onPreviewKeyEvent {
+                        if (it.key != Key.DirectionDown) false else {
+                            if (it.type == KeyEventType.KeyDown) finishYear()
+                            true
+                        }
+                    },
+                        singleLine = true, label = { Text(label) },
+                        keyboardOptions = KeyboardOptions(
+                            keyboardType = androidx.compose.ui.text.input.KeyboardType.Number,
+                            imeAction = ImeAction.Done),
+                        keyboardActions = androidx.compose.foundation.text.KeyboardActions(onDone = { finishYear() }))
                 }
             }
-            val options = KeyboardOptions(imeAction = ImeAction.Done)
-            val actions = androidx.compose.foundation.text.KeyboardActions(onDone = { leaveYear() })
-            OutlinedTextField(from, { from = it.filter(Char::isDigit).take(4) }, yearField,
-                singleLine = true, label = { Text("Год от") }, keyboardOptions = options, keyboardActions = actions)
-            OutlinedTextField(to, { to = it.filter(Char::isDigit).take(4) }, yearField,
-                singleLine = true, label = { Text("Год до") }, keyboardOptions = options, keyboardActions = actions)
         }
         if (!valid) Text("Проверьте диапазон годов", color = Gold)
         Options {
