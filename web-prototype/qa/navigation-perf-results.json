@@ -1,0 +1,22 @@
+{
+  "date": "2026-12-16",
+  "base": "9bac091eacf89cf28109249ba6adea1e7ffa053a",
+  "method": "actual syncNav extracted from source, mocked DOM and requestAnimationFrame, render calls counted",
+  "before": {
+    "burst": 2,
+    "single": 1,
+    "same": 0,
+    "finalPage": "Поиск",
+    "searchFocus": true
+  },
+  "after": {
+    "burst": 1,
+    "single": 1,
+    "same": 0,
+    "finalPage": "Поиск",
+    "searchFocus": true
+  },
+  "headIdentical": true,
+  "browserTests": "NOT RUN",
+  "physicalTV": "NOT RUN"
+}
