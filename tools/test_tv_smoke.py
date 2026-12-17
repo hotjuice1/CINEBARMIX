@@ -48,6 +48,19 @@ class FocusTest(unittest.TestCase):
 
 
 class FrameStatsTest(unittest.TestCase):
+    def test_optional_phase_columns(self):
+        summarize = runpy.run_path(str(Path(__file__).with_name("tv-frames.py")))["summarize"]
+        result = summarize("""---PROFILEDATA---
+Flags,IntendedVsync,FrameCompleted,HandleInputStart,SyncQueued,SyncStart
+0,1,10000000,1000000,4000000,9000000
+0,1,10000000,invalid,5000000,3000000
+---PROFILEDATA---""")
+        self.assertEqual(result["valid"], 2)
+        self.assertEqual(result["ui"], dict(valid=1, p50_ms=3, p95_ms=3))
+        self.assertEqual(result["sync_wait"]["p50_ms"], 5)
+        self.assertNotIn("submit_to_gpu_completion", result)
+
+
     def test_android_jank_is_independent_of_sample_budget(self):
         summarize = runpy.run_path(str(Path(__file__).with_name("tv-frames.py")))["summarize"]
         stats = "Total frames rendered: 8\nJanky frames: 1 (12.50%)\nJanky frames (legacy): 3\n"

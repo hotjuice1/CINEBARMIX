@@ -9,6 +9,12 @@ import sys
 
 def summarize(raw):
     samples = []
+    phases = {
+        "ui": ("HandleInputStart", "SyncQueued"),
+        "sync_wait": ("SyncQueued", "SyncStart"),
+        "submit_to_gpu_completion": ("CommandSubmissionCompleted", "GpuCompleted"),
+    }
+    durations = {name: [] for name in phases}
     skipped = 0
     for block in raw.split("---PROFILEDATA---")[1::2]:
         for row in csv.DictReader(block.strip().splitlines()):
@@ -18,6 +24,14 @@ def summarize(raw):
                     skipped += 1
                     continue
                 samples.append((end - start) / 1e6)
+                # Optional columns vary by API. Never discard a valid total for a missing phase.
+                for name, (left, right) in phases.items():
+                    try:
+                        a, b = int(row[left]), int(row[right])
+                    except (TypeError, KeyError, ValueError):
+                        continue
+                    if start <= a <= b <= end:
+                        durations[name].append((b - a) / 1e6)
             except (TypeError, KeyError, ValueError):
                 skipped += 1
     samples.sort()
@@ -41,6 +55,11 @@ def summarize(raw):
         for percentile in (50, 95, 99):
             result[f"p{percentile}_ms"] = round(samples[math.ceil(len(samples)*percentile/100)-1], 3)
         result["over_60hz_budget"] = sum(d > 1000/60 for d in samples)
+    for name, values in durations.items():
+        if values:
+            values.sort()
+            result[name] = dict(valid=len(values), p50_ms=round(values[(len(values)-1)//2], 3),
+                                p95_ms=round(values[math.ceil(.95*len(values))-1], 3))
     return result
 
 
