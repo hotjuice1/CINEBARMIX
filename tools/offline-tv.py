@@ -25,18 +25,32 @@ move("DPAD_DOWN", "nav", "Поиск")
 move("DPAD_DOWN", "catalog", "Фильмы")
 press("DPAD_CENTER")
 move("DPAD_RIGHT", "controls", "Фильтры")
-move("DPAD_CENTER", "filters", "Любой")
-for i in range(2):
-    move("DPAD_DOWN", "source"+str(i), "Любой")
-move("DPAD_DOWN", "sort", "Исходный")
-move("DPAD_RIGHT", "year", "По году")
-press("DPAD_CENTER")
-
-# UiAutomation can return a null root while the input method is changing.
-# Wait for the focused node without replaying the key or reusing an old dump.
-move("DPAD_DOWN", "period", "Год от")
-move("DPAD_DOWN", "footer", "Применить")
-move("DPAD_CENTER", "applied", "Фильтры")
+if upgrade:
+    move("DPAD_CENTER", "filters", "Любой")
+    for i in range(2):
+        move("DPAD_DOWN", "source"+str(i), "Любой")
+    move("DPAD_DOWN", "sort", "Исходный")
+    move("DPAD_RIGHT", "year", "По году")
+    press("DPAD_CENTER")
+    
+    # UiAutomation can return a null root while the input method is changing.
+    # Wait for the focused node without replaying the key or reusing an old dump.
+    move("DPAD_DOWN", "period", "Год от")
+    move("DPAD_DOWN", "footer", "Применить")
+    move("DPAD_CENTER", "applied", "Фильтры")
+else:
+    move("DPAD_CENTER", "genres", "Все жанры")
+    move("DPAD_UP", "more", "Расширенный фильтр  ›")
+    move("DPAD_CENTER", "advanced", "‹  Расширенный фильтр")
+    for i, label in enumerate(["Жанр", "Тип контента", "Источник", "Год от", "Год до", "Рейтинг от", "Сортировка"]):
+        move("DPAD_DOWN", "field-" + str(i), label)
+    move("DPAD_CENTER", "orders", "По умолчанию")
+    move("DPAD_DOWN", "popular", "Популярные")
+    move("DPAD_DOWN", "newest", "Сначала новые")
+    move("DPAD_CENTER", "draft", "Сортировка")
+    move("DPAD_DOWN", "reset-option", "Сбросить всё")
+    move("DPAD_DOWN", "footer", "Применить")
+    move("DPAD_CENTER", "applied", "Фильтры · 1")
 root = ET.parse(out / "applied.xml")
 cards = [n for n in root.iter("node") if n.get("content-desc") in {
     "Большой Бак","Слёзы стали","Мечта слонов","Начало","Тёмный рыцарь","Синтел"}]
@@ -61,12 +75,18 @@ def bounds(step):
 move("DPAD_CENTER", "metadata", "В избранное")
 assert "Смотреть" not in (out / "metadata.xml").read_text()
 move("DPAD_CENTER", "metadata-favorite", "В избранном")
+if not upgrade:
+    move("DPAD_DOWN", "later", "Посмотреть позже")
+    move("DPAD_CENTER", "saved-later", "Убрать из «Позже»")
+    move("DPAD_RIGHT", "similar", "Похожие фильмы")
+    move("DPAD_CENTER", "similar-list", "Иван Васильевич меняет профессию · 1973")
+    move("BACK", "similar-close", "Похожие фильмы")
 move("BACK", "restored", title)
 assert bounds("restored")==bounds("last-again"), (bounds("restored"),bounds("last-again"))
 print("MVP PASS offline cold catalog, last card and exact return", bounds("restored"))
 
 # The first poster is no longer composed after scrolling to the far edge.
-move("DPAD_UP", "controls-from-end", "Фильтры")
+move("DPAD_UP", "controls-from-end", "Фильтры" if upgrade else "Фильтры · 1")
 move("DPAD_DOWN", "first-from-end", "Слёзы стали")
 move("BACK", "home-again", "Главная")
 def restart_into_favorites(prefix):

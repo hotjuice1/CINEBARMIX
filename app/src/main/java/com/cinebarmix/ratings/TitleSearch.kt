@@ -60,7 +60,7 @@ internal fun searchTitles(items: List<RatedTitle>, query: String): List<RatedTit
         if (best > 0) return@mapNotNull item to best
         // Prototype smartScore fallback. Numeric tokens must still match in full.
         val type = if (title.kind == Kind.MOVIE) "Фильмы" else "Сериалы"
-        val label = "${title.genre()} $type"
+        val label = "${title.genre()} $type " + title.genres().joinToString(" ")
         val meta = labels.getOrPut(label) { variants(label) }
         val matches = queries.values.any { words ->
             // Match type and genre with either title, keeping aliases separate.

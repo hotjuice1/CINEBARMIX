@@ -23,6 +23,7 @@ import android.provider.Settings
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -112,7 +113,7 @@ fun RatingScreen(items: List<RatedTitle>, orderedIds: List<String>, supports: (T
     var shelf by rememberSaveable { mutableStateOf<Shelf>(Shelf.CATALOG) }
     var query by rememberSaveable { mutableStateOf<String>("") }
     var filters by remember { mutableStateOf<Filters>(Filters()) }
-    var years by remember { mutableStateOf<Years>(Years()) }
+    var years by remember { mutableStateOf<CatalogOptions>(CatalogOptions()) }
     val prefs = LocalContext.current.getSharedPreferences("favorites", 0)
     var revision by remember { mutableIntStateOf(0) }
     val favorites = remember(revision) { prefs.all.keys.toSet() }
@@ -142,6 +143,8 @@ fun RatingScreen(items: List<RatedTitle>, orderedIds: List<String>, supports: (T
     var onlyUhd by remember(settings) { mutableStateOf(settings.getBoolean("only4k", false)) }
     val uhd = remember { SmartSourceEngine(only4k = true) }
     val bookmarks = playbackKeys()
+    val laterPrefs = remember(context) { context.getSharedPreferences("watch_later", 0) }
+    var laterKeys by remember { mutableStateOf(laterPrefs.all.keys.toSet()) }
     val hasTop = orderedIds.any { it.isNotBlank() }
     val active = if (!hasTop && shelf == Shelf.IMDB) Shelf.CATALOG else shelf
     // Hold ranking changes while the keyboard or a modal owns focus.
@@ -161,23 +164,37 @@ fun RatingScreen(items: List<RatedTitle>, orderedIds: List<String>, supports: (T
     // not be filtered and sorted again just to repaint one badge or resume row.
     val resultFavorites = if (section == Section.FAVORITES) favorites else emptySet()
     val resultBookmarks = if (section == Section.HISTORY) bookmarks else emptyMap()
-    val filteredResults = remember(collection, section, filters, years,
-        resultBookmarks, resultFavorites, onlyUhd) {
-        val matches = collection.filter { (title) ->
+    val sectionItems = remember(collection, section,
+        resultBookmarks, resultFavorites, onlyUhd, laterKeys, supports) {
+        collection.filter { item ->
+            val title = item.title
             (!onlyUhd || uhd.supports(title)) && when (section) {
                 Section.HOME -> true
                 Section.MOVIES -> title.kind == Kind.MOVIE
+                Section.NEW -> title.year > 0 && supports(title)
+                Section.POPULAR -> supports(title) && item.ratings.values.any { (it.votes ?: 0L) > 0L }
                 Section.SEARCH -> true
                 Section.FAVORITES -> title.key in resultFavorites
                 Section.HISTORY -> title.key in resultBookmarks
                 else -> false
-            } && (years.from?.let { title.year >= it } ?: true) &&
-                (years.to?.let { title.year in 1..it } ?: true)
+            }
+        }
+    }
+    val filteredResults = remember(sectionItems, years, filters, laterKeys, supports, section, resultBookmarks) {
+        val matches = sectionItems.filter { item ->
+            years.matches(item.title, laterKeys, supports) &&
+                (years.minimum?.let { (item.catalogScore() ?: 0.0) >= it } ?: true)
         }
         val ordered = selectTitles(matches, filters)
-        val sorted = if (years.latest) ordered.sortedByDescending { it.title.year } else ordered
+        val order = when {
+            filters.sortBy != null || years.order != CatalogOrder.DEFAULT -> years.order
+            section == Section.NEW -> CatalogOrder.NEWEST
+            section == Section.POPULAR -> CatalogOrder.POPULAR
+            else -> CatalogOrder.DEFAULT
+        }
+        val sorted = orderCatalog(ordered, order)
         when {
-            section == Section.HISTORY && !years.latest && filters.sortBy == null ->
+            section == Section.HISTORY && years.order == CatalogOrder.DEFAULT && filters.sortBy == null ->
                 recentTitles(sorted, resultBookmarks)
             else -> sorted
         }
@@ -192,7 +209,7 @@ fun RatingScreen(items: List<RatedTitle>, orderedIds: List<String>, supports: (T
     val featured = remember(home, results, supports) {
         if (home) results.filter { supports(it.title) }.sortedByDescending { it.title.year }.take(4) else emptyList()
     }
-    val showWide = home && featured.isNotEmpty() && filters == Filters() && years == Years() && active == Shelf.CATALOG
+    val showWide = home && featured.isNotEmpty() && filters == Filters() && years == CatalogOptions() && active == Shelf.CATALOG
     val primary = if (showWide) featured else results
     val remaining = remember(showWide, results, primary) {
         if (showWide) results.filterNot { it in primary } else emptyList()
@@ -231,7 +248,13 @@ fun RatingScreen(items: List<RatedTitle>, orderedIds: List<String>, supports: (T
     fun open(title: Title) {
         if (detailKey == null && !restoring) detailKey = title.key
     }
+    var detailTrail by rememberSaveable { mutableStateOf(arrayListOf<String>()) }
     fun closeDetails() {
+        if (detailTrail.isNotEmpty()) {
+            detailKey = detailTrail.last()
+            detailTrail = ArrayList(detailTrail.dropLast(1))
+            return
+        }
         if (detailKey == null) return
         detailKey = null
         restoring = true
@@ -307,7 +330,7 @@ fun RatingScreen(items: List<RatedTitle>, orderedIds: List<String>, supports: (T
         query = ""
         section = page
         filters = Filters()
-        years = Years()
+        years = CatalogOptions()
         shelf = Shelf.CATALOG
         banner = 0
     }
@@ -345,6 +368,8 @@ fun RatingScreen(items: List<RatedTitle>, orderedIds: List<String>, supports: (T
                             if (!home) {
                                 Spacer(Modifier.height(if (large) 12.dp else 24.dp))
                                 Txt(section.label, if (large) 30 else 46, FontWeight.Bold)
+                                if (section == Section.NEW) Txt("Доступные фильмы по году выхода", 20, color = Muted)
+                                if (section == Section.POPULAR) Txt("По наибольшему числу голосов на одной площадке", 20, color = Muted)
                                 if (search) Txt("Найди то, что хочется посмотреть", if (large) 13 else 20, color = Muted)
                             }
                             if (section == Section.SETTINGS) {
@@ -360,11 +385,12 @@ fun RatingScreen(items: List<RatedTitle>, orderedIds: List<String>, supports: (T
                                 return@Column
                             }
                             val heading = when {
-                                home && (filters != Filters() || years != Years()) -> "Результаты фильтра · " + results.size
+                                home && (filters != Filters() || years != CatalogOptions()) -> "Результаты фильтра · " + results.size
                                 showWide -> "Доступно для просмотра"
                                 home -> "Остальная коллекция"
                                 search && query.isNotBlank() -> "Результаты поиска · " + results.size
                                 search -> "Рекомендуем посмотреть"
+                                years.later -> "Посмотреть позже · " + results.size
                                 else -> ""
                             }
                             Spacer(Modifier.height(if (large) (if (home) 6.dp else 25.dp) else if (home) 12.dp else 30.dp))
@@ -380,7 +406,7 @@ fun RatingScreen(items: List<RatedTitle>, orderedIds: List<String>, supports: (T
                                     Txt(heading, if (large) 22 else 35, FontWeight.SemiBold)
                                     Spacer(Modifier.weight(1f))
                                 }
-                                GlassButton("Фильтры", Modifier.size(if (large) 154.dp else 212.dp, if (large) (if (search) 42.dp else 59.dp) else 68.dp).focusRequester(catalogTab)
+                                GlassButton(years.caption(filters != Filters() || active != Shelf.CATALOG), Modifier.size(if (large) 212.dp else 276.dp, if (large) (if (search) 42.dp else 59.dp) else 68.dp).focusRequester(catalogTab)
                                     .onFocusChanged { if (it.isFocused) rememberButton(catalogTab) }
                                     .onPreviewKeyEvent {
                                         // The first poster may have left the LazyRow composition.
@@ -424,16 +450,28 @@ fun RatingScreen(items: List<RatedTitle>, orderedIds: List<String>, supports: (T
                     if (splash) Splash()
                     detailKey?.let { id ->
                         snapshot.firstOrNull { it.title.key == id }?.let { item ->
-                            Details(item, supports(item.title), item.title.key in favorites, onlyUhd,
-                                { toggle(item.title) }, ::closeDetails, item.title.key in bookmarks) {
+                            key(id) { Details(item, supports(item.title), item.title.key in favorites, onlyUhd,
+                                { toggle(item.title) }, ::closeDetails, item.title.key in bookmarks,
+                                relatedTitles(item.title, snapshot.map { it.title }.filter {
+                                    it.key !in detailTrail && (!onlyUhd || uhd.supports(it))
+                                }), { next ->
+                                    detailTrail = ArrayList(detailTrail + id)
+                                    detailKey = next.key
+                                },
+                                id in laterKeys, {
+                                    if (id in laterKeys) laterPrefs.edit().remove(id).apply()
+                                    else laterPrefs.edit().putBoolean(id, true).apply()
+                                    laterKeys = laterPrefs.all.keys.toSet()
+                                }) {
                                 restart, source -> onPlay(item.title, restart, source)
-                            }
+                            } }
                         }
                     }
                 }
             }
         }
-        if (filtering) FiltersDialog(filters, years, active, hasTop, { filtering = false }) { rating, period, tab ->
+        if (filtering) FiltersDialog(filters, years, active, hasTop,
+            if (search) searchTitles(sectionItems, query) else sectionItems, { filtering = false }) { rating, period, tab ->
             filters = rating
             years = period
             shelf = tab
@@ -493,7 +531,7 @@ private fun SettingsPanel(onlyUhd: Boolean, catalogTab: FocusRequester, nav: Foc
     }
 }
 
-private data class Years(val from: Int? = null, val to: Int? = null, val latest: Boolean = false)
+
 private enum class Section(val label: String, val empty: String? = null) {
     HOME("Главная"), SEARCH("Поиск"), MOVIES("Фильмы"),
     POPULAR("Популярное", "Нет данных о популярности"), NEW("Новинки", "Нет подтверждённых данных о премьерах"),
@@ -948,121 +986,131 @@ private fun Modal(close: () -> Unit, content: @Composable ColumnScope.() -> Unit
     }
 }
 
+private data class FilterRow(val label: String, val value: String = "", val checked: Boolean = false,
+                             val action: () -> Unit)
+
 @Composable
-private fun FiltersDialog(current: Filters, years: Years, activeShelf: Shelf, hasTop: Boolean, close: () -> Unit, apply: (Filters, Years, Shelf) -> Unit) {
-    var tab by remember { mutableStateOf<Shelf>(activeShelf) }
-    var from by remember { mutableStateOf<String>(years.from?.toString().orEmpty()) }
-    var to by remember { mutableStateOf<String>(years.to?.toString().orEmpty()) }
-    var latest by remember { mutableStateOf<Boolean>(years.latest) }
-    var draft by remember { mutableStateOf<Filters>(current) }
-    val first = remember { FocusRequester() }
-    Modal(close) {
-        Options {
-            Choice("Каталог", tab == Shelf.CATALOG) { tab = Shelf.CATALOG }
-            Choice("Лучшее на Кинопоиске", tab == Shelf.KINOPOISK) { tab = Shelf.KINOPOISK }
-            if (hasTop) Choice("IMDb Top 250", tab == Shelf.IMDB) { tab = Shelf.IMDB }
+private fun FiltersDialog(current: Filters, options: CatalogOptions, activeShelf: Shelf, hasTop: Boolean,
+                          pool: List<RatedTitle>, close: () -> Unit, apply: (Filters, CatalogOptions, Shelf) -> Unit) {
+    var draft by remember { mutableStateOf(options) }
+    var ratings by remember { mutableStateOf(current) }
+    var shelf by remember { mutableStateOf(activeShelf) }
+    var page by remember { mutableStateOf("quick") }
+    var returnTo by remember { mutableStateOf("") }
+    val genres = remember(pool, options.genre) {
+        listOf("Все жанры") + (pool.flatMap { it.title.genres() } + listOfNotNull(options.genre)).distinct().sorted()
+    }
+    val years = remember { listOf("Любой") + (java.util.Calendar.getInstance().get(java.util.Calendar.YEAR) downTo 1900).map { it.toString() } }
+    val sorts = linkedMapOf(CatalogOrder.DEFAULT to "По умолчанию", CatalogOrder.POPULAR to "Популярные",
+        CatalogOrder.NEWEST to "Сначала новые", CatalogOrder.OLDEST to "Сначала старые",
+        CatalogOrder.RATING to "По рейтингу", CatalogOrder.NAME to "По названию")
+    val rows = mutableListOf<FilterRow>()
+    var initial = 0
+    fun back() {
+        when (page) {
+            "quick" -> close()
+            "advanced" -> { page = "quick"; draft = options; ratings = current; shelf = activeShelf }
+            else -> { returnTo = page; page = "advanced" }
         }
-        Text("Минимальный рейтинг", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-        Text("Должны выполняться все выбранные условия.", fontSize = 16.sp, color = Muted)
-        for (source in Source.values()) {
-            Options {
-                Text(source.label, Modifier.width(110.dp), color = source.tint, fontWeight = FontWeight.Bold)
-                val threshold = draft.minimums[source]
-                Choice("Любой", threshold == null,
-                    if (source == Source.KINOPOISK) Modifier.focusRequester(first) else Modifier) {
-                    draft = draft.copy(minimums = draft.minimums - source)
-                }
-                for (score in listOf(6.0, 7.0, 7.5, 8.0, 8.5, 9.0)) {
-                    Choice("${score.scoreText()}+", threshold == score) {
-                        draft = draft.copy(minimums = draft.minimums + (source to score))
-                    }
-                }
+    }
+    fun field(label: String, choices: List<String>, index: Int, change: (Int) -> Unit) {
+        val selected = index.coerceAtLeast(0)
+        if (page == "advanced") {
+            if (label == returnTo) initial = rows.size
+            rows += FilterRow(label, choices[selected] + "  ›") { page = label }
+        } else if (page == label) {
+            rows += FilterRow("‹  $label") { back() }
+            initial = selected + 1
+            choices.forEachIndexed { i, text ->
+                rows += FilterRow(text, checked = selected == i) { change(i); back() }
             }
         }
-        Options {
-            Text("Порядок", Modifier.width(110.dp), color = Muted)
-            Choice("Исходный", draft.sortBy == null && !latest) {
-                latest = false
-                draft = draft.copy(sortBy = null, byVotes = false)
-            }
-            Choice("По году", latest) { latest = true; draft = draft.copy(sortBy = null, byVotes = false) }
-            for (source in Source.values()) {
-                Choice(source.label, draft.sortBy == source) { latest = false; draft = draft.copy(sortBy = source) }
+    }
+    if (page == "quick") {
+        rows += FilterRow("Расширенный фильтр  ›") { returnTo = ""; page = "advanced" }
+        genres.forEachIndexed { index, label ->
+            val genre = label.takeUnless { index == 0 }
+            if (options.genre == genre) initial = rows.size
+            rows += FilterRow(label, checked = options.genre == genre) { apply(current, options.copy(genre = genre), activeShelf) }
+        }
+    } else {
+        if (page == "advanced") rows += FilterRow("‹  Расширенный фильтр") { back() }
+        field("Жанр", genres, genres.indexOf(draft.genre)) { draft = draft.copy(genre = genres[it].takeIf { _ -> it > 0 }) }
+        field("Тип контента", Format.values().map { it.label }, draft.format.ordinal) { draft = draft.copy(format = Format.values()[it]) }
+        val providers = listOf("Все источники", "RUTUBE", "AniLiberty", "Открытые источники")
+        field("Источник", providers, providers.indexOf(draft.provider)) { i -> draft = draft.copy(provider = providers[i].takeIf { i > 0 }) }
+        field("Год от", years, years.indexOf(draft.from.toString())) { draft = draft.copy(from = years[it].toIntOrNull()) }
+        field("Год до", years, years.indexOf(draft.to.toString())) { draft = draft.copy(to = years[it].toIntOrNull()) }
+        field("Рейтинг от", listOf("Любой") + (5..9).map { "$it / 10" }, (draft.minimum ?: 4) - 4) { i ->
+            draft = draft.copy(minimum = (i + 4).takeIf { i > 0 })
+        }
+        field("Сортировка", sorts.values.toList(), sorts.keys.indexOf(draft.order)) {
+            draft = draft.copy(order = sorts.keys.elementAt(it))
+            ratings = ratings.copy(sortBy = null, byVotes = false)
+        }
+        if (page == "advanced") {
+            rows += FilterRow("Сбросить всё") { draft = CatalogOptions(); ratings = Filters(); shelf = Shelf.CATALOG }
+            rows += FilterRow("Применить") { apply(ratings, draft.normalized(), shelf) }
+            rows += FilterRow("Только доступные", checked = draft.available) { draft = draft.copy(available = !draft.available) }
+            rows += FilterRow("Посмотреть позже", checked = draft.later) { draft = draft.copy(later = !draft.later) }
+        }
+        val shelves = listOf("Каталог", "Лучшее на Кинопоиске") + if (hasTop) listOf("IMDb Top 250") else emptyList()
+        field("Подборка", shelves, shelf.ordinal) { shelf = Shelf.values()[it] }
+        val limits = listOf(0.0, 6.0, 7.0, 7.5, 8.0, 8.5, 9.0)
+        for (src in Source.values()) {
+            field(src.label, limits.map { if (it == 0.0) "Любой" else it.scoreText() + "+" },
+                limits.indexOf(ratings.minimums[src])) { i ->
+                ratings = ratings.copy(minimums = if (i == 0) ratings.minimums - src else ratings.minimums + (src to limits[i]))
             }
         }
-        if (draft.sortBy != null) {
-            Options {
-                Text("Сначала", Modifier.width(110.dp), color = Muted)
-                Choice("Выше рейтинг", !draft.byVotes) { draft = draft.copy(byVotes = false) }
-                Choice("Больше голосов", draft.byVotes) { draft = draft.copy(byVotes = true) }
-            }
+        val orders = Source.values().flatMap { listOf(it to false, it to true) }
+        field("Порядок по площадке", listOf("Не задан") + orders.map { (src, votes) ->
+            src.label + if (votes) " · голоса" else " · рейтинг"
+        }, orders.indexOfFirst { it.first == ratings.sortBy && it.second == ratings.byVotes } + 1) { i ->
+            val order = orders.getOrNull(i - 1)
+            ratings = ratings.copy(sortBy = order?.first, byVotes = order?.second ?: false)
+            if (order != null) draft = draft.copy(order = CatalogOrder.DEFAULT)
         }
-        val period = Years(from.toIntOrNull(), to.toIntOrNull(), latest)
-        val valid = (period.from ?: 1) <= (period.to ?: 9999)
-        val footer = remember { FocusRequester() }
-        val keyboard = LocalSoftwareKeyboardController.current
-        fun leaveYear() {
-            keyboard?.hide()
-            footer.requestFocus()
-        }
-        // Focusing a year with the remote must not give the IME the next D-pad key.
-        var editingYear by remember { mutableIntStateOf(-1) }
-        val editor = remember { FocusRequester() }
-        LaunchedEffect(editingYear) {
-            if (editingYear >= 0) {
-                editor.requestFocus()
-                keyboard?.show()
-            }
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            for (index in 0..1) {
-                val label = if (index == 0) "Год от" else "Год до"
-                val value = if (index == 0) from else to
-                if (editingYear != index) {
-                    var focused by remember { mutableStateOf(false) }
-                    Box(Modifier.weight(1f).height(60.dp)
-                        .focusProperties { down = footer }
-                        .onFocusChanged { focused = it.isFocused }
-                        .border(if (focused) 2.dp else 1.dp, if (focused) Gold else Muted, Tile)
-                        .clickable(role = Role.Button) { editingYear = index }
-                        .padding(horizontal = 16.dp), contentAlignment = Alignment.CenterStart) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            Text(label, color = if (focused) Gold else Muted)
-                            if (value.isNotEmpty()) Text(value)
+    }
+    Dialog(onDismissRequest = ::back, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        val quick = page == "quick"
+        val shape = RoundedCornerShape(if (quick) 20.dp else 28.dp)
+        BoxWithConstraints(Modifier.fillMaxSize().pointerInput(page) { detectTapGestures { back() } },
+            contentAlignment = if (quick) Alignment.CenterEnd else Alignment.Center) {
+            val height = maxHeight * if (quick) .72f else .85f
+            key(page) {
+                val list = rememberLazyListState((initial - 1).coerceAtLeast(0))
+                var entered by remember { mutableStateOf(false) }
+                val target = remember { FocusRequester() }
+                LazyColumn(Modifier.padding(horizontal = 24.dp).width(if (quick) 310.dp else 620.dp)
+                    .heightIn(max = height.coerceAtMost(if (quick) 490.dp else 780.dp))
+                    .clip(shape).background(Brush.linearGradient(listOf(Color(0xFA544034), Color(0xFC161413))))
+                    .border(1.dp, Color(0x55FFE6CC), shape),
+                    state = list, contentPadding = PaddingValues(14.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    itemsIndexed(rows) { index, row ->
+                        var focused by remember { mutableStateOf(false) }
+                        val primary = row.label == "Применить"
+                        val tile = RoundedCornerShape(14.dp)
+                        Row(Modifier.fillMaxWidth().height(if (quick) 46.dp else 54.dp)
+                            .then(if (index == initial) Modifier.focusRequester(target) else Modifier)
+                            .onFocusChanged { focused = it.isFocused }.clip(tile)
+                            .background(when { primary -> Gold; focused -> Color(0x33FFFFFF); else -> Color(0x08FFFFFF) })
+                            .border(if (focused) 2.dp else 1.dp, if (focused) Color(0xFFFFE0A6) else Color(0x13FFFFFF), tile)
+                            .semantics { selected = row.checked }.clickable(role = Role.Button, onClick = row.action)
+                            .padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = if (primary) Arrangement.Center else Arrangement.SpaceBetween) {
+                            Text(row.label, color = if (primary) Ink else if (index == 0 || row.checked) Gold else Color.White,
+                                fontSize = if (quick) 17.sp else 20.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                            if (!primary) Text(if (row.checked) "✓" else row.value, color = Color(0xFFFFE0A6), fontSize = 17.sp, maxLines = 1)
                         }
+                        if (index == initial && !entered) LaunchedEffect(Unit) { target.requestFocus(); entered = true }
                     }
-                } else {
-                    fun finishYear() {
-                        leaveYear()
-                        editingYear = -1
-                    }
-                    BackHandler { finishYear() }
-                    OutlinedTextField(value, { text ->
-                        val digits = text.filter { it in '0'..'9' }.take(4)
-                        if (index == 0) from = digits else to = digits
-                    }, Modifier.weight(1f).focusRequester(editor).onPreviewKeyEvent {
-                        if (it.key != Key.DirectionDown) false else {
-                            if (it.type == KeyEventType.KeyDown) finishYear()
-                            true
-                        }
-                    },
-                        singleLine = true, label = { Text(label) },
-                        keyboardOptions = KeyboardOptions(
-                            keyboardType = androidx.compose.ui.text.input.KeyboardType.Number,
-                            imeAction = ImeAction.Done),
-                        keyboardActions = androidx.compose.foundation.text.KeyboardActions(onDone = { finishYear() }))
                 }
             }
         }
-        if (!valid) Text("Проверьте диапазон годов", color = Gold)
-        Options {
-            if (valid) Choice("Применить", true, Modifier.focusRequester(footer)) { apply(draft, period, tab) }
-            Choice("Сбросить", false, if (valid) Modifier else Modifier.focusRequester(footer)) { apply(Filters(), Years(), Shelf.CATALOG) }
-            Choice("Отмена", click = close)
-        }
-        LaunchedEffect(Unit) { first.requestFocus() }
     }
 }
+
 
 // Keep full-size measurements and focus coordinates. Only the background under the
 // modal passes through a smaller texture. At 1080p the blur samples 1/16 of the pixels.
@@ -1094,12 +1142,14 @@ private fun Modifier.backdropBlur(): Modifier = layout { measurable, bounds ->
 
 @Composable
 private fun Details(item: RatedTitle, playable: Boolean, favorite: Boolean, onlyUhd: Boolean, toggle: () -> Unit,
-                    close: () -> Unit, canRestart: Boolean, play: (Boolean, Int) -> Unit) {
+                    close: () -> Unit, canRestart: Boolean, related: List<Title>, showRelated: (Title) -> Unit,
+                    saved: Boolean, toggleLater: () -> Unit, play: (Boolean, Int) -> Unit) {
     val density = LocalDensity.current
     val detailHeight = (756f * density.density.coerceAtLeast(1f)).coerceAtMost(880f)
     val title = item.title
     val first = remember { FocusRequester() }
     val closeTarget = remember { FocusRequester() }
+    val laterTarget = remember { FocusRequester() }
     val favoriteTarget = remember { FocusRequester() }
     val restartTarget = remember { FocusRequester() }
     val chooseSource = remember { FocusRequester() }
@@ -1108,7 +1158,22 @@ private fun Details(item: RatedTitle, playable: Boolean, favorite: Boolean, only
     var picker by remember(title.key) { mutableStateOf(false) }
     var selectedSource by rememberSaveable(title.key) { mutableIntStateOf(-1) }
     val saveTarget = if (playable) favoriteTarget else first
-    BackHandler(enabled = !picker, onBack = close)
+    var suggestions by remember { mutableStateOf(false) }
+    BackHandler(enabled = !picker && !suggestions, onBack = close)
+    if (suggestions) {
+        val top = remember { FocusRequester() }
+        Modal({ suggestions = false }) {
+            Text("Похожие фильмы", fontWeight = FontWeight.Bold)
+            related.forEachIndexed { index, candidate ->
+                Choice("${candidate.name} · ${candidate.year}", modifier =
+                    if (index == 0) Modifier.focusRequester(top) else Modifier) {
+                    suggestions = false
+                    showRelated(candidate)
+                }
+            }
+            LaunchedEffect(Unit) { top.requestFocus() }
+        }
+    }
     if (picker) {
         val current = remember { FocusRequester() }
         Modal({ picker = false }) {
@@ -1141,7 +1206,8 @@ private fun Details(item: RatedTitle, playable: Boolean, favorite: Boolean, only
                     .width(if (showSources) 904.dp else 820.dp),
                     verticalArrangement = Arrangement.spacedBy(17.dp)) {
                     Txt(title.name,72,FontWeight.Bold)
-                    Txt("${title.year}  ·  ${title.genre()}",23,color = Color(0xFFE0CEBB))
+                    Txt(listOfNotNull(title.year.toString(), title.original?.takeIf { it != title.name },
+                        title.genres().joinToString(" · ").ifBlank { title.genre() }).joinToString("  ·  "),23,color = Color(0xFFE0CEBB))
                     if (title.description.isNotBlank()) Txt(title.description,26,lines = 3)
                     if (!playable) Txt("Нет подтверждённых источников для просмотра",23)
                     if (item.ratings.isNotEmpty()) Txt(item.ratings.values.joinToString("    ") {
@@ -1153,7 +1219,7 @@ private fun Details(item: RatedTitle, playable: Boolean, favorite: Boolean, only
                             Modifier.size(if (canRestart) 220.dp else 200.dp, 77.dp).focusRequester(first)
                             .focusProperties {
                                 left = first; right = favoriteTarget
-                                up = closeTarget; down = first
+                                up = closeTarget; down = laterTarget
                             },true,"▶") { play(false, selectedSource) }
                         GlassButton(if (favorite) "В избранном" else "В избранное", Modifier.size(236.dp,77.dp)
                             .focusRequester(saveTarget)
@@ -1164,7 +1230,7 @@ private fun Details(item: RatedTitle, playable: Boolean, favorite: Boolean, only
                                     showSources -> chooseSource
                                     else -> saveTarget
                                 }
-                                up = closeTarget; down = saveTarget
+                                up = closeTarget; down = laterTarget
                             },
                             icon = if (favorite) "♥\uFE0E" else "♡",click = toggle)
                         if (playable && canRestart) {
@@ -1173,7 +1239,7 @@ private fun Details(item: RatedTitle, playable: Boolean, favorite: Boolean, only
                                     left = saveTarget
                                     right = if (showSources) chooseSource else restartTarget
                                     up = closeTarget
-                                    down = restartTarget
+                                    down = laterTarget
                                 }) { play(true, selectedSource) }
                         }
                         if (showSources) {
@@ -1182,9 +1248,17 @@ private fun Details(item: RatedTitle, playable: Boolean, favorite: Boolean, only
                                     left = if (canRestart) restartTarget else saveTarget
                                     right = chooseSource
                                     up = closeTarget
-                                    down = chooseSource
+                                    down = laterTarget
                                 }) { picker = true }
                         }
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                        GlassButton(if (saved) "Убрать из «Позже»" else "Посмотреть позже",
+                        Modifier.size(340.dp, 62.dp).focusRequester(laterTarget)
+                            .focusProperties { up = first; down = laterTarget },
+                            primary = saved, click = toggleLater)
+                        if (related.isNotEmpty()) GlassButton("Похожие фильмы",
+                            Modifier.size(270.dp, 62.dp).focusProperties { up = saveTarget }) { suggestions = true }
                     }
                 }
                 if (title.credit.isNotBlank()) Box(Modifier.align(Alignment.BottomStart).padding(horizontal = 95.dp,vertical = 14.dp)) {
