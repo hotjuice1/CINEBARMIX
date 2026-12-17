@@ -292,7 +292,6 @@ fun RatingScreen(items: List<RatedTitle>, orderedIds: List<String>, supports: (T
         restoring = false
     }
     LaunchedEffect(Unit) {
-        nav.requestFocus()
         if (splash) {
             val start = withFrameNanos { it }
             delay(900) // The 300 ms lead-in and 580 ms fade run concurrently with this deadline.
@@ -562,6 +561,9 @@ private fun Txt(label: String, size: Int, weight: FontWeight = FontWeight.Normal
 
 @Composable
 private fun Sidebar(active: Section, menu: Map<Section, FocusRequester>, lead: FocusRequester, enter: () -> Unit, select: (Section) -> Unit) {
+    // BoxWithConstraints subcomposes this rail during layout. Request initial
+    // focus only after its targets attach, once per rail, never on tab changes.
+    LaunchedEffect(Unit) { menu.getValue(active).requestFocus() }
     val rail = RoundedCornerShape(39.dp)
     val d = LocalDensity.current.density
     Column(Modifier.padding(start = 21.dp, top = 13.dp, bottom = 13.dp).width(311.dp).fillMaxHeight()
