@@ -381,6 +381,11 @@ fun RatingScreen(items: List<RatedTitle>, orderedIds: List<String>, supports: (T
                                     .focusProperties {
                                         left = if (search) field else nav
                                         if (home && featured.isNotEmpty()) up = hero
+                                        primary.firstOrNull()?.let { first ->
+                                            down = cardTargets.getOrPut("main" to first.title.key) {
+                                                FocusRequester()
+                                            }
+                                        }
                                     }, icon = "☷") { filtering = true }
                             }
                             if (search) {
