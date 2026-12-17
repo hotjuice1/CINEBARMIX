@@ -55,12 +55,24 @@ def bounds(step):
     return next(n.get("bounds") for n in root.iter("node") if n.get("content-desc")==title)
 move("DPAD_CENTER", "metadata", "В избранное")
 assert "Смотреть" not in (out / "metadata.xml").read_text()
+move("DPAD_CENTER", "metadata-favorite", "Убрать из избранного")
 move("BACK", "restored", title)
 assert bounds("restored")==bounds("last-again"), (bounds("restored"),bounds("last-again"))
 print("MVP PASS offline cold catalog, last card and exact return", bounds("restored"))
 
-# Measure only rail navigation. No UIAutomator dump between key presses.
 move("BACK", "home-again", "Главная")
+for _ in range(5):
+    press("DPAD_DOWN")
+focus("favorites", "Избранное")
+press("DPAD_CENTER")
+move("DPAD_RIGHT", "favorite-controls", "Фильтры")
+move("DPAD_DOWN", "favorite-card", title)
+move("MENU", "favorite-empty", "Фильтры")
+move("DPAD_LEFT", "favorite-rail", "Избранное")
+move("BACK", "home-after-favorite", "Главная")
+print("MVP PASS focused favorite removal restores the empty shelf")
+
+# Measure only rail navigation. No UIAutomator dump between key presses.
 adb("shell", "dumpsys", "gfxinfo", "com.cinebarmix", "reset")
 for _ in range(9):
     press("DPAD_DOWN")

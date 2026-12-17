@@ -156,14 +156,20 @@ fun RatingScreen(items: List<RatedTitle>, orderedIds: List<String>, supports: (T
             Shelf.IMDB -> imdbTop250(snapshot, orderedIds)
         }
     }
-    val results = remember(collection, section, query, filters, years, bookmarks, favorites, onlyUhd) {
+    // Favorite and playback preference writes are frequent on TV. They only
+    // affect filtering in their own sections; the home/search catalog should
+    // not be filtered and sorted again just to repaint one badge or resume row.
+    val resultFavorites = if (section == Section.FAVORITES) favorites else emptySet()
+    val resultBookmarks = if (section == Section.HISTORY) bookmarks else emptyMap()
+    val filteredResults = remember(collection, section, filters, years,
+        resultBookmarks, resultFavorites, onlyUhd) {
         val matches = collection.filter { (title) ->
             (!onlyUhd || uhd.supports(title)) && when (section) {
                 Section.HOME -> true
                 Section.MOVIES -> title.kind == Kind.MOVIE
                 Section.SEARCH -> true
-                Section.FAVORITES -> title.key in favorites
-                Section.HISTORY -> title.key in bookmarks
+                Section.FAVORITES -> title.key in resultFavorites
+                Section.HISTORY -> title.key in resultBookmarks
                 else -> false
             } && (years.from?.let { title.year >= it } ?: true) &&
                 (years.to?.let { title.year in 1..it } ?: true)
@@ -171,10 +177,15 @@ fun RatingScreen(items: List<RatedTitle>, orderedIds: List<String>, supports: (T
         val ordered = selectTitles(matches, filters)
         val sorted = if (years.latest) ordered.sortedByDescending { it.title.year } else ordered
         when {
-            section == Section.SEARCH -> searchTitles(sorted, query)
-            section == Section.HISTORY && !years.latest && filters.sortBy == null -> recentTitles(sorted, bookmarks)
+            section == Section.HISTORY && !years.latest && filters.sortBy == null ->
+                recentTitles(sorted, resultBookmarks)
             else -> sorted
         }
+    }
+    // Typing only performs the small text match. Decoder, year and rating
+    // filtering plus sorting stay cached until their own inputs change.
+    val results = remember(filteredResults, section, query) {
+        if (section == Section.SEARCH) searchTitles(filteredResults, query) else filteredResults
     }
     val home = section == Section.HOME
     val search = section == Section.SEARCH
@@ -198,13 +209,18 @@ fun RatingScreen(items: List<RatedTitle>, orderedIds: List<String>, supports: (T
     val otherRow = key(scrollKey) { rememberLazyListState() }
     val resumeRow = key(scrollKey) { rememberLazyListState() }
     val focusScope = rememberCoroutineScope()
+    var pendingSearchFocus by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
+    DisposableEffect(scrollKey, query) {
+        onDispose { pendingSearchFocus?.cancel() }
+    }
     fun focusFirstResult() {
         keyboard?.hide()
+        pendingSearchFocus?.cancel()
         val first = results.firstOrNull()
         if (first == null) return catalogTab.requestFocus()
         val id = first.title.key
         val target = cardTargets.getOrPut("main" to id) { FocusRequester() }
-        focusScope.launch {
+        pendingSearchFocus = focusScope.launch {
             mainRow.scrollToItem(0)
             val attached = kotlinx.coroutines.withTimeoutOrNull(1200L) {
                 snapshotFlow { mainRow.layoutInfo.visibleItemsInfo.any { it.key == id } }.first { it }
@@ -228,6 +244,12 @@ fun RatingScreen(items: List<RatedTitle>, orderedIds: List<String>, supports: (T
     fun rememberButton(target: FocusRequester) {
         anchor = null
         lastControl = target
+    }
+    fun toggleFromShelf(title: Title) {
+        // Removing the focused favorite disposes its node. Resolve the saved
+        // anchor to the next surviving poster (or Filters when none remain).
+        if (section == Section.FAVORITES && title.key in favorites) restoring = true
+        toggle(title)
     }
     LaunchedEffect(scrollKey, query) {
         if (!restoring || anchor == null) {
@@ -369,16 +391,16 @@ fun RatingScreen(items: List<RatedTitle>, orderedIds: List<String>, supports: (T
                                 if (results.isEmpty()) Txt(section.empty ?: if (query.isBlank()) "Пока здесь ничего нет."
                                     else "Ничего не найдено в загруженном каталоге. Попробуйте другое название или меньше слов.", 24)
                                 else ShelfRow(primary, showWide || section == Section.HISTORY, nav,
-                                    if (search) field else catalogTab, favorites, ::toggle, supports,
+                                    if (search) field else catalogTab, favorites, ::toggleFromShelf, supports,
                                     "main", mainRow, cardTargets, ::rememberCard, ::open)
                                 if (home && continued.isNotEmpty()) {
                                     Txt("Продолжить просмотр", if (large) 22 else 35, FontWeight.SemiBold)
-                                    ShelfRow(continued, true, nav, null, favorites, ::toggle, supports,
+                                    ShelfRow(continued, true, nav, null, favorites, ::toggleFromShelf, supports,
                                         "resume", resumeRow, cardTargets, ::rememberCard, ::open)
                                 }
                                 if (remaining.isNotEmpty()) {
                                     Txt("Остальная коллекция", if (large) 22 else 35, FontWeight.SemiBold)
-                                    ShelfRow(remaining, false, nav, null, favorites, ::toggle, supports,
+                                    ShelfRow(remaining, false, nav, null, favorites, ::toggleFromShelf, supports,
                                         "other", otherRow, cardTargets, ::rememberCard, ::open)
                                 }
                             }

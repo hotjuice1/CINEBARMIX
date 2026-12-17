@@ -67,7 +67,7 @@ def expect_frame():
             print(logs)
             attempt = logs.rsplit("START titleKey=", 1)[-1]
             frame = re.search(r"FIRST_FRAME .*?width=(\d+) height=(\d+) .*?ttffMs=(\d+)", attempt)
-            if frame and "PLAYING " in attempt:
+            if frame and "PLAYING " in attempt and "audio=true" in attempt:
                 size = tuple(map(int, frame.group(1, 2)))
                 first = re.search(r"START titleKey=Q282456 attempt=1 height=(\d+)", logs)
                 expected = 2160 if "hardwareUhd=true" in logs else 1080
