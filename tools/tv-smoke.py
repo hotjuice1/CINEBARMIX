@@ -211,12 +211,10 @@ def check_update():
     print(f"UPDATE PASS {first} -> {first + 1} bookmarkMs={before}")
 
 
-def main():
-    RESULTS.mkdir(exist_ok=True)
+def launch_tv():
+    """Resolve the installed TV entry point instead of assuming an activity name."""
     if "android.software.leanback" not in adb("shell", "pm", "list", "features"):
         raise RuntimeError("Expected an Android TV emulator")
-    adb("logcat", "-c")
-    print(adb("install", "-r", "app/build/outputs/apk/debug/app-debug.apk", timeout=90))
     launcher = ("-a", "android.intent.action.MAIN", "-c", "android.intent.category.LEANBACK_LAUNCHER")
     resolved = adb("shell", "cmd", "package", "resolve-activity", "--brief", "--user", "0",
                    *launcher, "-p", APP).strip()
@@ -229,6 +227,14 @@ def main():
     print(launch)
     if "Status: ok" not in launch:
         raise RuntimeError("Android did not start the resolved Leanback activity")
+    return component
+
+
+def main():
+    RESULTS.mkdir(exist_ok=True)
+    adb("logcat", "-c")
+    print(adb("install", "-r", "app/build/outputs/apk/debug/app-debug.apk", timeout=90))
+    launch_tv()
     expect_focus("home", "Все")
     press("DPAD_DOWN")
     expect_focus("shelf", "Каталог")

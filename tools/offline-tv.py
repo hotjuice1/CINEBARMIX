@@ -13,7 +13,7 @@ def move(key, step, expected):
     focus(step, expected)
 
 adb("shell","settings","put","secure","show_ime_with_hard_keyboard","0")
-print(adb("shell","am","start","-W","-n","com.cinebarmix/com.cinebarmix.ratings.MainActivity",timeout=60))
+helpers["launch_tv"]()
 focus("cold", "Главная")
 time.sleep(2)
 move("DPAD_DOWN", "nav", "Поиск")

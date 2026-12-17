@@ -47,6 +47,53 @@ class FocusTest(unittest.TestCase):
         self.assertIn("::error", output.call_args.args[0])
 
 
+class FrameStatsTest(unittest.TestCase):
+    def test_android_jank_is_independent_of_sample_budget(self):
+        summarize = runpy.run_path(str(Path(__file__).with_name("tv-frames.py")))["summarize"]
+        stats = "Total frames rendered: 8\nJanky frames: 1 (12.50%)\nJanky frames (legacy): 3\n"
+        raw = ("---PROFILEDATA---\nFlags,IntendedVsync,FrameCompleted\n"
+               "0,1,20000001\n1,2,30000002\n---PROFILEDATA---\n")
+        result = summarize(stats + raw)
+        self.assertEqual(result["android_jank_pct"], 12.5)
+        self.assertEqual((result["valid"], result["skipped"], result["over_60hz_budget"]), (1, 1, 1))
+        for bad in ("", stats * 2, stats.replace("8", "0"), stats.replace(": 1 ", ": 9 ")):
+            self.assertNotIn("android_jank_pct", summarize(bad + raw))
+
+
+class TvEntryTest(unittest.TestCase):
+    def setUp(self):
+        helpers = runpy.run_path(str(Path(__file__).with_name("tv-smoke.py")))
+        self.launch = helpers["launch_tv"]
+        self.interval = helpers["interval"]
+        self.adb = Mock()
+        self.launch.__globals__["adb"] = self.adb
+        self.component = "com.cinebarmix/com.cinebarmix.ratings.MainActivity"
+
+    def test_launch_resolved_tv_activity(self):
+        self.adb.side_effect = ["feature:android.software.leanback", self.component, "Status: ok"]
+        self.assertEqual(self.launch(), self.component)
+        for call in self.adb.call_args_list[1:]:
+            self.assertIn("android.intent.category.LEANBACK_LAUNCHER", call.args)
+        self.assertEqual(self.adb.call_args.args[-1], self.component)
+
+    def test_reject_invalid_launcher_and_failed_start(self):
+        for result in (["no TV"], ["android.software.leanback", "other/.MainActivity", ""],
+                       ["android.software.leanback", self.component, "Error: failed"]):
+            self.adb.side_effect = result
+            with self.assertRaises(RuntimeError):
+                self.launch()
+
+    def test_remote_interval_requires_continuous_decoder_progress(self):
+        start = "RESUME atMs=100 width=3840 height=2160 positionMs=2000 rendered=20 dropped=2\\n"
+        end = "PAUSED atMs=32100 width=3840 height=2160 positionMs=33000 rendered=820 dropped=6"
+        size = (3840, 2160)
+        self.assertEqual(self.interval(start + end, size, 31), (32000, 31000, 800, 4))
+        for logs in (start + "START titleKey=Q282456\\n" + end, start + end.replace("820", "20"),
+                     start + end.replace("33000", "2000"), start + end.replace("3840", "1920")):
+            with self.assertRaises(RuntimeError):
+                self.interval(logs, size, 31)
+
+
 class PlaybackTest(unittest.TestCase):
     start = "START titleKey=Q1 attempt=1 height=800 resumeMs=27\n"
     frame = "FIRST_FRAME titleKey=Q1 width=1920 height=800 codec=VP8 dropped=0 ttffMs=148\n"

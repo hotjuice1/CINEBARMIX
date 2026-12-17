@@ -89,7 +89,12 @@ try:
             assert "нет доступных видеоисточников" in xml, xml
             print("BBB strict correctly blocked without hardware UHD")
     elif query == "bunny":
-        print("BBB decoded size and TTFF", helpers["expect_frame"]())
+        size, ttff = helpers["expect_frame"]()
+        print("BBB decoded size and TTFF", size, ttff)
+        measured, (elapsed, advanced, rendered, dropped) = helpers["check_controls"](size)
+        print(f"REMOTE PASS pause seek resume size={measured} intervalMs={elapsed} "
+              f"advancedMs={advanced} renderedDelta={rendered} droppedDelta={dropped} "
+              f"renderedFps={rendered * 1000 / elapsed:.2f} realtimeRatio={advanced / elapsed:.3f}")
     else:
         deadline = time.monotonic() + 70
         while time.monotonic() < deadline:
