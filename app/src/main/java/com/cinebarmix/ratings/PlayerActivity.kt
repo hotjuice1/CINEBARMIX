@@ -22,7 +22,9 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.common.VideoSize
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.ui.PlayerView
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -121,7 +123,14 @@ class PlayerActivity : ComponentActivity() {
 
     // Each failed source gets a fresh decoder and fresh frame counters.
     private suspend fun play(title: Title, source: VideoSource, engine: PlayerEngine): String {
-        val current = ExoPlayer.Builder(this).build()
+        // Wikimedia rejects anonymous media clients. Keep one bounded, truthful
+        // identifier for every progressive source and never forward browser state.
+        val http = DefaultHttpDataSource.Factory()
+            .setUserAgent("CINEBARMIX/0.1 (https://github.com/hotjuice1/CINEBARMIX)")
+            .setAllowCrossProtocolRedirects(false)
+        val current = ExoPlayer.Builder(this)
+            .setMediaSourceFactory(DefaultMediaSourceFactory(this).setDataSourceFactory(http))
+            .build()
         player = current
         try {
             video.player = current

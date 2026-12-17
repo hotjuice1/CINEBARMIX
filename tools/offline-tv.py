@@ -34,10 +34,10 @@ move("DPAD_DOWN", "footer", "Применить")
 move("DPAD_CENTER", "applied", "Фильтры")
 root = ET.parse(out / "applied.xml")
 cards = [n for n in root.iter("node") if n.get("content-desc") in {
-    "Большой Бак","Слёзы стали","Мечта слонов","Начало","Тёмный рыцарь"}]
+    "Большой Бак","Слёзы стали","Мечта слонов","Начало","Тёмный рыцарь","Синтел"}]
 visible = [(n.get("content-desc"),n.get("bounds")) for n in cards if n.get("bounds") != "[0,0][0,0]"]
 print("Displayed order",visible)
-assert [title for title,_ in visible[:2]] == ["Слёзы стали","Начало"]
+assert [title for title,_ in visible[:3]] == ["Слёзы стали","Синтел","Начало"]
 print("MVP PASS offline year sort")
 press("DPAD_DOWN")
 for _ in range(8):

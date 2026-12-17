@@ -248,6 +248,9 @@ fun RatingScreen(items: List<RatedTitle>, orderedIds: List<String>, supports: (T
         } else {
             val previous = lastControl
             val detachedHero = featured.isEmpty() && (previous === hero || previous === info)
+            // The destination is composed by the same state change that selected
+            // the section. Wait for its focus target to attach before requesting it.
+            withFrameNanos { }
             if (previous == null || detachedHero) lead.requestFocus() else previous.requestFocus()
         }
         restoring = false
@@ -368,9 +371,9 @@ fun RatingScreen(items: List<RatedTitle>, orderedIds: List<String>, supports: (T
                             }
                             Spacer(Modifier.height(60.dp))
                         }
-                        Sidebar(section, menu, lead, {
-                            if (anchor != null || lastControl != null) restoring = true else lead.requestFocus()
-                        }, ::go)
+                        // OK and Right can arrive before the next composition. Always resolve the
+                        // target after the destination has attached, never through the previous hero.
+                        Sidebar(section, menu, lead, { restoring = true }, ::go)
                     }
                     if (splash) Splash()
                     detailKey?.let { id ->
@@ -531,27 +534,34 @@ private fun Sidebar(active: Section, menu: Map<Section, FocusRequester>, lead: F
             Column {
                 for (entry in Section.values()) {
                     if (entry == Section.RUTUBE || entry == Section.HISTORY) Spacer(Modifier.height(10.dp))
-                    val current = entry == active
-                    var focused by remember { mutableStateOf<Boolean>(false) }
-                    val intensity = focusIntensity(focused)
-                    Row(Modifier.fillMaxWidth().height(76.dp).focusRequester(menu.getValue(entry))
-                        .onPreviewKeyEvent {
-                            if (it.key != Key.DirectionRight) false else {
-                                if (it.type == KeyEventType.KeyDown) enter()
-                                true
-                            }
-                        }.focusProperties { right = lead }.clip(CircleShape)
-                        .glassFocus(intensity, tint = !current).onFocusChanged { focused = it.isFocused }
-                        .semantics { selected = current }.clickable(role = Role.Button) { select(entry) }
-                        .padding(start = 31.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Symbol(entry)
-                        Spacer(Modifier.width(28.dp))
-                        Txt(entry.label,25,if (current || entry in listOf(Section.RUTUBE,Section.ANIME)) FontWeight.Bold else FontWeight.Medium)
-                    }
+                    SidebarItem(entry, entry == active, menu.getValue(entry), lead, enter, select)
                     Spacer(Modifier.height(5.dp))
                 }
             }
         }
+    }
+}
+
+// Keep each remote focus state in its own restart scope. An arrow press should
+// not rebuild the gradients, logo and every vector icon in the navigation rail.
+@Composable
+private fun SidebarItem(entry: Section, current: Boolean, target: FocusRequester,
+                        lead: FocusRequester, enter: () -> Unit, select: (Section) -> Unit) {
+    var focused by remember { mutableStateOf<Boolean>(false) }
+    val intensity = focusIntensity(focused)
+    Row(Modifier.fillMaxWidth().height(76.dp).focusRequester(target)
+        .onPreviewKeyEvent {
+            if (it.key != Key.DirectionRight) false else {
+                if (it.type == KeyEventType.KeyDown) enter()
+                true
+            }
+        }.focusProperties { right = lead }.clip(CircleShape)
+        .glassFocus(intensity, tint = !current).onFocusChanged { focused = it.isFocused }
+        .semantics { selected = current }.clickable(role = Role.Button) { select(entry) }
+        .padding(start = 31.dp), verticalAlignment = Alignment.CenterVertically) {
+        Symbol(entry)
+        Spacer(Modifier.width(28.dp))
+        Txt(entry.label,25,if (current || entry == Section.RUTUBE || entry == Section.ANIME) FontWeight.Bold else FontWeight.Medium)
     }
 }
 
