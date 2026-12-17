@@ -56,6 +56,10 @@ class FrameStatsTest(unittest.TestCase):
         result = summarize(stats + raw)
         self.assertEqual(result["android_jank_pct"], 12.5)
         self.assertEqual((result["valid"], result["skipped"], result["over_60hz_budget"]), (1, 1, 1))
+        window = "Window: com.cinebarmix/MainActivity\n" + stats + raw + "\n"
+        trace = stats.replace(": 1 ", ": 2 ") + window
+        self.assertEqual(summarize(trace)["android_jank_pct"], 12.5)
+        self.assertNotIn("android_jank_pct", summarize(trace + window))
         for bad in ("", stats * 2, stats.replace("8", "0"), stats.replace(": 1 ", ": 9 ")):
             self.assertNotIn("android_jank_pct", summarize(bad + raw))
 

@@ -24,8 +24,14 @@ def summarize(raw):
     result = dict(valid=len(samples), skipped=skipped)
     # Android's deadline classification is distinct from a fixed 60 Hz budget.
     # Multiple process summaries cannot be attributed to one rail trace.
-    counts = re.findall(r"^\s*Total frames rendered:\s*(\d+)\s*$", raw, re.MULTILINE)
-    janky = re.findall(r"^\s*Janky frames:\s*(\d+)\b", raw, re.MULTILINE)
+    # Android 34 prints both a process summary and per-window summaries.
+    # Match the window that supplied framestats, never double-count the process.
+    windows = re.split(r"^Window:", raw, flags=re.MULTILINE)[1:]
+    summary = raw
+    if windows:
+        summary = windows[0] if len(windows) == 1 else ""
+    counts = re.findall(r"^\s*Total frames rendered:\s*(\d+)\s*$", summary, re.MULTILINE)
+    janky = re.findall(r"^\s*Janky frames:\s*(\d+)\b", summary, re.MULTILINE)
     if len(counts) == len(janky) == 1:
         total, missed = int(counts[0]), int(janky[0])
         if 0 <= missed <= total and total > 0:
