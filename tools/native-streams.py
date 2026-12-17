@@ -6,7 +6,9 @@ import re
 from pathlib import Path
 
 helpers = runpy.run_path("tools/tv-smoke.py", run_name="stream_helpers")
-adb, press, focus = (helpers[k] for k in ("adb", "press", "expect_focus"))
+adb, press, focus, focus_one_of = (
+    helpers[k] for k in ("adb", "press", "expect_focus", "expect_focus_one_of")
+)
 package = "com.cinebarmix"
 query = sys.argv[1]
 title, key = {
@@ -44,7 +46,7 @@ focus(query+"-typed", "Поиск по названию")
 press("DPAD_DOWN")
 focus(query+"-poster", title)
 press("DPAD_CENTER")
-focus(query+"-details", "Смотреть")
+focus_one_of(query+"-details", ("Смотреть", "Продолжить"))
 if query == "bunny":
     press("DPAD_RIGHT")
     focus("bunny-favorite", "В избранное")
@@ -59,13 +61,30 @@ if query == "bunny":
 adb("logcat", "-c")
 press("DPAD_CENTER")
 try:
-    if query in ("bunny", "strict"):
-        print("BBB decoded size and TTFF", helpers["expect_frame"]())
-        if query == "strict":
+    if query == "strict":
+        deadline = time.monotonic() + 20
+        while time.monotonic() < deadline:
             logs = adb("logcat", "-d", "-v", "raw", "CINEBARMIX:I", "*:S")
-            assert "only4k=true" in logs, logs
+            if "only4k=true" in logs:
+                break
+            time.sleep(1)
+        else:
+            raise TimeoutError("Strict UHD capability probe was not logged")
+        if "hardwareUhd=true" in logs:
+            print("BBB strict decoded size and TTFF", helpers["expect_frame"]())
+            logs = adb("logcat", "-d", "-v", "raw", "CINEBARMIX:I", "*:S")
             assert re.search(r"START titleKey=Q282456 attempt=1 height=2160\b", logs), logs
             assert not re.search(r"START titleKey=Q282456 .* height=1080\b", logs), logs
+        else:
+            time.sleep(2)
+            logs = adb("logcat", "-d", "-v", "raw", "CINEBARMIX:I", "*:S")
+            assert "START titleKey=Q282456" not in logs, logs
+            xml = adb("exec-out", "rm -f /sdcard/strict-ui.xml; "
+                "uiautomator dump /sdcard/strict-ui.xml >/dev/null && cat /sdcard/strict-ui.xml")
+            assert "нет доступных видеоисточников" in xml, xml
+            print("BBB strict correctly blocked without hardware UHD")
+    elif query == "bunny":
+        print("BBB decoded size and TTFF", helpers["expect_frame"]())
     else:
         deadline = time.monotonic() + 70
         while time.monotonic() < deadline:

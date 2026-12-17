@@ -34,7 +34,8 @@ def press(key):
     adb("shell", "input", "keyevent", f"KEYCODE_{key}")
 
 
-def expect_focus(step, label):
+def expect_focus_one_of(step, labels):
+    expected = tuple(labels)
     deadline = time.monotonic() + 25
     while time.monotonic() < deadline:
         # Do not reuse a previous dump if UiAutomation could not reach idle.
@@ -42,14 +43,18 @@ def expect_focus(step, label):
         xml = adb("exec-out", f"rm -f {remote}; uiautomator dump {remote} >/dev/null && cat {remote}")
         (RESULTS / f"{step}.xml").write_text(xml, encoding="utf-8")
         try:
-            labels = focused_labels(xml)
+            actual = focused_labels(xml)
         except ET.ParseError:
-            labels = []
-        print(f"{step}: focused {labels}")
-        if label in labels:
-            return
+            actual = []
+        print(f"{step}: focused {actual}")
+        if any(label in actual for label in expected):
+            return next(label for label in expected if label in actual)
         time.sleep(1)
-    raise RuntimeError(f"{step}: expected focus on {label!r}")
+    raise RuntimeError(f"{step}: expected focus on one of {expected!r}")
+
+
+def expect_focus(step, label):
+    return expect_focus_one_of(step, (label,))
 
 
 def expect_frame():

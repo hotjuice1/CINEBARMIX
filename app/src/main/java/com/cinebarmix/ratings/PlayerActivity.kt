@@ -221,7 +221,11 @@ class PlayerActivity : ComponentActivity() {
             }
         } finally {
             savePosition(title, current, engine)
-            autoplay = current.playWhenReady && current.playbackState != Player.STATE_ENDED
+            // An empty/broken source may report ENDED before producing a frame.
+            // Keep the user's play intent for the next eligible source; only a
+            // genuinely rendered completion disables lifecycle autoplay.
+            autoplay = current.playWhenReady &&
+                (!engine.rendered || current.playbackState != Player.STATE_ENDED)
             video.keepScreenOn = false
             video.player = null
             player = null
