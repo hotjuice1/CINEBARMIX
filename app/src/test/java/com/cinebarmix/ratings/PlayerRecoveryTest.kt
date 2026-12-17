@@ -29,4 +29,29 @@ class PlayerRecoveryTest {
         watch.reset()
         assertFalse(watch.firstFrameTimedOut(120_001, true))
     }
+
+    @Test fun strictModeWaitsForMeasuredUhdAndKeepsBookmarkOnMismatch() {
+        val sources = listOf("first", "second").map { VideoSource("https://media.example/$it.mp4", 2160, "CC BY") }
+        val engine = PlayerEngine(sources, 15000, only4k = true)
+        engine.next()
+        assertFalse(engine.observeFrame(3840, 2160, false))
+        assertFalse(engine.observeFrame(0, 0, true))
+        assertFalse(engine.rendered)
+        assertFalse(engine.observeFrame(1920, 2160, false))
+        assertTrue(engine.uhdMismatch)
+        assertFalse(engine.observeFrame(3840, 2160, true))
+        engine.remember(0, ended = true)
+        assertEquals(15000L, engine.positionMs)
+        engine.next()
+        assertFalse(engine.uhdMismatch)
+        assertFalse(engine.observeFrame(0, 0, true))
+        assertTrue(engine.observeFrame(3840, 2160, false))
+        assertTrue(engine.rendered)
+        engine.remember(18000, ended = false)
+        assertFalse(engine.observeFrame(4096, 1744, false))
+        assertTrue(engine.uhdMismatch)
+        assertFalse(engine.rendered)
+        engine.remember(0, ended = true)
+        assertEquals(18000L, engine.positionMs)
+    }
 }

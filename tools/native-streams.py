@@ -47,6 +47,9 @@ press("DPAD_DOWN")
 focus(query+"-poster", title)
 press("DPAD_CENTER")
 focus_one_of(query+"-details", ("Смотреть", "Продолжить"))
+if query == "strict":
+    # The current catalog has one UHD source. Do not offer the two HD mirrors.
+    assert "Источник" not in (out / "strict-details.xml").read_text()
 if query == "bunny":
     press("DPAD_RIGHT")
     focus("bunny-favorite", "В избранное")
@@ -71,7 +74,9 @@ try:
         else:
             raise TimeoutError("Strict UHD capability probe was not logged")
         if "hardwareUhd=true" in logs:
-            print("BBB strict decoded size and TTFF", helpers["expect_frame"]())
+            size, ttff = helpers["expect_frame"]()
+            assert size == (3840, 2160), size
+            print("BBB strict decoded size and TTFF", size, ttff)
             logs = adb("logcat", "-d", "-v", "raw", "CINEBARMIX:I", "*:S")
             assert re.search(r"START titleKey=Q282456 attempt=1 height=2160\b", logs), logs
             assert not re.search(r"START titleKey=Q282456 .* height=1080\b", logs), logs

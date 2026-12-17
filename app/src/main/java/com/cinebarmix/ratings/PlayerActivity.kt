@@ -95,10 +95,10 @@ class PlayerActivity : ComponentActivity() {
         val title = movie ?: return show("Фильм не найден. Нажмите «Назад», чтобы вернуться в каталог.")
         show("Ищем доступные источники для «${title.name}»…")
         session = lifecycleScope.launch {
+            val strict = intent.getBooleanExtra("only4k", false)
             val sources = try {
                 withContext(Dispatchers.IO) {
                     val support = detectAvc()
-                    val strict = intent.getBooleanExtra("only4k", false)
                     Log.i("CINEBARMIX", "AVC hardwareUhd=${support.hardwareUhd} fullHd=${support.fullHd} only4k=$strict")
                     val webm = if (title.key == "Q925587" || title.key == "Q1173161") detectWebm() else null
                     val eligible = SmartSourceEngine(capabilities = support, only4k = strict, webm = webm)
@@ -110,13 +110,16 @@ class PlayerActivity : ComponentActivity() {
             } catch (_: Exception) {
                 return@launch show("Не удалось проверить источники. Проверьте сеть и повторите попытку.")
             }
-            val engine = PlayerEngine(sources, if (startOver) 0L else bookmarks.getLong(title.key, 0))
+            val engine = PlayerEngine(sources, if (startOver) 0L else bookmarks.getLong(title.key, 0), only4k = strict)
+            var rejectedUhd = false
             while (true) {
                 val source = engine.next() ?: break
                 val failure = play(title, source, engine)
+                if (engine.uhdMismatch) rejectedUhd = true
                 Log.w("CINEBARMIX", "FAILED titleKey=${title.key} attempt=${engine.attempt} reason=$failure positionMs=${engine.positionMs}")
             }
             show(if (engine.attempt == 0) "Для этого фильма нет доступных видеоисточников. Нажмите «Назад»."
+                 else if (rejectedUhd) "Видео не соответствует режиму «Только 4K». Нажмите «Назад»."
                  else "Не удалось воспроизвести видео. Проверьте сеть или повторите попытку позже. Нажмите «Назад».")
         }
     }
@@ -170,8 +173,8 @@ class PlayerActivity : ComponentActivity() {
                 override fun onVideoSizeChanged(videoSize: VideoSize) = measure(videoSize, false)
 
                 private fun measure(size: VideoSize, first: Boolean) {
-                    if (first) startOver = false
                     if (engine.observeFrame(size.width, size.height, first)) {
+                        startOver = false
                         showUntil = elapsedRealtime() + 5_000
                         Log.i("CINEBARMIX", "FIRST_FRAME titleKey=${title.key} width=${size.width} " +
                             "height=${size.height} codec=${current.codec()} dropped=${current.dropped()} ttffMs=${elapsedRealtime() - start}")
@@ -184,6 +187,7 @@ class PlayerActivity : ComponentActivity() {
             current.prepare()
             var savedAt = start
             while (true) {
+                if (engine.uhdMismatch) return "UHD_SIZE_MISMATCH"
                 current.playerError?.let { return it.errorCodeName }
                 val now = elapsedRealtime()
                 val ready = current.playbackState == Player.STATE_READY

@@ -20,4 +20,10 @@ class SourcePreferenceTest {
         assertEquals(emptyList<VideoSource>(), bunny.prioritize(other, 0))
         assertEquals(listOf(all[2], all[0], all[1]), bunny.prioritize(all, 2))
     }
+
+    @Test fun strictPickerExcludesHdWithoutRenumberingTheAllowlist() {
+        assertEquals(bunny.sourceLabels().withIndex().toList(), bunny.sourceOptions(false))
+        assertEquals(listOf(IndexedValue(0, "2160p · ftp.fau.de")), bunny.sourceOptions(true))
+        assertEquals(emptyList<IndexedValue<String>>(), tears.sourceOptions(true))
+    }
 }

@@ -425,7 +425,7 @@ fun RatingScreen(items: List<RatedTitle>, orderedIds: List<String>, supports: (T
                     if (splash) Splash()
                     detailKey?.let { id ->
                         snapshot.firstOrNull { it.title.key == id }?.let { item ->
-                            Details(item, supports(item.title), item.title.key in favorites,
+                            Details(item, supports(item.title), item.title.key in favorites, onlyUhd,
                                 { toggle(item.title) }, ::closeDetails, item.title.key in bookmarks) {
                                 restart, source -> onPlay(item.title, restart, source)
                             }
@@ -1091,7 +1091,7 @@ private fun Modifier.backdropBlur(): Modifier = layout { measurable, bounds ->
 }
 
 @Composable
-private fun Details(item: RatedTitle, playable: Boolean, favorite: Boolean, toggle: () -> Unit,
+private fun Details(item: RatedTitle, playable: Boolean, favorite: Boolean, onlyUhd: Boolean, toggle: () -> Unit,
                     close: () -> Unit, canRestart: Boolean, play: (Boolean, Int) -> Unit) {
     val density = LocalDensity.current
     val detailHeight = (756f * density.density.coerceAtLeast(1f)).coerceAtMost(880f)
@@ -1101,7 +1101,7 @@ private fun Details(item: RatedTitle, playable: Boolean, favorite: Boolean, togg
     val favoriteTarget = remember { FocusRequester() }
     val restartTarget = remember { FocusRequester() }
     val chooseSource = remember { FocusRequester() }
-    val versions = remember(title) { title.sourceLabels() }
+    val versions = remember(title, onlyUhd) { title.sourceOptions(onlyUhd) }
     val showSources = playable && versions.size > 1
     var picker by remember(title.key) { mutableStateOf(false) }
     var selectedSource by rememberSaveable(title.key) { mutableIntStateOf(-1) }
@@ -1112,9 +1112,9 @@ private fun Details(item: RatedTitle, playable: Boolean, favorite: Boolean, togg
         Modal({ picker = false }) {
             Text("Источник видео", fontWeight = FontWeight.Bold)
             Text("При недоступности выбранной версии плеер попробует другие совместимые источники.")
-            for (index in -1 until versions.size) {
+            for ((index, label) in listOf(IndexedValue(-1, "Авто · лучшее доступное качество")) + versions) {
                 val selected = selectedSource == index
-                Choice(versions.getOrNull(index) ?: "Авто · лучшее доступное качество", selected,
+                Choice(label, selected,
                     if (selected) Modifier.focusRequester(current) else Modifier) {
                     selectedSource = index
                     picker = false

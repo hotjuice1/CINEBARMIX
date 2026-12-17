@@ -152,6 +152,12 @@ internal fun Title.sourceLabels(): List<String> = approvedSources().map {
     }
 }
 
+// Keep the original allowlist indices when filtering the source picker.
+internal fun Title.sourceOptions(only4k: Boolean): List<IndexedValue<String>> {
+    val approved = approvedSources()
+    return sourceLabels().withIndex().filter { !only4k || approved[it.index].height == 2160 }
+}
+
 internal fun Title.prioritize(eligible: List<VideoSource>, choice: Int): List<VideoSource> {
     val approved = approvedSources()
     val safe = eligible.filter { it in approved }.distinctBy { it.url }

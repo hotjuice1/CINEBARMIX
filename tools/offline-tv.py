@@ -64,6 +64,10 @@ print("MVP PASS offline cold catalog, last card and exact return", bounds("resto
 move("DPAD_UP", "controls-from-end", "Фильтры")
 move("DPAD_DOWN", "first-from-end", "Слёзы стали")
 move("BACK", "home-again", "Главная")
+# Match the approved prototype's favorites persistence check across a fresh process.
+adb("shell", "am", "force-stop", "com.cinebarmix")
+adb("shell", "am", "start", "-W", "-n", "com.cinebarmix/com.cinebarmix.ratings.MainActivity", timeout=60)
+focus("favorites-restart", "Главная")
 for _ in range(5):
     press("DPAD_DOWN")
 focus("favorites", "Избранное")
