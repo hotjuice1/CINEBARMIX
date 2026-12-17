@@ -197,7 +197,21 @@ fun RatingScreen(items: List<RatedTitle>, orderedIds: List<String>, supports: (T
     val mainRow = key(scrollKey) { rememberLazyListState() }
     val otherRow = key(scrollKey) { rememberLazyListState() }
     val resumeRow = key(scrollKey) { rememberLazyListState() }
-    val firstResult = results.firstOrNull()?.let { cardTargets.getOrPut("main" to it.title.key) { FocusRequester() } }
+    val focusScope = rememberCoroutineScope()
+    fun focusFirstResult() {
+        keyboard?.hide()
+        val first = results.firstOrNull()
+        if (first == null) return catalogTab.requestFocus()
+        val id = first.title.key
+        val target = cardTargets.getOrPut("main" to id) { FocusRequester() }
+        focusScope.launch {
+            mainRow.scrollToItem(0)
+            val attached = kotlinx.coroutines.withTimeoutOrNull(1200L) {
+                snapshotFlow { mainRow.layoutInfo.visibleItemsInfo.any { it.key == id } }.first { it }
+            } == true
+            if (attached) target.requestFocus() else catalogTab.requestFocus()
+        }
+    }
     fun open(title: Title) {
         if (detailKey == null && !restoring) detailKey = title.key
     }
@@ -291,8 +305,7 @@ fun RatingScreen(items: List<RatedTitle>, orderedIds: List<String>, supports: (T
                     if (editing && search && detailKey == null && !filtering &&
                         (it.key == Key.DirectionDown || it.key == Key.Enter)) {
                         if (it.type == KeyEventType.KeyDown) {
-                            keyboard?.hide()
-                            (firstResult ?: catalogTab).requestFocus()
+                            focusFirstResult()
                         }
                         true
                     } else false
@@ -332,7 +345,7 @@ fun RatingScreen(items: List<RatedTitle>, orderedIds: List<String>, supports: (T
                             Row(Modifier.fillMaxWidth().height(if (large) (if (search) 42.dp else 59.dp) else if (search) 78.dp else 68.dp),
                                 verticalAlignment = Alignment.CenterVertically) {
                                 if (search) {
-                                    SearchDialog(query, field, nav, catalogTab, firstResult, {
+                                    SearchDialog(query, field, nav, catalogTab, ::focusFirstResult, {
                                         editing = it
                                         if (it) rememberButton(field)
                                     }) { query = it }
@@ -412,7 +425,7 @@ private fun SettingsPanel(onlyUhd: Boolean, catalogTab: FocusRequester, nav: Foc
     }
     Spacer(Modifier.height(20.dp))
     Txt("В каталоге останутся фильмы с подтверждённой версией 4K.", 24)
-    Txt("Если телевизор не поддерживает 4K, доступна резервная версия 1080p.", 22, color = Muted)
+    Txt("Если декодер телевизора не поддерживает 4K, запуск будет заблокирован.", 22, color = Muted)
     Spacer(Modifier.height(42.dp))
     GlassButton("Перезагрузить приложение", Modifier.size(430.dp, 72.dp).focusRequester(reload)
         .focusProperties { left = nav; up = catalogTab }) {
@@ -491,17 +504,17 @@ private fun Splash() {
         ) audio.playSoundEffect(AudioManager.FX_KEY_CLICK, .15f)
     }
     Box(Modifier.fillMaxSize().background(Color.Black), contentAlignment = Alignment.Center) {
-        Brand(72, fade.value)
+        Box(Modifier.graphicsLayer { alpha = fade.value }) { Brand(72) }
     }
 }
 
 @Composable
-private fun Brand(size: Int, alpha: Float = 1f) {
+private fun Brand(size: Int) {
     Text(buildAnnotatedString {
         append("CINE")
         withStyle(SpanStyle(color = Gold)) { append("BARM") }
         append("IX")
-    }, color = Color.White.copy(alpha = alpha), fontSize = size.sp, letterSpacing = (-.6).sp,
+    }, color = Color.White, fontSize = size.sp, letterSpacing = (-.6).sp,
         maxLines = 1, fontWeight = FontWeight.Black)
 }
 
@@ -827,7 +840,8 @@ private fun CatalogCard(title: Title, wide: Boolean, available: Boolean, favorit
 
 @Composable
 private fun RowScope.SearchDialog(query: String, field: FocusRequester, nav: FocusRequester,
-                                  filters: FocusRequester, first: FocusRequester?, editing: (Boolean) -> Unit, change: (String) -> Unit) {
+                                  filters: FocusRequester, submit: () -> Unit,
+                                  editing: (Boolean) -> Unit, change: (String) -> Unit) {
     var focused by remember { mutableStateOf<Boolean>(false) }
     val clear = remember { FocusRequester() }
     Row(Modifier.weight(1f).fillMaxHeight().glassFocus(focusIntensity(focused))
@@ -836,10 +850,12 @@ private fun RowScope.SearchDialog(query: String, field: FocusRequester, nav: Foc
         Symbol(Section.SEARCH)
         Spacer(Modifier.width(14.dp))
         BasicTextField(query, { change(it.take(160)) },
-            Modifier.weight(1f).focusRequester(field).focusProperties { left = nav; right = if (query.isBlank()) filters else clear; down = first ?: filters }
+            Modifier.weight(1f).focusRequester(field).focusProperties {
+                left = nav; right = if (query.isBlank()) filters else clear; down = filters
+            }
                 .onFocusChanged { focused = it.hasFocus; editing(it.hasFocus) }.semantics { contentDescription = "Поиск по названию" },
             singleLine = true, textStyle = androidx.compose.ui.text.TextStyle(color = Color.White,fontSize = 24.sp),
-            keyboardActions = androidx.compose.foundation.text.KeyboardActions(onSearch = { (first ?: filters).requestFocus() }),
+            keyboardActions = androidx.compose.foundation.text.KeyboardActions(onSearch = { submit() }),
             cursorBrush = SolidColor(Gold),keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
             decorationBox = { input ->
                 Box { if (query.isEmpty()) Txt("Фильм, сериал или аниме",24,color = Muted); input() }

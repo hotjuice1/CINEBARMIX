@@ -138,6 +138,8 @@ class PlayerActivity : ComponentActivity() {
             current.setHandleAudioBecomingNoisy(true)
             val watchdog = PlaybackWatchdog()
             val start = elapsedRealtime()
+            var progressOrigin = engine.positionMs
+            var confirmed = false
             current.addListener(object : Player.Listener {
                 override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
                     watchdog.reset()
@@ -156,7 +158,13 @@ class PlayerActivity : ComponentActivity() {
 
                 override fun onPositionDiscontinuity(
                     oldPosition: Player.PositionInfo, newPosition: Player.PositionInfo, reason: Int
-                ) { watchdog.reset() }
+                ) {
+                    watchdog.reset()
+                    if (reason == Player.DISCONTINUITY_REASON_SEEK) {
+                        progressOrigin = newPosition.positionMs
+                        confirmed = false
+                    }
+                }
 
                 override fun onRenderedFirstFrame() = measure(current.videoSize, true)
                 override fun onVideoSizeChanged(videoSize: VideoSize) = measure(videoSize, false)
@@ -175,8 +183,6 @@ class PlayerActivity : ComponentActivity() {
             current.playWhenReady = autoplay
             current.prepare()
             var savedAt = start
-            val initialPosition = engine.positionMs
-            var confirmed = false
             while (true) {
                 current.playerError?.let { return it.errorCodeName }
                 val now = elapsedRealtime()
@@ -195,15 +201,17 @@ class PlayerActivity : ComponentActivity() {
                 val renderedCount = decoder?.renderedOutputBufferCount
                 watchdog.failure(now, current.currentPosition, active, renderedCount, decoder)?.let { return it }
                 if (ready && !current.currentTracks.isTypeSelected(C.TRACK_TYPE_VIDEO)) return "NO_VIDEO"
+                if (ready && !current.currentTracks.isTypeSelected(C.TRACK_TYPE_AUDIO)) return "NO_AUDIO"
+                if (ended) autoplay = false
                 if (now - savedAt >= 15_000 || ended) {
                     savePosition(title, current, engine)
                     savedAt = now
                 }
                 if (!confirmed && current.isPlaying && engine.dimensions != null &&
-                    current.currentPosition >= initialPosition + 3_000) {
+                    current.currentPosition >= progressOrigin + 3_000) {
                     confirmed = true
                     Log.i("CINEBARMIX", "PLAYING width=${current.videoSize.width} height=${current.videoSize.height} " +
-                        "advancedMs=${current.currentPosition - initialPosition} dropped=${current.dropped()} " +
+                        "advancedMs=${current.currentPosition - progressOrigin} dropped=${current.dropped()} " +
                         "audio=${current.currentTracks.isTypeSelected(C.TRACK_TYPE_AUDIO)}")
                 }
                 video.keepScreenOn = current.isPlaying
@@ -213,7 +221,7 @@ class PlayerActivity : ComponentActivity() {
             }
         } finally {
             savePosition(title, current, engine)
-            autoplay = current.playWhenReady
+            autoplay = current.playWhenReady && current.playbackState != Player.STATE_ENDED
             video.keepScreenOn = false
             video.player = null
             player = null
@@ -293,7 +301,9 @@ class PlayerActivity : ComponentActivity() {
 
     override fun onSaveInstanceState(outState: Bundle) {
         outState.putBoolean("startOver", startOver)
-        outState.putBoolean("autoplay", player?.playWhenReady ?: autoplay)
+        outState.putBoolean("autoplay", player?.let {
+            it.playWhenReady && it.playbackState != Player.STATE_ENDED
+        } ?: autoplay)
         super.onSaveInstanceState(outState)
     }
 

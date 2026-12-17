@@ -34,7 +34,9 @@ class MainActivity : ComponentActivity() {
             RatingScreen(items, orderedIds = emptyList(), supports = supports) { title, restart, source ->
                 if (sources.supports(title)) {
                     startActivity(Intent(this, PlayerActivity::class.java).putExtra("titleKey", title.key)
-                        .putExtra("startOver", restart).putExtra("sourceIndex", source))
+                        .putExtra("startOver", restart).putExtra("sourceIndex", source)
+                        .putExtra("only4k", getSharedPreferences("settings", 0)
+                            .getBoolean("only4k", false)))
                 }
             }
         }
