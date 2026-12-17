@@ -144,18 +144,31 @@ class PlayerActivity : ComponentActivity() {
             var progressOrigin = engine.positionMs
             var confirmed = false
             current.addListener(object : Player.Listener {
+                private val timing = PlaybackTiming(start)
+
+                private fun sample(now: Long) = timing.sample(
+                    now, current.playWhenReady, current.playbackState,
+                    current.playbackSuppressionReason != Player.PLAYBACK_SUPPRESSION_REASON_NONE
+                )
+
+                override fun onPlaybackStateChanged(playbackState: Int) = sample(elapsedRealtime())
+
                 override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+                    val now = elapsedRealtime()
+                    sample(now)
                     watchdog.reset()
                     if (!engine.rendered) return
+                    current.videoDecoderCounters?.let { counters ->
+                        counters.ensureUpdated()
+                        Log.i("CINEBARMIX", "${if (playWhenReady) "RESUME" else "PAUSED"} atMs=${now} width=${current.videoSize.width} height=${current.videoSize.height} " +
+                            "positionMs=${current.currentPosition} rendered=${counters.renderedOutputBufferCount} " +
+                            "dropped=${counters.droppedBufferCount} ${timing.fields()}")
+                    }
                     if (!playWhenReady) savePosition(title, current, engine)
-                    val counters = current.videoDecoderCounters ?: return
-                    counters.ensureUpdated()
-                    Log.i("CINEBARMIX", "${if (playWhenReady) "RESUME" else "PAUSED"} atMs=${elapsedRealtime()} width=${current.videoSize.width} height=${current.videoSize.height} " +
-                        "positionMs=${current.currentPosition} rendered=${counters.renderedOutputBufferCount} " +
-                        "dropped=${counters.droppedBufferCount}")
                 }
 
                 override fun onPlaybackSuppressionReasonChanged(playbackSuppressionReason: Int) {
+                    sample(elapsedRealtime())
                     watchdog.reset()
                 }
 

@@ -88,10 +88,18 @@ class TvEntryTest(unittest.TestCase):
                 self.launch()
 
     def test_remote_interval_requires_continuous_decoder_progress(self):
-        start = "RESUME atMs=100 width=3840 height=2160 positionMs=2000 rendered=20 dropped=2\n"
-        end = "PAUSED atMs=32100 width=3840 height=2160 positionMs=33000 rendered=820 dropped=6"
+        start = "RESUME atMs=100 width=3840 height=2160 positionMs=2000 rendered=20 dropped=2 readyMs=40 bufferingMs=10 pausedMs=30 suppressedMs=0 otherMs=0\n"
+        end = "PAUSED atMs=32100 width=3840 height=2160 positionMs=33000 rendered=820 dropped=6 readyMs=31040 bufferingMs=910 pausedMs=30 suppressedMs=100 otherMs=0"
         size = (3840, 2160)
-        self.assertEqual(self.interval(start + end, size, 31), (32000, 31000, 800, 4))
+        with patch("builtins.print") as output:
+            previous = start.replace("RESUME", "PAUSED").replace("atMs=100", "atMs=70")
+            self.assertEqual(self.interval(previous + start + end, size, 31), (32000, 31000, 800, 4))
+        output.assert_any_call(f"STATES size={size} readyMs=31000 bufferingMs=900 pausedMs=0 "
+                               "suppressedMs=100 otherMs=0 precedingPauseMs=30")
+        for bad in (end.split(" readyMs")[0], end.replace("910", "911"),
+                    end.replace("pausedMs=30", "pausedMs=20").replace("910", "920")):
+            with self.assertRaises(RuntimeError):
+                self.interval(start + bad, size, 31)
         for logs in (start + "START titleKey=Q282456\n" + end, start + end.replace("820", "20"),
                      start + end.replace("33000", "2000"), start + end.replace("3840", "1920")):
             with self.assertRaises(RuntimeError):

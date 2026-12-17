@@ -187,14 +187,26 @@ def verify_fallback(logs, before):
 
 def interval(logs, size, seconds):
     samples = re.findall(
-        r"(PAUSED|RESUME) atMs=(\d+) width=(\d+) height=(\d+) positionMs=(\d+) rendered=(\d+) dropped=(\d+)",
+        r"(PAUSED|RESUME) atMs=(\d+) width=(\d+) height=(\d+) positionMs=(\d+) rendered=(\d+) dropped=(\d+)"
+        r"(?: readyMs=(\d+) bufferingMs=(\d+) pausedMs=(\d+) suppressedMs=(\d+) otherMs=(\d+))?",
         logs.rsplit("START titleKey=", 1)[-1])
     if len(samples) < 2 or [row[0] for row in samples[-2:]] != ["RESUME", "PAUSED"]:
         raise RuntimeError("Missing uninterrupted resume/pause pair")
+    if any(not row[-1] for row in samples[-2:]):
+        raise RuntimeError("Missing state counters at interval boundary")
     a, b = [list(map(int, row[1:])) for row in samples[-2:]]
     if any(tuple(row[1:3]) != size for row in (a, b)):
         raise RuntimeError("Decoder changed within measurement")
     elapsed, advanced, rendered, dropped = [b[i] - a[i] for i in (0, 3, 4, 5)]
+    phases = [end - start for start, end in zip(a[6:], b[6:])]
+    if min(phases) < 0 or sum(phases) != elapsed:
+        raise RuntimeError("State counters reset or disagree with interval")
+    ready, buffering, paused, suppressed, other = phases
+    preceding = "unknown"
+    if len(samples) >= 3 and samples[-3][0] == "PAUSED":
+        preceding = a[0] - int(samples[-3][1])
+    print(f"STATES size={size} readyMs={ready} bufferingMs={buffering} pausedMs={paused} "
+          f"suppressedMs={suppressed} otherMs={other} precedingPauseMs={preceding}")
     print(f"INTERVAL size={size} ms={elapsed} advanced={advanced} rendered={rendered} dropped={dropped}")
     if elapsed < 30000 or advanced <= 0 or rendered <= 0 or dropped < 0 or seconds < 0:
         raise RuntimeError("Playback did not advance or counters reset")

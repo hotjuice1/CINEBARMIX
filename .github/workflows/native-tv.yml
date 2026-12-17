@@ -1,47 +1,13 @@
-name: Native Android TV
+name: BBB decoder timings
 on:
   push:
-    branches: [performance/native-overnight]
-    paths: ['app/**', 'tools/**', 'gradle/**', '*.gradle.kts', '.github/workflows/native-tv.yml', '.github/workflows/uhd-tv.yml', '.github/workflows/offline-tv.yml']
+    branches: [performance/decoder-timing-ca81353]
 permissions:
   contents: read
-concurrency:
-  group: native-tv-${{ github.sha }}
-  cancel-in-progress: false
 jobs:
-  security:
-    needs: verify
-    if: ${{ !cancelled() }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
-        with:
-          persist-credentials: false
-          fetch-depth: 0
-      - name: Scan tracked history for secrets
-        run: |
-          go install github.com/zricethezav/gitleaks/v8@v8.24.3
-          "$(go env GOPATH)/bin/gitleaks" git --redact --no-banner --log-opts="HEAD" .
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
-        if: success() || failure()
-        with:
-          name: dependency-graphs
-          path: dependency-evidence
-      - name: Check resolved Maven dependencies against OSV
-        if: success() || failure()
-        run: python3 tools/check-dependencies.py
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        if: always() && hashFiles('dependency-evidence/scope.tsv') != ''
-        with:
-          name: osv-scope
-          path: dependency-evidence/*.tsv
-          retention-days: 30
-  verify:
+  build:
     runs-on: ubuntu-latest
     timeout-minutes: 18
-    outputs:
-      apk: ${{ steps.apk.outputs.artifact-id }}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
@@ -60,60 +26,26 @@ jobs:
       - name: Use the same version code for the same branch revision
         run: |
           echo "ORG_GRADLE_PROJECT_testVersionCode=$((10000 + $(git rev-list --count HEAD)))" >> "$GITHUB_ENV"
-      - run: python3 tools/test_tv_smoke.py
-      - name: Verify dependencies, run JVM suite and build
+      - name: Build debug APK for this revision
         run: |
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;35.0.0" "platforms;android-35"
-          echo "Testing $(git rev-parse HEAD)"
-          ./gradlew --no-build-cache -I gradle/scopes.init.gradle --dependency-verification strict -I gradle/utp.gradle :app:checkUtp :app:reportDebugRuntime testDebugUnitTest assembleDebug
-          python3 - <<'PYTHON'
-          import glob, xml.etree.ElementTree as ET
-          suites = [ET.parse(p).getroot() for p in glob.glob("app/build/test-results/testDebugUnitTest/*.xml")]
-          assert suites
-          print({k:sum(int(s.get(k)) for s in suites) for k in ("tests","skipped","failures","errors")})
-          PYTHON
-      - run: python3 tools/check-clean-apk.py app/build/outputs/apk/debug/app-debug.apk
-      - name: Sign test APK before checksumming
-        env:
-          CINEBARMIX_TEST_KEYSTORE_B64: ${{ secrets.CINEBARMIX_TEST_KEYSTORE_B64 }}
-        run: bash tools/sign-test-apk.sh
+          echo "Building $(git rev-parse HEAD)"
+          ./gradlew --no-build-cache --dependency-verification strict :app:assembleDebug
+      - run: python3 tools/test_tv_smoke.py
       - working-directory: app/build/outputs/apk/debug
         run: |
           sha256sum app-debug.apk > SHA256SUMS
           cat SHA256SUMS
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        id: apk
         with:
           name: CINEBARMIX-isolated-test-only
           if-no-files-found: error
           retention-days: 30
           path: |
-            app/build/outputs/apk/debug/*.apk
+            app/build/outputs/apk/debug/app-debug.apk
             app/build/outputs/apk/debug/SHA256SUMS
-      - name: Check Android lint
-        run: |
-          ./gradlew --no-build-cache -I gradle/scopes.init.gradle --dependency-verification strict lintDebug || {
-            find app/build -name lint-results-debug.txt -exec cat {} \;
-            exit 1
-          }
-      - if: always() && hashFiles('app/build/reports/debug-runtime.txt') != ''
-        run: cp app/build/reports/debug-runtime.txt dependency-evidence/
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        if: always()
-        with:
-          name: dependency-graphs
-          path: dependency-evidence/
-          if-no-files-found: error
-          retention-days: 30
-  viewport:
-    needs: verify
-    uses: ./.github/workflows/uhd-tv.yml
-  offline:
-    needs: verify
-    uses: ./.github/workflows/offline-tv.yml
   tv:
-    needs: verify
-    if: ${{ !cancelled() && needs.verify.outputs.apk != '' }}
+    needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 23
     steps:
@@ -205,19 +137,18 @@ jobs:
           timeout 90 adb wait-for-device install --no-streaming app/build/outputs/apk/debug/app-debug.apk
           adb logcat -v threadtime -T 1 'CINEBARMIX:I' 'AndroidRuntime:E' 'ActivityManager:W' 'HWUI:W' '*:E' > tv-results/live.log &
           status=0
-          for phase in resume poster; do
-            timeout 205 python3 -u tools/mvp-tv.py "$phase" || status=1
-            timeout 8 adb shell echo ready || exit 1
-          done
-          for query in bunny fhd dream sintel strict; do
-            timeout 205 python3 -u tools/native-streams.py "$query" || status=1
+          for query in bunny fhd; do
+            timeout 205 python3 -u tools/native-streams.py "$query" | tee "tv-results/$query.txt" || status=1
+            grep -E '^(STATES|INTERVAL|REMOTE PASS pause)' "tv-results/$query.txt" >> "$GITHUB_STEP_SUMMARY" || status=1
+            metrics=$(awk '/^STATES |^INTERVAL / {for(i=2;i<=NF;i++) if($i ~ /^[a-zA-Z]+=[0-9]+$/) {split($i,v,"="); printf "%s-", v[2]}}' "tv-results/$query.txt")
+            echo "$query=$metrics" >> "$GITHUB_ENV"
           done
           if grep -F 'ANR in com.cinebarmix' tv-results/live.log; then exit 1; fi
           exit "$status"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always() && hashFiles('tv-results/image.txt') != ''
         with:
-          name: Android-TV-smoke
+          name: TV-${{ env.bunny }}FHD-${{ env.fhd }}
           path: tv-results/
           overwrite: true
           retention-days: 30
