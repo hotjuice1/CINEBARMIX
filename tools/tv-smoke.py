@@ -92,7 +92,7 @@ def playback_evidence(logs, key):
     return (width, height), ttff, int(start[2])
 
 
-def expect_frame():
+def expect_frame(manual_fhd=False):
     deadline = time.monotonic() + 75
     while time.monotonic() < deadline:
         logs = adb("logcat", "-d", "-v", "raw", "CINEBARMIX:I", "*:S")
@@ -101,6 +101,11 @@ def expect_frame():
             print(logs)
             size, ttff, _ = evidence
             first = re.search(r"START titleKey=Q282456 attempt=1 height=(\d+)", logs)
+            if manual_fhd:
+                if (not first or first[1] != "1080" or size != (1920, 1080) or
+                        evidence[2] != 0 or logs.count("START titleKey=") != 1):
+                    raise RuntimeError("Expected manual 1080p playback from the start")
+                return size, ttff
             expected = 2160 if "hardwareUhd=true" in logs else 1080
             if not first or int(first[1]) != expected or size not in [(3840, 2160), (1920, 1080)]:
                 raise RuntimeError("Unexpected decoder selection")
@@ -132,7 +137,7 @@ def paused_position(step, size, expected=None):
     raise RuntimeError(f"{step}: expected paused video panel at {expected}s")
 
 
-def check_controls(size):
+def check_controls(size, manual_fhd=False):
     press("DPAD_CENTER")
     initial = paused_position("paused", size)
     press("DPAD_RIGHT")
@@ -153,6 +158,8 @@ def check_controls(size):
             return size, interval(logs, size, final - rewound)
 
         # A fresh decoder has fresh counters. Confirm progress, then start a new interval.
+        if manual_fhd:
+            raise RuntimeError("Source changed during manual 1080p measurement")
         size, _ = expect_frame()
         verify_fallback(player_log(), before)
         press("DPAD_CENTER")

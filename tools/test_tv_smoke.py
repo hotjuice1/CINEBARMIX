@@ -88,11 +88,11 @@ class TvEntryTest(unittest.TestCase):
                 self.launch()
 
     def test_remote_interval_requires_continuous_decoder_progress(self):
-        start = "RESUME atMs=100 width=3840 height=2160 positionMs=2000 rendered=20 dropped=2\\n"
+        start = "RESUME atMs=100 width=3840 height=2160 positionMs=2000 rendered=20 dropped=2\n"
         end = "PAUSED atMs=32100 width=3840 height=2160 positionMs=33000 rendered=820 dropped=6"
         size = (3840, 2160)
         self.assertEqual(self.interval(start + end, size, 31), (32000, 31000, 800, 4))
-        for logs in (start + "START titleKey=Q282456\\n" + end, start + end.replace("820", "20"),
+        for logs in (start + "START titleKey=Q282456\n" + end, start + end.replace("820", "20"),
                      start + end.replace("33000", "2000"), start + end.replace("3840", "1920")):
             with self.assertRaises(RuntimeError):
                 self.interval(logs, size, 31)
@@ -109,6 +109,21 @@ class PlaybackTest(unittest.TestCase):
     def test_complete_attempt(self):
         self.assertEqual(self.measure(self.start + self.frame + self.playing, "Q1"),
                          ((1920, 800), 148, 27))
+
+    def test_manual_full_hd_on_uhd_device(self):
+        expect = runpy.run_path(str(Path(__file__).with_name("tv-smoke.py")))["expect_frame"]
+        logs = "hardwareUhd=true\n" + (self.start + self.frame + self.playing).replace(
+            "Q1", "Q282456").replace("800", "1080").replace("resumeMs=27", "resumeMs=0")
+        adb = Mock(return_value=logs)
+        expect.__globals__["adb"] = adb
+        self.assertEqual(expect(manual_fhd=True)[0], (1920, 1080))
+        with self.assertRaises(RuntimeError):
+            expect()
+        for bad in (logs.replace("resumeMs=0", "resumeMs=9000"),
+                    logs.replace("1080", "2160").replace("1920", "3840")):
+            adb.return_value = bad
+            with self.assertRaises(RuntimeError):
+                expect(manual_fhd=True)
 
     def test_cannot_mix_attempts_or_titles(self):
         good = self.start + self.frame + self.playing
