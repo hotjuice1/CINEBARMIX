@@ -429,9 +429,10 @@ private fun SettingsPanel(onlyUhd: Boolean, catalogTab: FocusRequester, nav: Foc
     Spacer(Modifier.height(42.dp))
     GlassButton("Перезагрузить приложение", Modifier.size(430.dp, 72.dp).focusRequester(reload)
         .focusProperties { left = nav; up = catalogTab }) {
-        context.startActivity(android.content.Intent(context, MainActivity::class.java)
-            .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or
-                android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK))
+        // Clearing the whole task while TalkBack/UIAutomator owns accessibility
+        // focus crashes Android TV's ViewRootImpl on API 35. Recreating the
+        // single activity reloads the app state without tearing down the task.
+        (context as? android.app.Activity)?.recreate()
     }
     Spacer(Modifier.height(22.dp))
     if (hasHistory) {
