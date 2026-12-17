@@ -9,17 +9,35 @@ helpers = runpy.run_path("tools/tv-smoke.py", run_name="stream_helpers")
 adb, press, focus = (helpers[k] for k in ("adb", "press", "expect_focus"))
 package = "com.cinebarmix"
 query = sys.argv[1]
-title, key = {"sintel": ("Синтел", "Q925587"), "bunny": ("Большой Бак", "Q282456"), "dream": ("Мечта слонов", "Q825197")}[query]
+title, key = {
+    "sintel": ("Синтел", "Q925587"),
+    "bunny": ("Большой Бак", "Q282456"),
+    "strict": ("Большой Бак", "Q282456"),
+    "dream": ("Мечта слонов", "Q825197")
+}[query]
+search_term = "bunny" if query == "strict" else query
 out = Path("tv-results")
 adb("shell", "am", "force-stop", package)
 adb("shell", "am", "start", "-W", "-n", package+"/com.cinebarmix.ratings.MainActivity", timeout=60)
 focus(query+"-home", "Главная")
+if query == "strict":
+    for _ in range(9):
+        press("DPAD_DOWN")
+    focus("strict-settings", "Настройки")
+    press("DPAD_CENTER")
+    press("DPAD_RIGHT")
+    focus("strict-off", "Только 4K · Выкл")
+    press("DPAD_CENTER")
+    focus("strict-on", "Только 4K · Вкл")
+    adb("shell", "am", "force-stop", package)
+    adb("shell", "am", "start", "-W", "-n", package+"/com.cinebarmix.ratings.MainActivity", timeout=60)
+    focus("strict-restarted", "Главная")
 press("DPAD_DOWN")
 focus(query+"-nav", "Поиск")
 press("DPAD_CENTER")
 press("DPAD_RIGHT")
 focus(query+"-search", "Поиск по названию")
-adb("shell", "input", "text", query)
+adb("shell", "input", "text", search_term)
 if "mInputShown=true" in adb("shell", "dumpsys", "input_method"):
     press("BACK")
 focus(query+"-typed", "Поиск по названию")
@@ -41,8 +59,13 @@ if query == "bunny":
 adb("logcat", "-c")
 press("DPAD_CENTER")
 try:
-    if query == "bunny":
+    if query in ("bunny", "strict"):
         print("BBB decoded size and TTFF", helpers["expect_frame"]())
+        if query == "strict":
+            logs = adb("logcat", "-d", "-v", "raw", "CINEBARMIX:I", "*:S")
+            assert "only4k=true" in logs, logs
+            assert re.search(r"START titleKey=Q282456 attempt=1 height=2160\b", logs), logs
+            assert not re.search(r"START titleKey=Q282456 .* height=1080\b", logs), logs
     else:
         deadline = time.monotonic() + 70
         while time.monotonic() < deadline:

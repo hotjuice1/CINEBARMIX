@@ -203,7 +203,7 @@ jobs:
             timeout 205 python3 -u tools/mvp-tv.py "$phase" || status=1
             timeout 8 adb shell echo ready || exit 1
           done
-          for query in bunny dream sintel; do
+          for query in bunny dream sintel strict; do
             timeout 205 python3 -u tools/native-streams.py "$query" || status=1
           done
           if grep -F 'ANR in com.cinebarmix' tv-results/live.log; then exit 1; fi

@@ -39,14 +39,15 @@ visible = [(n.get("content-desc"),n.get("bounds")) for n in cards if n.get("boun
 print("Displayed order",visible)
 assert [title for title,_ in visible[:3]] == ["Слёзы стали","Синтел","Начало"]
 print("MVP PASS offline year sort")
-press("DPAD_DOWN")
-for _ in range(8):
-    time.sleep(.45)
-    press("DPAD_RIGHT")
+move("DPAD_DOWN", "first-card", "Слёзы стали")
+for index, expected in enumerate([
+    "Синтел", "Начало", "Большой Бак", "Тёмный рыцарь", "Мечта слонов",
+    "Побег из Шоушенка", "Иван Васильевич меняет профессию", "Бриллиантовая рука"
+]):
+    move("DPAD_RIGHT", "card-" + str(index), expected)
 title = "Бриллиантовая рука"
-focus("right-edge", title)
 # Hold at the boundary, then ensure the opposite direction remains functional.
-move("DPAD_RIGHT", "edge-guard", title)
+move("DPAD_RIGHT", "right-edge", title)
 move("DPAD_LEFT", "previous-card", "Иван Васильевич меняет профессию")
 move("DPAD_RIGHT", "last-again", title)
 def bounds(step):
@@ -55,7 +56,7 @@ def bounds(step):
 move("DPAD_CENTER", "metadata", "В избранное")
 assert "Смотреть" not in (out / "metadata.xml").read_text()
 move("BACK", "restored", title)
-assert bounds("restored")==bounds("right-edge"), (bounds("restored"),bounds("right-edge"))
+assert bounds("restored")==bounds("last-again"), (bounds("restored"),bounds("last-again"))
 print("MVP PASS offline cold catalog, last card and exact return", bounds("restored"))
 
 # Measure only rail navigation. No UIAutomator dump between key presses.
