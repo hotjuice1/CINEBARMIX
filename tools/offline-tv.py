@@ -69,6 +69,25 @@ print("MVP PASS offline cold catalog, last card and exact return", bounds("resto
 move("DPAD_UP", "controls-from-end", "Фильтры")
 move("DPAD_DOWN", "first-from-end", "Слёзы стали")
 move("BACK", "home-again", "Главная")
+
+def measure_rail(label):
+    summarize = runpy.run_path("tools/tv-frames.py")["summarize"]
+    for index in range(3):
+        for direction, target in (("DOWN", "Настройки"), ("UP", "Главная")):
+            step = f"rail-{label}-{index}-{direction}"
+            time.sleep(.5)
+            adb("shell", "dumpsys", "gfxinfo", "com.cinebarmix", "reset")
+            for _ in range(9):
+                press("DPAD_" + direction)
+                time.sleep(.16)
+            time.sleep(.6)
+            raw = adb("shell", "dumpsys", "gfxinfo", "com.cinebarmix", "framestats")
+            (out / (step + ".txt")).write_text(raw)
+            print("RAIL_TRACE", step, summarize(raw))
+            focus(step, target)
+
+measure_rail("baseline" if upgrade else "candidate")
+
 def restart_into_favorites(prefix):
     adb("shell", "am", "force-stop", "com.cinebarmix")
     adb("shell", "am", "start", "-W", "-n", "com.cinebarmix/com.cinebarmix.ratings.MainActivity", timeout=60)

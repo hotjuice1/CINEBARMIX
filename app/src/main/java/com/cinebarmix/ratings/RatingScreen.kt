@@ -597,8 +597,8 @@ private fun Sidebar(active: Section, menu: Map<Section, FocusRequester>, lead: F
 @Composable
 private fun SidebarItem(entry: Section, current: Boolean, target: FocusRequester,
                         lead: FocusRequester, enter: () -> Unit, select: (Section) -> Unit) {
-    var focused by remember { mutableStateOf<Boolean>(false) }
-    val intensity = focusIntensity(focused)
+    // A held D-pad key can move again before a fade finishes. Read only during drawing.
+    val intensity = remember { mutableStateOf(0f) }
     Row(Modifier.fillMaxWidth().height(76.dp).focusRequester(target)
         .onPreviewKeyEvent {
             if (it.key != Key.DirectionRight) false else {
@@ -606,7 +606,7 @@ private fun SidebarItem(entry: Section, current: Boolean, target: FocusRequester
                 true
             }
         }.focusProperties { right = lead }.clip(CircleShape)
-        .glassFocus(intensity, tint = !current).onFocusChanged { focused = it.isFocused }
+        .glassFocus(intensity, tint = !current).onFocusChanged { intensity.value = if (it.isFocused) 1f else 0f }
         .semantics { selected = current }.clickable(role = Role.Button) { select(entry) }
         .padding(start = 31.dp), verticalAlignment = Alignment.CenterVertically) {
         Symbol(entry)
