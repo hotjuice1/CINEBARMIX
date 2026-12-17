@@ -107,7 +107,7 @@ private val Source.tint get() = when (this) {
 private fun Double.scoreText() = String.format(Locale.ROOT, "%.1f", this)
 
 @Composable
-fun RatingScreen(items: List<RatedTitle>, orderedIds: List<String>, supports: (Title) -> Boolean, onPlay: (Title, Boolean, Int) -> Unit) {
+fun RatingScreen(items: List<RatedTitle>, orderedIds: List<String>, supports: (Title) -> Boolean, onReload: () -> Unit, onPlay: (Title, Boolean, Int) -> Unit) {
     var section by rememberSaveable { mutableStateOf<Section>(Section.HOME) }
     var shelf by rememberSaveable { mutableStateOf<Shelf>(Shelf.CATALOG) }
     var query by rememberSaveable { mutableStateOf<String>("") }
@@ -209,18 +209,18 @@ fun RatingScreen(items: List<RatedTitle>, orderedIds: List<String>, supports: (T
     val otherRow = key(scrollKey) { rememberLazyListState() }
     val resumeRow = key(scrollKey) { rememberLazyListState() }
     val focusScope = rememberCoroutineScope()
-    var pendingSearchFocus by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
+    var pendingResultFocus by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
     DisposableEffect(scrollKey, query) {
-        onDispose { pendingSearchFocus?.cancel() }
+        onDispose { pendingResultFocus?.cancel() }
     }
     fun focusFirstResult() {
         keyboard?.hide()
-        pendingSearchFocus?.cancel()
-        val first = results.firstOrNull()
+        pendingResultFocus?.cancel()
+        val first = primary.firstOrNull()
         if (first == null) return catalogTab.requestFocus()
         val id = first.title.key
         val target = cardTargets.getOrPut("main" to id) { FocusRequester() }
-        pendingSearchFocus = focusScope.launch {
+        pendingResultFocus = focusScope.launch {
             mainRow.scrollToItem(0)
             val attached = kotlinx.coroutines.withTimeoutOrNull(1200L) {
                 snapshotFlow { mainRow.layoutInfo.visibleItemsInfo.any { it.key == id } }.first { it }
@@ -349,7 +349,12 @@ fun RatingScreen(items: List<RatedTitle>, orderedIds: List<String>, supports: (T
                                 if (search) Txt("Найди то, что хочется посмотреть", if (large) 13 else 20, color = Muted)
                             }
                             if (section == Section.SETTINGS) {
-                                SettingsPanel(onlyUhd, catalogTab, nav, bookmarks.isNotEmpty()) { enabled ->
+                                SettingsPanel(onlyUhd, catalogTab, nav, bookmarks.isNotEmpty(), onReload = {
+                                    // recreate() saves the current section. Only explicit reloads
+                                    // should reset it, leaving ordinary recreation unchanged.
+                                    go(Section.HOME)
+                                    onReload()
+                                }) { enabled ->
                                     onlyUhd = enabled
                                     settings.edit().putBoolean("only4k", enabled).apply()
                                 }
@@ -378,14 +383,16 @@ fun RatingScreen(items: List<RatedTitle>, orderedIds: List<String>, supports: (T
                                 }
                                 GlassButton("Фильтры", Modifier.size(if (large) 154.dp else 212.dp, if (large) (if (search) 42.dp else 59.dp) else 68.dp).focusRequester(catalogTab)
                                     .onFocusChanged { if (it.isFocused) rememberButton(catalogTab) }
+                                    .onPreviewKeyEvent {
+                                        // The first poster may have left the LazyRow composition.
+                                        if (it.key != Key.DirectionDown || primary.isEmpty()) false else {
+                                            if (it.type == KeyEventType.KeyDown) focusFirstResult()
+                                            true
+                                        }
+                                    }
                                     .focusProperties {
                                         left = if (search) field else nav
                                         if (home && featured.isNotEmpty()) up = hero
-                                        primary.firstOrNull()?.let { first ->
-                                            down = cardTargets.getOrPut("main" to first.title.key) {
-                                                FocusRequester()
-                                            }
-                                        }
                                     }, icon = "☷") { filtering = true }
                             }
                             if (search) {
@@ -439,7 +446,7 @@ fun RatingScreen(items: List<RatedTitle>, orderedIds: List<String>, supports: (T
 
 @Composable
 private fun SettingsPanel(onlyUhd: Boolean, catalogTab: FocusRequester, nav: FocusRequester,
-                          hasHistory: Boolean, changeUhd: (Boolean) -> Unit) {
+                          hasHistory: Boolean, onReload: () -> Unit, changeUhd: (Boolean) -> Unit) {
     val context = LocalContext.current
     var confirm by remember { mutableStateOf(false) }
     val cancel = remember { FocusRequester() }
@@ -459,7 +466,7 @@ private fun SettingsPanel(onlyUhd: Boolean, catalogTab: FocusRequester, nav: Foc
         // Clearing the whole task while TalkBack/UIAutomator owns accessibility
         // focus crashes Android TV's ViewRootImpl on API 35. Recreating the
         // single activity reloads the app state without tearing down the task.
-        (context as? android.app.Activity)?.recreate()
+        onReload()
     }
     Spacer(Modifier.height(22.dp))
     if (hasHistory) {

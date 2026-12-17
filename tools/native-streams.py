@@ -92,11 +92,11 @@ try:
             attempt = logs.rsplit("START titleKey=", 1)[-1]
             if "FAILED " in attempt and query == "dream":
                 raise RuntimeError(logs)
-            match = re.search(r"FIRST_FRAME titleKey="+key+r" width=(\d+) height=(\d+)", attempt)
-            if match and "PLAYING " in attempt:
-                size = tuple(map(int, match.groups()))
+            evidence = helpers["playback_evidence"](logs, key)
+            if evidence:
+                size, _, _ = evidence
                 expected = [(4096, 1744), (1920, 818)] if query == "sintel" else [(1024, 576)]
-                assert size in expected and "audio=true" in attempt, logs
+                assert size in expected, logs
                 print(title, "decoded", logs)
                 break
             time.sleep(2)

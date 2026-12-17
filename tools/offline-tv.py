@@ -55,11 +55,14 @@ def bounds(step):
     return next(n.get("bounds") for n in root.iter("node") if n.get("content-desc")==title)
 move("DPAD_CENTER", "metadata", "В избранное")
 assert "Смотреть" not in (out / "metadata.xml").read_text()
-move("DPAD_CENTER", "metadata-favorite", "Убрать из избранного")
+move("DPAD_CENTER", "metadata-favorite", "В избранном")
 move("BACK", "restored", title)
 assert bounds("restored")==bounds("last-again"), (bounds("restored"),bounds("last-again"))
 print("MVP PASS offline cold catalog, last card and exact return", bounds("restored"))
 
+# The first poster is no longer composed after scrolling to the far edge.
+move("DPAD_UP", "controls-from-end", "Фильтры")
+move("DPAD_DOWN", "first-from-end", "Слёзы стали")
 move("BACK", "home-again", "Главная")
 for _ in range(5):
     press("DPAD_DOWN")
@@ -68,6 +71,8 @@ press("DPAD_CENTER")
 move("DPAD_RIGHT", "favorite-controls", "Фильтры")
 move("DPAD_DOWN", "favorite-card", title)
 move("MENU", "favorite-empty", "Фильтры")
+empty = (out / "favorite-empty.xml").read_text()
+assert "Пока здесь ничего нет." in empty and title not in empty, "Favorite was not removed"
 move("DPAD_LEFT", "favorite-rail", "Избранное")
 move("BACK", "home-after-favorite", "Главная")
 print("MVP PASS focused favorite removal restores the empty shelf")

@@ -31,7 +31,7 @@ class MainActivity : ComponentActivity() {
         val supports: (Title) -> Boolean = sources::supports
         setContent {
             val items by updates.collectAsStateWithLifecycle(initialValue = initial)
-            RatingScreen(items, orderedIds = emptyList(), supports = supports) { title, restart, source ->
+            RatingScreen(items, orderedIds = emptyList(), supports = supports, onReload = ::recreate) { title, restart, source ->
                 if (sources.supports(title)) {
                     startActivity(Intent(this, PlayerActivity::class.java).putExtra("titleKey", title.key)
                         .putExtra("startOver", restart).putExtra("sourceIndex", source)

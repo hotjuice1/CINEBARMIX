@@ -43,21 +43,22 @@ def play(key, title, size, resume=False):
     adb("logcat","-c")
     press("DPAD_CENTER")
     end=time.monotonic()+65
+    evidence = None
     while time.monotonic()<end:
         logs=adb("logcat","-d","-v","raw","CINEBARMIX:I","*:S")
-        attempt = logs.rsplit("START titleKey=",1)[-1]
-        frame=re.search(r"FIRST_FRAME titleKey="+key+r" width=(\d+) height=(\d+)",attempt)
-        if frame and "PLAYING " in attempt:
-            assert "audio=true" in attempt, attempt
-            assert tuple(map(int,frame.groups())) in size, logs
-            if resume: assert re.search(r"START titleKey="+key+r" .*resumeMs=[1-9]",logs),logs
-            print("STREAM PASS",title,frame.group(), "resume",resume)
+        evidence = smoke["playback_evidence"](logs, key)
+        if evidence:
+            measured, _, resume_ms = evidence
+            assert measured in size, logs
+            if resume:
+                assert resume_ms > 0, logs
+            print("STREAM PASS", title, measured, "resume", resume)
             break
         if "FAILED " in logs and "attempt=2 reason=" in logs: break
         time.sleep(2)
     else:
         print("Timeout",key)
-    if not frame or "PLAYING " not in attempt:
+    if not evidence:
         print("STREAM FAIL",key,logs[-1000:])
         (out/"decoder.log").write_text(adb("logcat","-d","-t","500"))
         failed.append(key)
@@ -158,8 +159,9 @@ elif phase=="resume":
     deadline=time.monotonic()+50
     while time.monotonic()<deadline:
         logs=adb("logcat","-d","-v","raw","CINEBARMIX:I","*:S")
-        if "PLAYING " in logs:
-            assert re.search(r"START titleKey=Q1173161 .*resumeMs=0\b",logs),logs
+        evidence = smoke["playback_evidence"](logs, "Q1173161")
+        if evidence:
+            assert re.search(r"START titleKey=Q1173161 attempt=1 height=\d+ resumeMs=0\b", logs), logs
             print("RESTART PASS")
             break
         time.sleep(1)

@@ -59,6 +59,7 @@ jobs:
       - name: Assign monotonic CI version codes
         run: |
           echo "ORG_GRADLE_PROJECT_testVersionCode=$((3000 + 2 * GITHUB_RUN_NUMBER))" >> "$GITHUB_ENV"
+      - run: python3 tools/test_tv_smoke.py
       - name: Verify dependencies, run JVM suite and build
         run: |
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;35.0.0" "platforms;android-35"

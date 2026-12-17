@@ -34,14 +34,26 @@ def press(key):
     adb("shell", "input", "keyevent", f"KEYCODE_{key}")
 
 
+def read_ui(step, remote, deadline):
+    # A null root during Activity/IME transitions may also make cat fail.
+    # Retry only the observation, never the input event or a stale dump.
+    try:
+        xml = adb("exec-out", f"rm -f {remote} && uiautomator dump {remote} >/dev/null && cat {remote}",
+                  timeout=min(10, max(1, deadline - time.monotonic())))
+    except (subprocess.CalledProcessError, subprocess.TimeoutExpired) as error:
+        print(f"{step}: UI dump failed ({type(error).__name__})")
+        xml = ""
+    (RESULTS / f"{step}.xml").write_text(xml, encoding="utf-8")
+    return xml
+
+
 def expect_focus_one_of(step, labels):
     expected = tuple(labels)
     deadline = time.monotonic() + 25
     while time.monotonic() < deadline:
         # Do not reuse a previous dump if UiAutomation could not reach idle.
         remote = "/sdcard/cinebar-ui.xml"
-        xml = adb("exec-out", f"rm -f {remote}; uiautomator dump {remote} >/dev/null && cat {remote}")
-        (RESULTS / f"{step}.xml").write_text(xml, encoding="utf-8")
+        xml = read_ui(step, remote, deadline)
         try:
             actual = focused_labels(xml)
         except ET.ParseError:
@@ -50,32 +62,49 @@ def expect_focus_one_of(step, labels):
         if any(label in actual for label in expected):
             return next(label for label in expected if label in actual)
         time.sleep(1)
-    raise RuntimeError(f"{step}: expected focus on one of {expected!r}")
+    message = f"{step}: expected focus on one of {expected!r}"
+    print(f"::error file=tools/tv-smoke.py::{message}")
+    raise RuntimeError(message)
 
 
 def expect_focus(step, label):
     return expect_focus_one_of(step, (label,))
 
 
+def playback_evidence(logs, key):
+    """Match one decoder attempt, even if an earlier source played before failing."""
+    _, marker, attempt = logs.rpartition("START titleKey=")
+    if not marker or not attempt.startswith(key + " ") or "FAILED " in attempt:
+        return None
+    start = re.match(r"\S+ attempt=\d+ height=(\d+) resumeMs=(\d+)\b", attempt)
+    frame = re.search(r"FIRST_FRAME titleKey=" + re.escape(key) +
+                      r" width=(\d+) height=(\d+) .*?ttffMs=(\d+)\b", attempt)
+    if not start or not frame:
+        return None
+    progress = re.search(r"PLAYING width=(\d+) height=(\d+) advancedMs=(\d+) .*?audio=true\b",
+                         attempt[frame.end():])
+    if not progress:
+        return None
+    width, height, ttff = map(int, frame.groups())
+    if (width <= 0 or height <= 0 or height != int(start[1]) or
+            (width, height) != tuple(map(int, progress.group(1, 2))) or int(progress[3]) < 3000):
+        raise RuntimeError("Inconsistent decoder evidence: " + attempt)
+    return (width, height), ttff, int(start[2])
+
+
 def expect_frame():
     deadline = time.monotonic() + 75
     while time.monotonic() < deadline:
         logs = adb("logcat", "-d", "-v", "raw", "CINEBARMIX:I", "*:S")
-        if re.search(r"START titleKey=Q282456 attempt=1\b", logs) and re.search(
-            r"FIRST_FRAME titleKey=Q282456 width=[1-9]\d* height=[1-9]\d*\b", logs
-        ) and re.search(r"PLAYING width=[1-9]\d* height=[1-9]\d* advancedMs=\d+", logs):
+        evidence = playback_evidence(logs, "Q282456")
+        if evidence:
             print(logs)
-            attempt = logs.rsplit("START titleKey=", 1)[-1]
-            frame = re.search(r"FIRST_FRAME .*?width=(\d+) height=(\d+) .*?ttffMs=(\d+)", attempt)
-            if frame and "PLAYING " in attempt and "audio=true" in attempt:
-                size = tuple(map(int, frame.group(1, 2)))
-                first = re.search(r"START titleKey=Q282456 attempt=1 height=(\d+)", logs)
-                expected = 2160 if "hardwareUhd=true" in logs else 1080
-                if not first or int(first[1]) != expected or size not in [(3840, 2160), (1920, 1080)]:
-                    raise RuntimeError("Unexpected decoder selection")
-                if f"height={size[1]} resumeMs=" not in attempt:
-                    raise RuntimeError("Selected stream and measured video differ")
-                return size, int(frame[3])
+            size, ttff, _ = evidence
+            first = re.search(r"START titleKey=Q282456 attempt=1 height=(\d+)", logs)
+            expected = 2160 if "hardwareUhd=true" in logs else 1080
+            if not first or int(first[1]) != expected or size not in [(3840, 2160), (1920, 1080)]:
+                raise RuntimeError("Unexpected decoder selection")
+            return size, ttff
         time.sleep(2)
     raise RuntimeError("No confirmed first video frame for Big Buck Bunny in 75s")
 
@@ -84,11 +113,11 @@ def paused_position(step, size, expected=None):
     deadline = time.monotonic() + 25
     remote = "/sdcard/paused.xml"
     while time.monotonic() < deadline:
-        xml = adb("exec-out", f"rm -f {remote}; uiautomator dump {remote} >/dev/null && cat {remote}")
-        (RESULTS / f"{step}.xml").write_text(xml, encoding="utf-8")
+        xml = read_ui(step, remote, deadline)
         try:
             root = ET.fromstring(xml)
         except ET.ParseError:
+            time.sleep(1)
             continue
         for node in root.iter("node"):
             label = node.get("text", "")
