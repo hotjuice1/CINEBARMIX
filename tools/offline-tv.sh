@@ -41,6 +41,15 @@ adb shell settings put secure user_setup_complete 1
 adb shell input keyevent KEYCODE_WAKEUP
 adb shell wm dismiss-keyguard
 
-timeout 90 adb wait-for-device install --no-streaming app/build/outputs/apk/debug/app-debug.apk
+apk=app/build/outputs/apk/debug/app-debug.apk
+if [[ -f upgrade/previous.apk ]]; then
+  timeout 90 adb wait-for-device install --no-streaming upgrade/previous.apk
+  python3 -u tools/offline-tv.py --upgrade "$apk"
+  mkdir tv-results/upgrade
+  mv tv-results/*.xml tv-results/upgrade/
+  adb shell am force-stop com.cinebarmix
+else
+  timeout 90 adb wait-for-device install --no-streaming "$apk"
+fi
 adb logcat -v threadtime -T 1 'CINEBARMIX:I' 'AndroidRuntime:E' 'ActivityManager:W' 'HWUI:W' '*:E' > tv-results/live.log &
 python3 -u tools/offline-tv.py

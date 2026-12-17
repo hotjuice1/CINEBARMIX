@@ -1,8 +1,13 @@
 """Only run in a disposable TV namespace without an external route."""
+import argparse
 import runpy
 import time
 from pathlib import Path
 import xml.etree.ElementTree as ET
+
+parser = argparse.ArgumentParser()
+parser.add_argument("--upgrade", type=Path)
+upgrade = parser.parse_args().upgrade
 
 helpers = runpy.run_path("tools/tv-smoke.py", run_name="offline")
 adb, press, focus = (helpers[k] for k in ("adb", "press", "expect_focus"))
@@ -74,6 +79,18 @@ def restart_into_favorites(prefix):
     press("DPAD_CENTER")
     move("DPAD_RIGHT", prefix + "-controls", "Фильтры")
 
+def installed_version():
+    dump = adb("shell", "dumpsys", "package", "com.cinebarmix")
+    return int(dump.split("versionCode=", 1)[1].split()[0])
+
+if upgrade:
+    before = installed_version()
+    adb("shell", "am", "force-stop", "com.cinebarmix")
+    adb("install", "-r", "--no-streaming", str(upgrade), timeout=90)
+    after = installed_version()
+    assert after > before, (before, after)
+    print("APK upgrade", before, "->", after)
+
 restart_into_favorites("favorites")
 move("DPAD_DOWN", "favorite-card", title)
 print("MVP PASS favorite persisted across process restart", title)
@@ -90,6 +107,10 @@ assert "Пока здесь ничего нет." in reopened and title not in r
 move("DPAD_LEFT", "removed-rail", "Избранное")
 move("BACK", "home-after-removal-restart", "Главная")
 print("MVP PASS favorite stays removed after restart")
+
+if upgrade:
+    (out / "upgrade.txt").write_text(f"PASS {before} -> {after}: {title} retained then removed after restart\n")
+    raise SystemExit(0)
 
 # Measure only rail navigation. No UIAutomator dump between key presses.
 adb("shell", "dumpsys", "gfxinfo", "com.cinebarmix", "reset")

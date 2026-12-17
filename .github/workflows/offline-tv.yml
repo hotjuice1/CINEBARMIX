@@ -1,5 +1,10 @@
 name: DEC-006 C offline TV
-on: workflow_call
+on:
+  workflow_call:
+    inputs:
+      check_upgrade:
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
@@ -17,6 +22,19 @@ jobs:
           path: app/build/outputs/apk/debug
       - working-directory: app/build/outputs/apk/debug
         run: sha256sum -c SHA256SUMS
+      - name: Verify the previous signed TV release before going offline
+        if: inputs.check_upgrade
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag=tv-test-7ff89ffb5503
+          apk="CINEBARMIX-$tag.apk"
+          mkdir upgrade
+          gh release download "$tag" -R "$GITHUB_REPOSITORY" -D upgrade -p "$apk" -p "$apk.sha256"
+          cd upgrade
+          sha256sum -c "$apk.sha256"
+          mv "$apk" previous.apk
       - name: Run Android TV on KVM and test the debug APK
         shell: bash
         timeout-minutes: 20
