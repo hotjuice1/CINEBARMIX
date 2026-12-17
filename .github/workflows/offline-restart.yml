@@ -52,6 +52,8 @@ jobs:
   offline:
     needs: build
     uses: ./.github/workflows/offline-tv.yml
+    with:
+      check_upgrade: true
   prerelease:
     needs: offline
     if: github.ref == 'refs/heads/performance/native-overnight'
@@ -75,6 +77,6 @@ jobs:
           sha256sum "$apk" > "$apk.sha256"
           gh release create "$tag" "$apk" "$apk.sha256" --repo "$GITHUB_REPOSITORY" \
             --target "$GITHUB_SHA" --prerelease --title "CINEBARMIX · $tag" \
-            --notes "Тестовая сборка Android TV. Проверены офлайн-перезапуск, фокус на Главной и избранное. [Проверки]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID)"
+            --notes "Тестовая сборка Android TV. Проверены обновление с 7ff89ff без потери избранного, офлайн-перезапуск, фокус на Главной и избранное. [Проверки]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID)"
           gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' | grep -Fx "$apk"
           echo "[Скачать APK]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/$tag/$apk)" >> "$GITHUB_STEP_SUMMARY"
