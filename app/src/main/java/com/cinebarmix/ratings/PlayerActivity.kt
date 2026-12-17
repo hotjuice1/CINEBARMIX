@@ -5,6 +5,8 @@ import android.graphics.LinearGradient
 import android.graphics.Shader
 import android.graphics.drawable.ShapeDrawable
 import android.graphics.drawable.shapes.RectShape
+import android.media.MediaCodecList
+import android.os.Build
 import android.os.Bundle
 import android.os.SystemClock.elapsedRealtime
 import android.text.format.DateUtils
@@ -24,6 +26,7 @@ import androidx.media3.common.VideoSize
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.analytics.AnalyticsListener
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.ui.PlayerView
 import kotlinx.coroutines.CancellationException
@@ -143,6 +146,23 @@ class PlayerActivity : ComponentActivity() {
             val start = elapsedRealtime()
             var progressOrigin = engine.positionMs
             var confirmed = false
+            current.addAnalyticsListener(object : AnalyticsListener {
+                override fun onVideoDecoderInitialized(
+                    eventTime: AnalyticsListener.EventTime, decoderName: String,
+                    initializedTimestampMs: Long, initializationDurationMs: Long
+                ) {
+                    val attempt = engine.attempt
+                    lifecycleScope.launch(Dispatchers.IO) {
+                        val flags = if (Build.VERSION.SDK_INT >= 29) runCatching {
+                            MediaCodecList(MediaCodecList.ALL_CODECS).codecInfos
+                                .firstOrNull { !it.isEncoder && it.name == decoderName }
+                                ?.let { "hardware=${it.isHardwareAccelerated} softwareOnly=${it.isSoftwareOnly}" }
+                        }.getOrNull() else null
+                        Log.i("CINEBARMIX", "VIDEO_DECODER titleKey=${title.key} attempt=$attempt " +
+                            "name=$decoderName initMs=$initializationDurationMs ${flags ?: "hardware=unknown"}")
+                    }
+                }
+            })
             current.addListener(object : Player.Listener {
                 private val timing = PlaybackTiming(start)
 
@@ -162,7 +182,9 @@ class PlayerActivity : ComponentActivity() {
                         counters.ensureUpdated()
                         Log.i("CINEBARMIX", "${if (playWhenReady) "RESUME" else "PAUSED"} atMs=${now} width=${current.videoSize.width} height=${current.videoSize.height} " +
                             "positionMs=${current.currentPosition} rendered=${counters.renderedOutputBufferCount} " +
-                            "dropped=${counters.droppedBufferCount} ${timing.fields()}")
+                            "dropped=${counters.droppedBufferCount} ${timing.fields()} " +
+                            "skipped=${counters.skippedOutputBufferCount} keyframeDrops=${counters.droppedToKeyframeCount} " +
+                            "offsetUs=${counters.totalVideoFrameProcessingOffsetUs} offsets=${counters.videoFrameProcessingOffsetCount}")
                     }
                     if (!playWhenReady) savePosition(title, current, engine)
                 }
@@ -290,7 +312,7 @@ class PlayerActivity : ComponentActivity() {
     }
 
     private fun show(message: String) {
-        panel.text = message
+        if (panel.text != message) panel.text = message
         panel.visibility = View.VISIBLE
     }
 
