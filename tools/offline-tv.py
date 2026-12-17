@@ -64,15 +64,17 @@ print("MVP PASS offline cold catalog, last card and exact return", bounds("resto
 move("DPAD_UP", "controls-from-end", "Фильтры")
 move("DPAD_DOWN", "first-from-end", "Слёзы стали")
 move("BACK", "home-again", "Главная")
-# Match the approved prototype's favorites persistence check across a fresh process.
-adb("shell", "am", "force-stop", "com.cinebarmix")
-adb("shell", "am", "start", "-W", "-n", "com.cinebarmix/com.cinebarmix.ratings.MainActivity", timeout=60)
-focus("favorites-restart", "Главная")
-for _ in range(5):
-    press("DPAD_DOWN")
-focus("favorites", "Избранное")
-press("DPAD_CENTER")
-move("DPAD_RIGHT", "favorite-controls", "Фильтры")
+def restart_into_favorites(prefix):
+    adb("shell", "am", "force-stop", "com.cinebarmix")
+    adb("shell", "am", "start", "-W", "-n", "com.cinebarmix/com.cinebarmix.ratings.MainActivity", timeout=60)
+    focus(prefix + "-restart", "Главная")
+    for _ in range(5):
+        press("DPAD_DOWN")
+    focus(prefix, "Избранное")
+    press("DPAD_CENTER")
+    move("DPAD_RIGHT", prefix + "-controls", "Фильтры")
+
+restart_into_favorites("favorites")
 move("DPAD_DOWN", "favorite-card", title)
 print("MVP PASS favorite persisted across process restart", title)
 move("MENU", "favorite-empty", "Фильтры")
@@ -81,6 +83,13 @@ assert "Пока здесь ничего нет." in empty and title not in empt
 move("DPAD_LEFT", "favorite-rail", "Избранное")
 move("BACK", "home-after-favorite", "Главная")
 print("MVP PASS focused favorite removal restores the empty shelf")
+
+restart_into_favorites("removed")
+reopened = (out / "removed-controls.xml").read_text()
+assert "Пока здесь ничего нет." in reopened and title not in reopened, "Favorite returned after restart"
+move("DPAD_LEFT", "removed-rail", "Избранное")
+move("BACK", "home-after-removal-restart", "Главная")
+print("MVP PASS favorite stays removed after restart")
 
 # Measure only rail navigation. No UIAutomator dump between key presses.
 adb("shell", "dumpsys", "gfxinfo", "com.cinebarmix", "reset")
