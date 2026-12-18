@@ -218,7 +218,7 @@ def check_update():
     print(f"UPDATE PASS {first} -> {first + 1} bookmarkMs={before}")
 
 
-def launch_tv():
+def launch_tv(*, return_output=False):
     """Resolve the installed TV entry point instead of assuming an activity name."""
     if "android.software.leanback" not in adb("shell", "pm", "list", "features"):
         raise RuntimeError("Expected an Android TV emulator")
@@ -234,18 +234,25 @@ def launch_tv():
     print(launch)
     if "Status: ok" not in launch:
         raise RuntimeError("Android did not start the resolved Leanback activity")
-    return component
+    return launch if return_output else component
 
 
 def main():
     RESULTS.mkdir(exist_ok=True)
     adb("logcat", "-c")
     print(adb("install", "-r", "app/build/outputs/apk/debug/app-debug.apk", timeout=90))
-    launch_tv()
-    expect_focus("home", "Все")
+    launch = launch_tv(return_output=True)
+    expect_focus("home", "Главная")
     press("DPAD_DOWN")
-    expect_focus("shelf", "Каталог")
-    press("DPAD_DOWN")
+    expect_focus("search", "Поиск")
+    press("DPAD_CENTER")
+    press("DPAD_RIGHT")
+    expect_focus("input", "Поиск по названию")
+    adb("shell", "input", "text", "bunny")
+    if "mInputShown=true" in adb("shell", "dumpsys", "input_method"):
+        press("BACK")
+    expect_focus("dismissed", "Поиск по названию")
+    adb("shell", "input", "dpad", "keyevent", "KEYCODE_DPAD_DOWN")
     expect_focus("poster", "Большой Бак")
     press("DPAD_CENTER")
     expect_focus("details", "Смотреть")
@@ -254,13 +261,13 @@ def main():
     print("UHD_DECODE", "PASS" if size == (3840, 2160) else "UNCONFIRMED", "ttffMs", ttff)
     measured_size, (elapsed, advanced, rendered, dropped) = check_controls(size)
     press("BACK")
-    expect_focus("after-player", "Смотреть")
+    expect_focus("after-player", "Продолжить")
     press("BACK")
     expect_focus("after-details", "Большой Бак")
-    press("DPAD_UP")
-    expect_focus("return-shelf", "Каталог")
-    press("DPAD_UP")
-    expect_focus("return-home", "Все")
+    press("DPAD_LEFT")
+    expect_focus("return-search", "Поиск")
+    press("BACK")
+    expect_focus("return-home", "Главная")
     cold = int(re.search(r"TotalTime:\s*(\d+)", launch)[1])
     print("UHD_PERFORMANCE", "MEASURED" if measured_size == (3840, 2160) else "UNCONFIRMED")
     print("FUNCTIONAL PASS", size, "measured", measured_size)

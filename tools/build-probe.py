@@ -46,18 +46,19 @@ edit(p, "import android.graphics.Color", """import android.graphics.Color
 import androidx.media3.datasource.DataSource
 import androidx.media3.datasource.DataSpec
 import androidx.media3.datasource.HttpDataSource
-import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.exoplayer.DefaultLoadControl
-import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import java.util.concurrent.atomic.AtomicBoolean""")
 edit(p, "val support = detectAvc()", "val support = detectAvc().copy(hardwareUhd = false)")
-edit(p, "val current = ExoPlayer.Builder(this).build()", '''val fault = intent.getStringExtra("probe")
+edit(p, """val current = ExoPlayer.Builder(this)
+            .setMediaSourceFactory(DefaultMediaSourceFactory(this).setDataSourceFactory(http))
+            .build()""", '''val fault = intent.getStringExtra("probe")
         val armed = AtomicBoolean(false)
         var frozen: Int? = null
         val builder = ExoPlayer.Builder(this)
+            .setMediaSourceFactory(DefaultMediaSourceFactory(this).setDataSourceFactory(http))
         if (engine.attempt == 1) {
             val inputs = DataSource.Factory {
-                val upstream = DefaultHttpDataSource.Factory().createDataSource()
+                val upstream = http.createDataSource()
                 object : DataSource by upstream {
                     override fun read(buffer: ByteArray, offset: Int, length: Int): Int {
                         if (armed.get() && fault == "network") throw HttpDataSource.HttpDataSourceException.createForIOException(

@@ -80,6 +80,11 @@ class TvEntryTest(unittest.TestCase):
             self.assertIn("android.intent.category.LEANBACK_LAUNCHER", call.args)
         self.assertEqual(self.adb.call_args.args[-1], self.component)
 
+    def test_launch_can_return_cold_start_timing(self):
+        output = "Status: ok\nTotalTime: 1234"
+        self.adb.side_effect = ["feature:android.software.leanback", self.component, output]
+        self.assertEqual(self.launch(return_output=True), output)
+
     def test_reject_invalid_launcher_and_failed_start(self):
         for result in (["no TV"], ["android.software.leanback", "other/.MainActivity", ""],
                        ["android.software.leanback", self.component, "Error: failed"]):
