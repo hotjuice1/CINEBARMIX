@@ -136,23 +136,23 @@ fun RatingScreen(items: List<RatedTitle>, orderedIds: List<String>, supports: (T
     val scroll = rememberScrollState()
     val context = LocalContext.current
     val settings = remember(context) { context.getSharedPreferences("settings", 0) }
-    var onlyUhd by remember(settings) { mutableStateOf(settings.getBoolean("only4k", false)) }
+    var onlyUhd by remember(settings) { mutableStateOf<Boolean>(settings.getBoolean("only4k", false)) }
     val uhd = remember { SmartSourceEngine(only4k = true) }
     val bookmarks = playbackKeys()
     val laterPrefs = remember(context) { context.getSharedPreferences("watch_later", 0) }
-    var laterKeys by remember { mutableStateOf(laterPrefs.all.keys.toSet()) }
+    var laterKeys by remember { mutableStateOf<Set<String>>(laterPrefs.all.keys.toSet()) }
     val channelPrefs = remember(context) { context.getSharedPreferences("rutube_channels", 0) }
-    var channels by remember { mutableStateOf(RutubeChannel.saved(channelPrefs.all)) }
+    var channels by remember { mutableStateOf<List<RutubeChannel>>(RutubeChannel.saved(channelPrefs.all)) }
     var channel by remember { mutableStateOf<RutubeChannel?>(null) }
-    var myChannels by remember { mutableStateOf(false) }
+    var myChannels by remember { mutableStateOf<Boolean>(false) }
     val cache = remember(context) { context.getSharedPreferences("online_feeds_v1", 0) }
     var feeds by remember(cache) {
-        mutableStateOf(OnlineLibrary.feeds.associate { it.slug to OnlineLibrary.decode(cache.getString(it.slug, null)) })
+        mutableStateOf<Map<String, List<OnlineCard>>>(OnlineLibrary.feeds.associate { it.slug to OnlineLibrary.decode(cache.getString(it.slug, null)) })
     }
     val pinned = remember(revision, laterKeys) { OnlineLibrary.pinned(prefs.all, laterPrefs.all) }
     val marks = remember(context) { context.getSharedPreferences("episode_marks", 0) }
     val markedCards = remember(marks, detailKey) { OnlineLibrary.markedCards(marks.all) }
-    var browsed by remember { mutableStateOf(emptyList<OnlineCard>()) }
+    var browsed by remember { mutableStateOf<List<OnlineCard>>(emptyList<OnlineCard>()) }
     val online = remember(feeds, pinned, markedCards, browsed) {
         OnlineLibrary.merge(feeds, pinned + markedCards) + browsed.associateBy { it.key }
     }
@@ -178,7 +178,7 @@ fun RatingScreen(items: List<RatedTitle>, orderedIds: List<String>, supports: (T
         change(laterPrefs, title, card)
         laterKeys = laterPrefs.all.keys.toSet()
     }
-    var providerStatus by remember { mutableStateOf("") }
+    var providerStatus by remember { mutableStateOf<String>("") }
     LaunchedEffect(years.provider, onlyUhd, section) {
         providerStatus = ""
         if (onlyUhd || section !in setOf(Section.HOME, Section.MOVIES, Section.SEARCH)) return@LaunchedEffect
@@ -305,7 +305,7 @@ fun RatingScreen(items: List<RatedTitle>, orderedIds: List<String>, supports: (T
     fun open(title: Title) {
         if (detailKey == null && !restoring) detailKey = title.key
     }
-    var detailTrail by rememberSaveable { mutableStateOf(arrayListOf<String>()) }
+    var detailTrail by rememberSaveable { mutableStateOf<ArrayList<String>>(arrayListOf<String>()) }
     fun closeDetails() {
         if (detailTrail.isNotEmpty()) {
             detailKey = detailTrail.last()
@@ -570,7 +570,7 @@ fun RatingScreen(items: List<RatedTitle>, orderedIds: List<String>, supports: (T
 private fun SettingsPanel(onlyUhd: Boolean, catalogTab: FocusRequester, nav: FocusRequester,
                           hasHistory: Boolean, onReload: () -> Unit, changeUhd: (Boolean) -> Unit) {
     val context = LocalContext.current
-    var confirm by remember { mutableStateOf(false) }
+    var confirm by remember { mutableStateOf<Boolean>(false) }
     val cancel = remember { FocusRequester() }
     val reload = remember { FocusRequester() }
     Spacer(Modifier.height(48.dp))
@@ -1077,11 +1077,11 @@ private data class FilterRow(val label: String, val value: String = "", val chec
 @Composable
 private fun FiltersDialog(current: Filters, options: CatalogOptions, activeShelf: Shelf, hasTop: Boolean,
                           pool: List<RatedTitle>, close: () -> Unit, apply: (Filters, CatalogOptions, Shelf) -> Unit) {
-    var draft by remember { mutableStateOf(options) }
-    var ratings by remember { mutableStateOf(current) }
-    var shelf by remember { mutableStateOf(activeShelf) }
-    var page by remember { mutableStateOf("quick") }
-    var returnTo by remember { mutableStateOf("") }
+    var draft by remember { mutableStateOf<CatalogOptions>(options) }
+    var ratings by remember { mutableStateOf<Filters>(current) }
+    var shelf by remember { mutableStateOf<Shelf>(activeShelf) }
+    var page by remember { mutableStateOf<String>("quick") }
+    var returnTo by remember { mutableStateOf<String>("") }
     val genres = remember(pool, options.genre) {
         listOf("Все жанры") + (pool.flatMap { it.title.genres() } + listOfNotNull(options.genre)).distinct().sorted()
     }
@@ -1165,7 +1165,7 @@ private fun FiltersDialog(current: Filters, options: CatalogOptions, activeShelf
             val height = maxHeight * if (quick) .72f else .85f
             key(page) {
                 val list = rememberLazyListState((initial - 1).coerceAtLeast(0))
-                var entered by remember { mutableStateOf(false) }
+                var entered by remember { mutableStateOf<Boolean>(false) }
                 val target = remember { FocusRequester() }
                 LazyColumn(Modifier.padding(horizontal = 24.dp).width(if (quick) 310.dp else 620.dp)
                     .heightIn(max = height.coerceAtMost(if (quick) 490.dp else 780.dp))
@@ -1173,7 +1173,7 @@ private fun FiltersDialog(current: Filters, options: CatalogOptions, activeShelf
                     .border(1.dp, Color(0x55FFE6CC), shape),
                     state = list, contentPadding = PaddingValues(14.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                     itemsIndexed(rows) { index, row ->
-                        var focused by remember { mutableStateOf(false) }
+                        var focused by remember { mutableStateOf<Boolean>(false) }
                         val primary = row.label == "Применить"
                         val tile = RoundedCornerShape(14.dp)
                         Row(Modifier.fillMaxWidth().height(if (quick) 46.dp else 54.dp)
@@ -1240,10 +1240,10 @@ private fun Details(item: RatedTitle, playable: Boolean, favorite: Boolean, only
     val chooseSource = remember { FocusRequester() }
     val versions = remember(title, onlyUhd) { title.sourceOptions(onlyUhd) }
     val showSources = playable && versions.size > 1
-    var picker by remember(title.key) { mutableStateOf(false) }
+    var picker by remember(title.key) { mutableStateOf<Boolean>(false) }
     var selectedSource by rememberSaveable(title.key) { mutableIntStateOf(-1) }
     val saveTarget = if (playable) favoriteTarget else first
-    var suggestions by remember { mutableStateOf(false) }
+    var suggestions by remember { mutableStateOf<Boolean>(false) }
     BackHandler(enabled = !picker && !suggestions, onBack = close)
     if (suggestions) {
         val top = remember { FocusRequester() }
@@ -1364,12 +1364,12 @@ private fun OnlinePanel(anime: Boolean, lead: FocusRequester, nav: FocusRequeste
                         cache: Map<String, List<OnlineCard>>, store: (OnlineFeed, List<OnlineCard>) -> Unit,
                         favorites: Set<String>, marked: List<OnlineCard>, showChannels: () -> Unit, addPage: (List<OnlineCard>) -> Unit, open: (OnlineCard) -> Unit) {
     val feeds = if (anime) listOf(aniFeed) else rtFeeds
-    var feed by remember { mutableStateOf(feeds.first()) }
-    var marksOnly by remember { mutableStateOf(false) }
+    var feed by remember { mutableStateOf<OnlineFeed>(feeds.first()) }
+    var marksOnly by remember { mutableStateOf<Boolean>(false) }
     var selection by remember { mutableStateOf<OnlineShelf?>(null) }
-    var choosing by remember { mutableStateOf(false) }
-    var videoSearch by remember { mutableStateOf(false) }
-    var filterOpen by remember { mutableStateOf(false) }
+    var choosing by remember { mutableStateOf<Boolean>(false) }
+    var videoSearch by remember { mutableStateOf<Boolean>(false) }
+    var filterOpen by remember { mutableStateOf<Boolean>(false) }
     val references = remember { mutableMapOf<String, List<AnimeOption>>() }
     val browse = remember { FocusRequester() }
     val marksButton = remember { FocusRequester() }
@@ -1435,7 +1435,7 @@ private fun OnlinePanel(anime: Boolean, lead: FocusRequester, nav: FocusRequeste
     }
     key(feed, refresh, marksOnly) {
         val cards = if (marksOnly) marked.filter { it.anime == anime } else cache[feed.slug].orEmpty()
-        var status by remember { mutableStateOf("Загрузка…") }
+        var status by remember { mutableStateOf<String>("Загрузка…") }
         LaunchedEffect(Unit) {
             if (marksOnly) return@LaunchedEffect
             if (refresh == 0 && cards.isNotEmpty()) {
@@ -1472,9 +1472,9 @@ private fun OnlineRows(cards: List<OnlineCard>, nav: FocusRequester, favorites: 
 @Composable
 private fun AnimeFilters(current: Map<AnimeField, AnimeOption>, cache: MutableMap<String, List<AnimeOption>>,
                          close: () -> Unit, apply: (Map<AnimeField, AnimeOption>) -> Unit) {
-    var draft by remember { mutableStateOf(current) }
+    var draft by remember { mutableStateOf<Map<AnimeField, AnimeOption>>(current) }
     var page by remember { mutableStateOf<AnimeField?>(null) }
-    var previous by remember { mutableStateOf(AnimeField.GENRE) }
+    var previous by remember { mutableStateOf<AnimeField>(AnimeField.GENRE) }
     fun back() {
         if (page == null) close() else page = null
     }
@@ -1497,8 +1497,8 @@ private fun AnimeFilters(current: Map<AnimeField, AnimeOption>, cache: MutableMa
                     apply(draft.orderedYears())
                 }
             } else {
-                var options by remember { mutableStateOf(cache[field.reference]) }
-                var failed by remember { mutableStateOf(false) }
+                var options by remember { mutableStateOf<List<AnimeOption>?>(cache[field.reference]) }
+                var failed by remember { mutableStateOf<Boolean>(false) }
                 var attempt by remember { mutableIntStateOf(0) }
                 LaunchedEffect(attempt) {
                     if (options != null) return@LaunchedEffect
@@ -1539,7 +1539,7 @@ private fun AnimeFilters(current: Map<AnimeField, AnimeOption>, cache: MutableMa
 private fun CatalogPicker(feed: OnlineFeed, selected: OnlineShelf?, videoSearch: Boolean, close: () -> Unit, choose: (OnlineShelf) -> Unit) {
     val first = remember { FocusRequester() }
     if (feed == aniFeed || videoSearch) {
-        var query by remember { mutableStateOf(if (videoSearch) selected?.videoQuery.orEmpty() else selected?.url.orEmpty()) }
+        var query by remember { mutableStateOf<String>(if (videoSearch) selected?.videoQuery.orEmpty() else selected?.url.orEmpty()) }
         fun submit() {
             val text = query.trim()
             if (videoSearch) {
@@ -1563,8 +1563,8 @@ private fun CatalogPicker(feed: OnlineFeed, selected: OnlineShelf?, videoSearch:
         }
         return
     }
-    var options by remember { mutableStateOf(emptyList<OnlineShelf>()) }
-    var status by remember { mutableStateOf("Загрузка подборок…") }
+    var options by remember { mutableStateOf<List<OnlineShelf>>(emptyList<OnlineShelf>()) }
+    var status by remember { mutableStateOf<String>("Загрузка подборок…") }
     LaunchedEffect(feed) {
         try {
             options = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { OnlineCatalog.collections(feed) }
@@ -1578,7 +1578,7 @@ private fun CatalogPicker(feed: OnlineFeed, selected: OnlineShelf?, videoSearch:
             Txt("Подборки · ${feed.label}", 23, FontWeight.Bold)
             if (options.isEmpty()) Txt(status, 18)
             else {
-                var entered by remember { mutableStateOf(false) }
+                var entered by remember { mutableStateOf<Boolean>(false) }
                 LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     itemsIndexed(options, key = { _, option -> option.url }) { i, option ->
                         Choice(option.name, selected == option, Modifier.fillMaxWidth()
@@ -1595,10 +1595,10 @@ private fun CatalogPicker(feed: OnlineFeed, selected: OnlineShelf?, videoSearch:
 private fun BrowsePages(feed: OnlineFeed, shelf: OnlineShelf, nav: FocusRequester, favorites: Set<String>,
                         addPage: (List<OnlineCard>) -> Unit, open: (OnlineCard) -> Unit, leave: () -> Unit) {
     val anime = feed == aniFeed
-    var path by remember { mutableStateOf(listOf(if (anime || shelf.videoQuery != null || shelf.channelId != null) "1" else shelf.url)) }
+    var path by remember { mutableStateOf<List<String>>(listOf(if (anime || shelf.videoQuery != null || shelf.channelId != null) "1" else shelf.url)) }
     var requested by remember { mutableStateOf<List<String>?>(path) }
     var page by remember { mutableStateOf<CatalogPage?>(null) }
-    var failed by remember { mutableStateOf(false) }
+    var failed by remember { mutableStateOf<Boolean>(false) }
     LaunchedEffect(requested) {
         val target = requested ?: return@LaunchedEffect
         failed = false
@@ -1646,8 +1646,8 @@ private fun BrowsePages(feed: OnlineFeed, shelf: OnlineShelf, nav: FocusRequeste
 
 @Composable
 private fun VideoResults(cards: List<OnlineCard>, nav: FocusRequester, favorites: Set<String>, open: (OnlineCard) -> Unit) {
-    var filter by remember(cards) { mutableStateOf(VideoFilter()) }
-    var selecting by remember { mutableStateOf(false) }
+    var filter by remember(cards) { mutableStateOf<VideoFilter>(VideoFilter()) }
+    var selecting by remember { mutableStateOf<Boolean>(false) }
     val channels = remember(cards) {
         cards.filter { it.channelId != null && it.channel != null }.groupBy { it.channelId }
             .values.sortedByDescending { it.size }
@@ -1731,8 +1731,8 @@ private fun ChannelPanel(channel: RutubeChannel, saved: Boolean, favorites: Set<
 @Composable
 private fun OnlineDetails(origin: OnlineCard, favorites: Set<String>, saved: Set<String>, openChannel: (RutubeChannel) -> Unit,
                           toggle: (OnlineCard) -> Unit, toggleLater: (OnlineCard) -> Unit, close: () -> Unit) {
-    var current by remember(origin.key) { mutableStateOf(origin) }
-    var choosing by remember(origin.key) { mutableStateOf(false) }
+    var current by remember(origin.key) { mutableStateOf<OnlineCard>(origin) }
+    var choosing by remember(origin.key) { mutableStateOf<Boolean>(false) }
     var related by remember(origin.key) { mutableStateOf<List<OnlineCard>?>(null) }
     val card = current
     val favorite = card.key in favorites
@@ -1755,7 +1755,7 @@ private fun OnlineDetails(origin: OnlineCard, favorites: Set<String>, saved: Set
 @Composable
 private fun FranchiseDialog(id: String, selected: String, cached: List<OnlineCard>?,
                             loaded: (List<OnlineCard>) -> Unit, close: () -> Unit, choose: (OnlineCard) -> Unit) {
-    var failed by remember { mutableStateOf(false) }
+    var failed by remember { mutableStateOf<Boolean>(false) }
     var attempt by remember { mutableIntStateOf(0) }
     LaunchedEffect(id, attempt) {
         if (cached != null) return@LaunchedEffect
@@ -1779,7 +1779,7 @@ private fun FranchiseDialog(id: String, selected: String, cached: List<OnlineCar
             cached.size < 2 -> Txt("Других доступных релизов нет", 18, color = Muted)
             else -> cached.forEach { entry ->
                 val active = entry.key == selected
-                var focused by remember { mutableStateOf(false) }
+                var focused by remember { mutableStateOf<Boolean>(false) }
                 Column(Modifier.fillMaxWidth().onFocusChanged { focused = it.isFocused }
                     .background(if (focused) Gold else Panel, Tile)
                     .clickable(role = Role.Button) { choose(entry) }.padding(14.dp)) {
@@ -1837,14 +1837,14 @@ private fun EpisodeList(card: OnlineCard, play: ((Episode?) -> Unit)?) {
     val context = LocalContext.current
     val prefs = remember(context) { context.getSharedPreferences("episode_marks", 0) }
     val key = card.markKey
-    var bookmark by remember(key) { mutableStateOf(prefs.getString(key, null)) }
+    var bookmark by remember(key) { mutableStateOf<String?>(prefs.getString(key, null)) }
     var season by remember(key) { mutableStateOf<Int?>(null) }
     val savedList = remember(key) { OnlineLibrary.markedEpisodes(prefs.getString("list/$key", null), bookmark) }
-    var entries by remember(key) { mutableStateOf(savedList) }
-    var cached by remember(key) { mutableStateOf(savedList.isNotEmpty()) }
-    var next by remember(key) { mutableStateOf(if (cached) prefs.getString("next/$key", null) else null) }
-    var pending by remember(key) { mutableStateOf(!cached) }
-    var error by remember { mutableStateOf(false) }
+    var entries by remember(key) { mutableStateOf<List<Episode>>(savedList) }
+    var cached by remember(key) { mutableStateOf<Boolean>(savedList.isNotEmpty()) }
+    var next by remember(key) { mutableStateOf<String?>(if (cached) prefs.getString("next/$key", null) else null) }
+    var pending by remember(key) { mutableStateOf<Boolean>(!cached) }
+    var error by remember { mutableStateOf<Boolean>(false) }
     val visited = remember { mutableSetOf<String?>() }
     var focusAfter by remember { mutableStateOf<String?>(null) }
     fun saveMark() {
@@ -1861,7 +1861,7 @@ private fun EpisodeList(card: OnlineCard, play: ((Episode?) -> Unit)?) {
             }
         }.apply()
     }
-    var refresh by remember { mutableStateOf(false) }
+    var refresh by remember { mutableStateOf<Boolean>(false) }
     LaunchedEffect(pending) {
         if (!pending) return@LaunchedEffect
         val url = if (refresh) null else next
@@ -1917,7 +1917,7 @@ private fun EpisodeList(card: OnlineCard, play: ((Episode?) -> Unit)?) {
         key(episode.key) {
             val target = remember { FocusRequester() }
             val marked = bookmark == episode.key
-            var focus by remember { mutableStateOf(false) }
+            var focus by remember { mutableStateOf<Boolean>(false) }
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f).focusRequester(target).onFocusChanged { focus = it.isFocused }
                     .background(if (focus) Color(0x33FFFFFF) else Color.Transparent, RoundedCornerShape(12.dp))
