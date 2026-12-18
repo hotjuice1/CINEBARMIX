@@ -1,6 +1,10 @@
 package com.cinebarmix.ratings
 
+import android.app.AlertDialog
 import android.graphics.Color
+import android.widget.Toast
+import androidx.media3.common.TrackSelectionOverride
+import androidx.media3.ui.DefaultTrackNameProvider
 import android.graphics.LinearGradient
 import android.graphics.Shader
 import android.graphics.drawable.ShapeDrawable
@@ -39,6 +43,7 @@ class PlayerActivity : ComponentActivity() {
     private val bookmarks by lazy { getSharedPreferences("playback", MODE_PRIVATE) }
     private lateinit var video: PlayerView
     private lateinit var panel: TextView
+    private var trackDialog: AlertDialog? = null
     private var session: Job? = null
     private var player: ExoPlayer? = null
     private var autoplay = true
@@ -231,6 +236,7 @@ class PlayerActivity : ComponentActivity() {
             autoplay = current.playWhenReady &&
                 (!engine.rendered || current.playbackState != Player.STATE_ENDED)
             video.keepScreenOn = false
+            trackDialog?.dismiss()
             video.player = null
             player = null
             current.release()
@@ -273,12 +279,58 @@ class PlayerActivity : ComponentActivity() {
             "\n${dimensions.first} × ${dimensions.second}  ·  ${p.codec()}  ·  Пропущено кадров: ${p.dropped() ?: "—"}"
         fun time(ms: Long) = if (ms < 0) "—" else DateUtils.formatElapsedTime(ms / 1000)
         return "${title.name}  ·  $label  ·  ${time(p.currentPosition)} / ${time(p.duration)}$stats\n" +
-            "${source.attribution}\nOK  Пуск / пауза     ← →  10 с     ↑ ↓  Сведения     Назад  Выход"
+            "${source.attribution}\nOK  Пуск / пауза     ← →  10 с     ↑  Дорожки     ↓  Сведения     Назад  Выход"
     }
 
     private fun show(message: String) {
         panel.text = message
         panel.visibility = View.VISIBLE
+    }
+
+    private fun openTracks(current: ExoPlayer) {
+        if (trackDialog != null || isFinishing) return
+        val groups = current.currentTracks.groups
+        val names = DefaultTrackNameProvider(resources)
+        val types = mapOf(TrackKind.VIDEO to C.TRACK_TYPE_VIDEO, TrackKind.AUDIO to C.TRACK_TYPE_AUDIO,
+            TrackKind.TEXT to C.TRACK_TYPE_TEXT)
+        val tracks = mutableListOf<TrackChoice>()
+        groups.forEachIndexed { g, group ->
+            val kind = types.entries.firstOrNull { it.value == group.type }?.key ?: return@forEachIndexed
+            for (i in 0 until group.length) {
+                if (!group.isTrackSupported(i)) continue
+                tracks += TrackChoice(kind, names.getTrackName(group.getTrackFormat(i)), g, i, group.isTrackSelected(i))
+            }
+        }
+        val entries = trackMenu(tracks)
+        if (entries.isEmpty()) {
+            Toast.makeText(this, "Дорожки пока недоступны", Toast.LENGTH_SHORT).show()
+            return
+        }
+        trackDialog = AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert)
+            .setTitle("Дорожки и качество")
+            .setItems(entries.map { it.label }.toTypedArray()) { _, index ->
+                if (player !== current) return@setItems
+                val entry = entries[index]
+                val type = types.getValue(entry.kind)
+                val params = current.trackSelectionParameters.buildUpon()
+                    .clearOverridesOfType(type)
+                    .setTrackTypeDisabled(type, entry.kind == TrackKind.TEXT && entry.choice == null)
+                entry.choice?.let { choice ->
+                    val group = groups[choice.group].mediaTrackGroup
+                    if (current.currentTracks.groups.none { it.mediaTrackGroup == group && it.isTrackSupported(choice.index) }) {
+                        Toast.makeText(this, "Список дорожек изменился", Toast.LENGTH_SHORT).show()
+                        return@setItems
+                    }
+                    params.setOverrideForType(TrackSelectionOverride(group, choice.index))
+                }
+                current.trackSelectionParameters = params.build()
+            }
+            .setOnDismissListener {
+                if (trackDialog === it) {
+                    trackDialog = null
+                    video.requestFocus()
+                }
+            }.show()
     }
 
     private fun handleRemote(event: KeyEvent): Boolean {
@@ -300,7 +352,8 @@ class PlayerActivity : ComponentActivity() {
                 if (down && current.isCurrentMediaItemSeekable) current.seekTo((current.currentPosition - 10_000).coerceAtLeast(0))
             KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_MEDIA_FAST_FORWARD ->
                 if (down && current.isCurrentMediaItemSeekable) current.seekTo(current.currentPosition + 10_000)
-            KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_INFO -> Unit
+            KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_MENU -> if (press) openTracks(current)
+            KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_INFO -> Unit
             else -> return false
         }
         showUntil = elapsedRealtime() + 5_000
@@ -316,6 +369,7 @@ class PlayerActivity : ComponentActivity() {
     }
 
     override fun onStop() {
+        trackDialog?.dismiss()
         session?.cancel()
         session = null
         super.onStop()

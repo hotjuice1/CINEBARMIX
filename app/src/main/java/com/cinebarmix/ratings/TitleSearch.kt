@@ -37,7 +37,7 @@ private fun variants(raw: String): List<String> {
 internal fun Title.genre() = when (key) {
     "Q1173161" -> "Фантастика"
     "Q825197", "Q282456", "Q925587" -> "Анимация"
-    else -> if (kind == Kind.MOVIE) "Фильм" else "Сериал"
+    else -> when (kind) { Kind.MOVIE -> "Фильм"; Kind.SERIES -> "Сериал"; Kind.VIDEO -> "Видео" }
 }
 
 // Operate only on the already filtered collection. Equal scores retain its sort order.
@@ -59,7 +59,7 @@ internal fun searchTitles(items: List<RatedTitle>, query: String): List<RatedTit
         } ?: 0.0
         if (best > 0) return@mapNotNull item to best
         // Prototype smartScore fallback. Numeric tokens must still match in full.
-        val type = if (title.kind == Kind.MOVIE) "Фильмы" else "Сериалы"
+        val type = when (title.kind) { Kind.MOVIE -> "Фильмы"; Kind.SERIES -> "Сериалы"; Kind.VIDEO -> "Видео" }
         val label = "${title.genre()} $type " + title.genres().joinToString(" ")
         val meta = labels.getOrPut(label) { variants(label) }
         val matches = queries.values.any { words ->

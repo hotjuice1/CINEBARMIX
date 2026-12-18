@@ -1,7 +1,7 @@
 package com.cinebarmix.ratings
 
 enum class Source { KINOPOISK, IMDB, TMDB }
-enum class Kind { MOVIE, SERIES }
+enum class Kind { MOVIE, SERIES, VIDEO }
 
 data class Title(
     val key: String,
@@ -13,7 +13,9 @@ data class Title(
     val posterUrl: String? = null,
     val description: String = "",
     val backdropUrl: String? = null,
-    val credit: String = ""
+    val credit: String = "",
+    val catalogProvider: String? = null,
+    val categories: List<String> = emptyList()
 )
 
 data class Candidate(val title: Title, val score: Double, val votes: Long?, val asOf: String? = null)

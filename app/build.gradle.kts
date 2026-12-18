@@ -21,6 +21,16 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     buildFeatures { compose = true }
+    buildTypes {
+        create("playerPreview") {
+            initWith(getByName("debug"))
+            applicationIdSuffix = ".playerpreview"
+            matchingFallbacks += "debug"
+        }
+    }
+    for (variant in listOf("debug", "release")) {
+        sourceSets.getByName(variant).java.srcDir("src/strict/java")
+    }
 }
 
 dependencies {
@@ -38,6 +48,7 @@ dependencies {
     implementation("com.google.code.gson:gson:2.11.0")
     implementation("androidx.media3:media3-exoplayer:1.3.1")
     implementation("androidx.media3:media3-ui:1.3.1")
+    add("playerPreviewImplementation", "androidx.media3:media3-exoplayer-hls:1.3.1")
     testImplementation("junit:junit:4.13.2")
 }
 

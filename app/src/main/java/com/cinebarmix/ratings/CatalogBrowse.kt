@@ -26,13 +26,11 @@ internal data class CatalogOptions(
     fun matches(title: Title, saved: Set<String>, supports: (Title) -> Boolean): Boolean {
         if (from != null && title.year < from || to != null && title.year !in 1..to) return false
         if (available && !supports(title) || later && title.key !in saved) return false
-        if (provider != null && title.sourceOptions(false).none { (_, label) ->
-            when (provider) {
-                "RUTUBE" -> label.contains("rutube", true)
-                "AniLiberty" -> label.contains("aniliberty", true)
-                else -> !label.contains("rutube", true) && !label.contains("aniliberty", true)
-            }
-        }) return false
+        if (provider != null) {
+            if (provider == "Открытые источники") {
+                if (title.sourceOptions(false).isEmpty()) return false
+            } else if (provider != title.catalogProvider) return false
+        }
         if (genre != null && genre !in title.genres()) return false
         return when (format) {
             Format.ALL -> true
@@ -55,7 +53,7 @@ internal fun Title.genres() = when (key) {
     "Q163872" -> listOf("Боевик", "Криминал")
     "Q777739" -> listOf("Комедия", "Фантастика")
     "Q1999930" -> listOf("Комедия", "Приключения")
-    else -> emptyList()
+    else -> categories
 }
 
 internal fun orderCatalog(items: List<RatedTitle>, order: CatalogOrder): List<RatedTitle> = when (order) {

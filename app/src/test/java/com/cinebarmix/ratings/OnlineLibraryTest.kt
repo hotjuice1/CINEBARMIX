@@ -1,0 +1,75 @@
+package com.cinebarmix.ratings
+
+import org.junit.Assert.*
+import org.junit.Test
+
+class OnlineLibraryTest {
+    private val release = OnlineCatalog.releases("""[
+        {"id":42,"name":{"main":"Космическая станция","english":"Space Station"},
+         "type":{"value":"TV"},"year":2024,"genres":[{"name":"Приключения"}]}
+    ]""").single()
+    private val show = OnlineCatalog.videos("""[{"content_type":{"model":"tv"},
+        "object":{"id":42,"name":"Сериал","video_count":5,"view_url":"/api/metainfo/tv/42/video/"}}]""",
+        rtFeeds[1]).single()
+
+    @Test fun restoredFeedSupportsSearchAndFiltersWithoutApprovingStreams() {
+        val cards = OnlineLibrary.decode(OnlineLibrary.encode(listOf(release, show)))
+        assertEquals(listOf(release, show), cards)
+        val items = cards.map { RatedTitle(it.title(), emptyMap()) }
+        assertEquals("ani:42", searchTitles(items, "Space Station 2024").single().title.key)
+        val options = CatalogOptions(provider = "AniLiberty", format = Format.ANIME, genre = "Приключения")
+        assertTrue(options.matches(release.title(), emptySet()) { false })
+        assertFalse(options.matches(show.title(), emptySet()) { false })
+        assertTrue(CatalogOptions(provider = "RUTUBE").matches(show.title(), emptySet()) { false })
+        val engine = SmartSourceEngine()
+        for (item in items) {
+            assertFalse(engine.supports(item.title))
+            assertFalse(CatalogOptions(available = true).matches(item.title, emptySet(), engine::supports))
+            assertFalse(CatalogOptions(provider = "Открытые источники").matches(item.title, emptySet(), engine::supports))
+        }
+    }
+
+    @Test fun savedItemsSurviveFeedReplacementAndRemovalAcrossRestarts() {
+        val favorites = mutableMapOf<String, Any>("Q282456" to true)
+        val later = mutableMapOf<String, Any>()
+        fun restart() = OnlineLibrary.merge(emptyMap(), OnlineLibrary.pinned(favorites.toMap(), later.toMap()))
+        favorites[release.key] = OnlineLibrary.encode(listOf(release))
+        favorites[show.key] = OnlineLibrary.encode(listOf(show))
+        later[show.key] = OnlineLibrary.encode(listOf(show))
+        assertEquals(setOf("ani:42", "rt:show:42"), restart().keys)
+        favorites.clear()
+        assertEquals(mapOf(show.key to show), restart())
+        later.clear()
+        assertTrue(restart().isEmpty())
+    }
+
+    @Test fun freshMetadataWinsAndInvalidSavedRecordsAreIgnored() {
+        val newer = release.copy(name = "Новое название")
+        val merged = OnlineLibrary.merge(mapOf("latest" to listOf(newer)), mapOf(release.key to release))
+        assertEquals(listOf(newer), merged.values.toList())
+        assertTrue(OnlineLibrary.pinned(mapOf(show.key to OnlineLibrary.encode(listOf(release)))).isEmpty())
+        for (value in listOf("", "[null]", "[{}]", "null", "{broken")) {
+            assertTrue(OnlineLibrary.decode(value).isEmpty())
+        }
+    }
+
+    @Test fun aBookmarkRestoresItsLoadedPagesAndClearingItDropsTheList() {
+        val entries = listOf(Episode("1", "Начало", "23 мин"), Episode("2", "Финал", "24 мин"))
+        val saved = OnlineLibrary.saveEpisodes(entries + entries.last())
+        assertEquals(entries, OnlineLibrary.markedEpisodes(saved, "2"))
+        assertTrue(OnlineLibrary.markedEpisodes(saved, null).isEmpty())
+        assertTrue(OnlineLibrary.markedEpisodes(saved, "3").isEmpty())
+        assertTrue(OnlineLibrary.markedEpisodes("[null]", "1").isEmpty())
+    }
+
+    @Test fun bookmarkedShowsRemainDiscoverableWhenTheFeedChanges() {
+        val stored = mutableMapOf("ani:42" to "1.0", "rt:42" to "video",
+            "card/ani:42" to OnlineLibrary.encode(listOf(release)),
+            "card/rt:42" to OnlineLibrary.encode(listOf(show)))
+        assertEquals(setOf(release.key, show.key), OnlineLibrary.markedCards(stored).keys)
+        stored.remove("ani:42")
+        assertEquals(mapOf(show.key to show), OnlineLibrary.markedCards(stored))
+        stored.remove("rt:42")
+        assertTrue(OnlineLibrary.markedCards(stored).isEmpty())
+    }
+}

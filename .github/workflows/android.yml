@@ -10,6 +10,10 @@ on:
       - 'gradlew'
       - 'tools/*.py'
       - '.github/workflows/android.yml'
+      - '.github/workflows/offline-restart.yml'
+      - '.github/workflows/offline-tv.yml'
+      - 'tools/sign-test-apk.sh'
+      - 'tools/offline-tv.sh'
   pull_request:
     branches: [develop]
   workflow_dispatch:
@@ -245,3 +249,11 @@ jobs:
           path: tv-results/
           overwrite: true
           retention-days: 30
+  test-release:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/develop'
+    needs: [verify, security, tv]
+    permissions:
+      contents: write
+    uses: ./.github/workflows/offline-restart.yml
+    secrets:
+      CINEBARMIX_TEST_KEYSTORE_B64: ${{ secrets.CINEBARMIX_TEST_KEYSTORE_B64 }}

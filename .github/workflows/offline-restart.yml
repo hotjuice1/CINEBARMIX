@@ -1,12 +1,17 @@
-name: Android TV catalog and filter checks
+name: Android TV checks and test release
 on:
-  workflow_dispatch:
+  workflow_call:
+    secrets:
+      CINEBARMIX_TEST_KEYSTORE_B64:
+        required: true
   push:
     branches: [feature/tv-catalog-filters]
 permissions:
   contents: read
 jobs:
   build:
+    outputs:
+      preview: ${{ steps.variants.outputs.preview }}
     runs-on: ubuntu-latest
     timeout-minutes: 18
     steps:
@@ -27,15 +32,33 @@ jobs:
       - name: Use the same version code for the same branch revision
         run: |
           echo "ORG_GRADLE_PROJECT_testVersionCode=$((10000 + $(git rev-list --count HEAD)))" >> "$GITHUB_ENV"
+      - name: Detect the optional Preview variant
+        id: variants
+        run: |
+          if [[ -f app/src/playerPreview/AndroidManifest.xml ]]; then
+            echo "preview=true" >> "$GITHUB_OUTPUT"
+          fi
       - name: Build debug APK for this revision
         run: |
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;35.0.0" "platforms;android-35"
           echo "Building $(git rev-parse HEAD)"
           ./gradlew --no-build-cache --dependency-verification strict :app:assembleDebug
+          python3 tools/check-clean-apk.py app/build/outputs/apk/debug/app-debug.apk
+      - name: Build Preview and check playback
+        if: steps.variants.outputs.preview == 'true'
+        run: |
+          ./gradlew --no-build-cache --dependency-verification strict :app:assemblePlayerPreview \
+            :app:testPlayerPreviewUnitTest --tests '*PreviewSourcesTest' --tests '*OnlineCatalogTest' \
+            --tests '*OnlineLibraryTest' --tests '*PlayerEngineTest' --tests '*SourcesTest'
+          python3 tools/check-clean-apk.py app/build/outputs/apk/playerPreview/app-playerPreview.apk
       - name: Sign test APK before checksumming
         env:
           CINEBARMIX_TEST_KEYSTORE_B64: ${{ secrets.CINEBARMIX_TEST_KEYSTORE_B64 }}
-        run: bash tools/sign-test-apk.sh
+        run: |
+          bash tools/sign-test-apk.sh
+          if [[ "${{ steps.variants.outputs.preview }}" == true ]]; then
+            bash tools/sign-test-apk.sh playerPreview
+          fi
       - working-directory: app/build/outputs/apk/debug
         run: |
           sha256sum app-debug.apk > SHA256SUMS
@@ -48,8 +71,73 @@ jobs:
           path: |
             app/build/outputs/apk/debug/app-debug.apk
             app/build/outputs/apk/debug/SHA256SUMS
+      - name: Checksum the signed Preview
+        if: steps.variants.outputs.preview == 'true'
+        working-directory: app/build/outputs/apk/playerPreview
+        run: sha256sum app-playerPreview.apk > SHA256SUMS
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: steps.variants.outputs.preview == 'true'
+        with:
+          name: CINEBARMIX-player-preview
+          if-no-files-found: error
+          retention-days: 30
+          path: |
+            app/build/outputs/apk/playerPreview/app-playerPreview.apk
+            app/build/outputs/apk/playerPreview/SHA256SUMS
   offline:
     needs: build
     uses: ./.github/workflows/offline-tv.yml
     with:
       check_upgrade: true
+  prerelease:
+    needs: [build, offline]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/develop'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: CINEBARMIX-isolated-test-only
+          path: tv
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        if: needs.build.outputs.preview == 'true'
+        with:
+          name: CINEBARMIX-player-preview
+          path: preview
+      - name: Publish signed APKs for this commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PREVIEW: ${{ needs.build.outputs.preview }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          tag="tv-test-${GITHUB_SHA:0:12}"
+          base="$GITHUB_SERVER_URL/$GH_REPO"
+          assets=()
+          package_apk() {
+            local dir=$1 source=$2 name=$3
+            (cd "$dir" && sha256sum "$source" | cmp - SHA256SUMS)
+            mv "$dir/$source" "$name"
+            sha256sum "$name" > "$name.sha256"
+            assets+=("$name" "$name.sha256")
+          }
+          package_apk tv app-debug.apk "CINEBARMIX-$tag.apk"
+          echo "Android TV · тестовая сборка. Проверка обновления и офлайн-перезапуска относится к основному APK." > notes.md
+          if [[ "$PREVIEW" == true ]]; then
+            package_apk preview app-playerPreview.apk "CINEBARMIX-Preview-${GITHUB_SHA:0:12}.apk"
+            echo "Preview · отдельное приложение с AniLiberty и RUTUBE. Возможна реклама. Проверено JVM-тестами." >> notes.md
+          fi
+          echo "[Проверки]($base/actions/runs/$GITHUB_RUN_ID)" >> notes.md
+          if ! gh release view "$tag" --json tagName >/dev/null 2>&1; then
+            gh release create "$tag" "${assets[@]}" --target "$GITHUB_SHA" --prerelease \
+              --title "CINEBARMIX · $tag" --notes-file notes.md
+          fi
+          test "$(gh api "repos/$GH_REPO/git/ref/tags/$tag" --jq .object.sha)" = "$GITHUB_SHA"
+          gh release view "$tag" --json assets,isDraft,isPrerelease > release.json
+          jq -e '.isPrerelease and (.isDraft | not)' release.json
+          for file in "${assets[@]}"; do
+            jq -e --arg name "$file" 'any(.assets[]; .name == $name and .state == "uploaded")' release.json
+            echo "[$file]($base/releases/download/$tag/$file)" >> "$GITHUB_STEP_SUMMARY"
+          done

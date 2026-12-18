@@ -1,5 +1,6 @@
 package com.cinebarmix.ratings
 
+import android.content.Intent
 import android.content.SharedPreferences
 import androidx.activity.compose.BackHandler
 import androidx.compose.ui.draw.blur
@@ -117,11 +118,6 @@ fun RatingScreen(items: List<RatedTitle>, orderedIds: List<String>, supports: (T
     val prefs = LocalContext.current.getSharedPreferences("favorites", 0)
     var revision by remember { mutableIntStateOf(0) }
     val favorites = remember(revision) { prefs.all.keys.toSet() }
-    fun toggle(title: Title) {
-        val key = title.key
-        if (key in favorites) prefs.edit().remove(key).apply() else prefs.edit().putBoolean(key, true).apply()
-        revision++
-    }
     val keyboard = LocalSoftwareKeyboardController.current
     var editing by remember { mutableStateOf<Boolean>(false) }
     val info = remember { FocusRequester() }
@@ -145,6 +141,67 @@ fun RatingScreen(items: List<RatedTitle>, orderedIds: List<String>, supports: (T
     val bookmarks = playbackKeys()
     val laterPrefs = remember(context) { context.getSharedPreferences("watch_later", 0) }
     var laterKeys by remember { mutableStateOf(laterPrefs.all.keys.toSet()) }
+    val channelPrefs = remember(context) { context.getSharedPreferences("rutube_channels", 0) }
+    var channels by remember { mutableStateOf(RutubeChannel.saved(channelPrefs.all)) }
+    var channel by remember { mutableStateOf<RutubeChannel?>(null) }
+    var myChannels by remember { mutableStateOf(false) }
+    val cache = remember(context) { context.getSharedPreferences("online_feeds_v1", 0) }
+    var feeds by remember(cache) {
+        mutableStateOf(OnlineLibrary.feeds.associate { it.slug to OnlineLibrary.decode(cache.getString(it.slug, null)) })
+    }
+    val pinned = remember(revision, laterKeys) { OnlineLibrary.pinned(prefs.all, laterPrefs.all) }
+    val marks = remember(context) { context.getSharedPreferences("episode_marks", 0) }
+    val markedCards = remember(marks, detailKey) { OnlineLibrary.markedCards(marks.all) }
+    var browsed by remember { mutableStateOf(emptyList<OnlineCard>()) }
+    val online = remember(feeds, pinned, markedCards, browsed) {
+        OnlineLibrary.merge(feeds, pinned + markedCards) + browsed.associateBy { it.key }
+    }
+    fun storeFeed(feed: OnlineFeed, cards: List<OnlineCard>) {
+        cache.edit().putString(feed.slug, OnlineLibrary.encode(cards)).apply()
+        feeds = feeds + (feed.slug to cards)
+    }
+    fun change(store: SharedPreferences, title: Title, card: OnlineCard?) {
+        val id = title.key
+        store.edit().apply {
+            when {
+                store.contains(id) -> remove(id)
+                card != null -> putString(id, OnlineLibrary.encode(listOf(card)))
+                else -> putBoolean(id, true)
+            }
+        }.apply()
+    }
+    fun toggle(title: Title) {
+        change(prefs, title, online[title.key])
+        revision++
+    }
+    fun toggleLater(title: Title, card: OnlineCard? = online[title.key]) {
+        change(laterPrefs, title, card)
+        laterKeys = laterPrefs.all.keys.toSet()
+    }
+    var providerStatus by remember { mutableStateOf("") }
+    LaunchedEffect(years.provider, onlyUhd, section) {
+        providerStatus = ""
+        if (onlyUhd || section !in setOf(Section.HOME, Section.MOVIES, Section.SEARCH)) return@LaunchedEffect
+        val requested = when (years.provider) {
+            "AniLiberty" -> listOf(aniFeed)
+            "RUTUBE" -> rtFeeds
+            else -> return@LaunchedEffect
+        }
+        val missing = requested.filter { feeds[it.slug].isNullOrEmpty() }
+        if (missing.isEmpty()) return@LaunchedEffect
+        providerStatus = "Загружаем подборки…"
+        var failed = false
+        kotlinx.coroutines.coroutineScope {
+            for (feed in missing) launch {
+                try {
+                    val cards = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { OnlineCatalog.load(feed) }
+                    storeFeed(feed, cards)
+                } catch (e: kotlinx.coroutines.CancellationException) { throw e }
+                  catch (_: Exception) { failed = true }
+            }
+        }
+        providerStatus = if (failed) "Не все подборки загрузились. Повтори загрузку в разделе источника." else ""
+    }
     val hasTop = orderedIds.any { it.isNotBlank() }
     val active = if (!hasTop && shelf == Shelf.IMDB) Shelf.CATALOG else shelf
     // Hold ranking changes while the keyboard or a modal owns focus.
@@ -152,9 +209,9 @@ fun RatingScreen(items: List<RatedTitle>, orderedIds: List<String>, supports: (T
     LaunchedEffect(items, editing, detailKey, filtering) {
         if (!editing && detailKey == null && !filtering) snapshot = items
     }
-    val collection = remember(snapshot, orderedIds, active) {
+    val collection = remember(snapshot, orderedIds, active, online) {
         when (active) {
-            Shelf.CATALOG -> snapshot
+            Shelf.CATALOG -> snapshot + online.values.map { RatedTitle(it.title(), emptyMap()) }
             Shelf.KINOPOISK -> bestKinopoisk(snapshot)
             Shelf.IMDB -> imdbTop250(snapshot, orderedIds)
         }
@@ -372,6 +429,14 @@ fun RatingScreen(items: List<RatedTitle>, orderedIds: List<String>, supports: (T
                                 if (section == Section.POPULAR) Txt("По наибольшему числу голосов на одной площадке", 20, color = Muted)
                                 if (search) Txt("Найди то, что хочется посмотреть", if (large) 13 else 20, color = Muted)
                             }
+                            if (section == Section.ANIME || section == Section.RUTUBE) {
+                                key(section) { OnlinePanel(section == Section.ANIME, catalogTab, nav, onlyUhd,
+                                    feeds, ::storeFeed, favorites, markedCards.keys.mapNotNull(online::get), { myChannels = true },
+                                    { page -> browsed = (page + browsed).distinctBy { it.key }.take(500) }) { card ->
+                                        detailKey = card.key
+                                    } }
+                                return@Column
+                            }
                             if (section == Section.SETTINGS) {
                                 SettingsPanel(onlyUhd, catalogTab, nav, bookmarks.isNotEmpty(), onReload = {
                                     // recreate() saves the current section. Only explicit reloads
@@ -424,10 +489,11 @@ fun RatingScreen(items: List<RatedTitle>, orderedIds: List<String>, supports: (T
                                 Spacer(Modifier.height(26.dp))
                                 Txt(heading, if (large) 15 else 29, FontWeight.SemiBold)
                             }
+                            if (providerStatus.isNotEmpty()) Txt(providerStatus, 21, color = Muted)
                             key(scrollKey) {
-                                if (results.isEmpty()) Txt(section.empty ?: if (query.isBlank()) "Пока здесь ничего нет."
+                                if (results.isEmpty() && providerStatus.isEmpty()) Txt(section.empty ?: if (query.isBlank()) "Пока здесь ничего нет."
                                     else "Ничего не найдено в загруженном каталоге. Попробуйте другое название или меньше слов.", 24)
-                                else ShelfRow(primary, showWide || section == Section.HISTORY, nav,
+                                if (results.isNotEmpty()) ShelfRow(primary, showWide || section == Section.HISTORY, nav,
                                     if (search) field else catalogTab, favorites, ::toggleFromShelf, supports,
                                     "main", mainRow, cardTargets, ::rememberCard, ::open)
                                 if (home && continued.isNotEmpty()) {
@@ -449,7 +515,17 @@ fun RatingScreen(items: List<RatedTitle>, orderedIds: List<String>, supports: (T
                     }
                     if (splash) Splash()
                     detailKey?.let { id ->
-                        snapshot.firstOrNull { it.title.key == id }?.let { item ->
+                        // Keep the open card alive even when removing its last saved copy.
+                        val card = remember(id) { online[id] }
+                        if (card != null) {
+                            OnlineDetails(card, favorites, laterKeys, { channel = it }, { chosen ->
+                                change(prefs, chosen.title(), chosen)
+                                revision++
+                            }, { chosen -> toggleLater(chosen.title(), chosen) }) {
+                                if (section == Section.ANIME || section == Section.RUTUBE) detailKey = null
+                                else closeDetails()
+                            }
+                        } else snapshot.firstOrNull { it.title.key == id }?.let { item ->
                             key(id) { Details(item, supports(item.title), item.title.key in favorites, onlyUhd,
                                 { toggle(item.title) }, ::closeDetails, item.title.key in bookmarks,
                                 relatedTitles(item.title, snapshot.map { it.title }.filter {
@@ -458,17 +534,26 @@ fun RatingScreen(items: List<RatedTitle>, orderedIds: List<String>, supports: (T
                                     detailTrail = ArrayList(detailTrail + id)
                                     detailKey = next.key
                                 },
-                                id in laterKeys, {
-                                    if (id in laterKeys) laterPrefs.edit().remove(id).apply()
-                                    else laterPrefs.edit().putBoolean(id, true).apply()
-                                    laterKeys = laterPrefs.all.keys.toSet()
-                                }) {
+                                id in laterKeys, { toggleLater(item.title) }) {
                                 restart, source -> onPlay(item.title, restart, source)
                             } }
                         }
                     }
                 }
             }
+        }
+        if (myChannels) ChannelList(channels, { myChannels = false }) { channel = it }
+        channel?.let { current ->
+            val saved = channels.any { it.id == current.id }
+            ChannelPanel(current, saved, favorites, laterKeys, {
+                val edit = channelPrefs.edit()
+                if (saved) edit.remove(current.id) else edit.putString(current.id, current.name)
+                edit.apply()
+                channels = RutubeChannel.saved(channelPrefs.all)
+            }, { video ->
+                change(prefs, video.title(), video)
+                revision++
+            }, { video -> toggleLater(video.title(), video) }) { channel = null }
         }
         if (filtering) FiltersDialog(filters, years, active, hasTop,
             if (search) searchTitles(sectionItems, query) else sectionItems, { filtering = false }) { rating, period, tab ->
@@ -898,10 +983,10 @@ private fun CatalogCard(title: Title, wide: Boolean, available: Boolean, favorit
         Column(Modifier.align(Alignment.BottomStart).padding(18.dp),verticalArrangement = Arrangement.spacedBy(4.dp)) {
             val compact = LocalDensity.current.density >= 2f
             Txt(title.name, if (compact) 18 else 24, FontWeight.SemiBold, lines = 2)
-            Txt(title.year.toString(), if (compact) 13 else 17)
+            if (title.year > 0) Txt(title.year.toString(), if (compact) 13 else 17)
             if (!wide) Box(Modifier.background(Color(0x18FFFFFF),CircleShape).border(1.dp,Color(0x33FFE0A3),CircleShape)
                 .padding(horizontal = 8.dp,vertical = 3.dp)) {
-                Txt(if (available) "OPEN" else "КАТАЛОГ",15,FontWeight.Bold,Color(0xFFFFE0B0))
+                Txt(title.catalogProvider ?: if (available) "OPEN" else "КАТАЛОГ",15,FontWeight.Bold,Color(0xFFFFE0B0))
             }
         }
         if (available && title.quality() == "4K*") Box(Modifier.align(Alignment.TopEnd).padding(9.dp)
@@ -1272,4 +1357,596 @@ private fun Details(item: RatedTitle, playable: Boolean, favorite: Boolean, only
         onDispose { android.util.Log.i("CINEBARMIX", "DETAIL_CLOSE") }
     }
     LaunchedEffect(Unit) { first.requestFocus() }
+}
+
+@Composable
+private fun OnlinePanel(anime: Boolean, lead: FocusRequester, nav: FocusRequester, onlyUhd: Boolean,
+                        cache: Map<String, List<OnlineCard>>, store: (OnlineFeed, List<OnlineCard>) -> Unit,
+                        favorites: Set<String>, marked: List<OnlineCard>, showChannels: () -> Unit, addPage: (List<OnlineCard>) -> Unit, open: (OnlineCard) -> Unit) {
+    val feeds = if (anime) listOf(aniFeed) else rtFeeds
+    var feed by remember { mutableStateOf(feeds.first()) }
+    var marksOnly by remember { mutableStateOf(false) }
+    var selection by remember { mutableStateOf<OnlineShelf?>(null) }
+    var choosing by remember { mutableStateOf(false) }
+    var videoSearch by remember { mutableStateOf(false) }
+    var filterOpen by remember { mutableStateOf(false) }
+    val references = remember { mutableMapOf<String, List<AnimeOption>>() }
+    val browse = remember { FocusRequester() }
+    val marksButton = remember { FocusRequester() }
+    var refresh by remember { mutableIntStateOf(0) }
+
+    Spacer(Modifier.height(24.dp))
+    Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+        feeds.forEachIndexed { index, option ->
+            GlassButton(option.label, Modifier.size(244.dp, 66.dp)
+                .then(if (index == 0) Modifier.focusRequester(lead).focusProperties { left = nav } else Modifier),
+                primary = selection == null && !marksOnly && option == feed) {
+                selection = null; marksOnly = false; feed = option; refresh = 0
+            }
+        }
+        GlassButton("Закладки", Modifier.size(200.dp, 66.dp).focusRequester(marksButton),
+            primary = marksOnly) { selection = null; marksOnly = true }
+        GlassButton("Обновить", Modifier.size(200.dp, 66.dp)) { marksOnly = false; refresh++ }
+    }
+    Spacer(Modifier.height(16.dp))
+    if (onlyUhd) {
+        Txt("Для этой ленты качество 4K не подтверждено. Отключи «Только 4K» в настройках.", 22)
+        return
+    }
+    Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+        GlassButton(if (anime) "Весь каталог" else "Подборки · ${feed.label}",
+            Modifier.size(345.dp, 62.dp).focusRequester(browse), primary = selection != null) {
+            if (anime) { marksOnly = false; selection = OnlineShelf("Все релизы", "") }
+            else choosing = true
+        }
+        if (!anime) GlassButton("Мои каналы", Modifier.size(240.dp, 62.dp), click = showChannels)
+        if (!anime) GlassButton("Искать в RUTUBE", Modifier.size(300.dp, 62.dp),
+            primary = selection?.videoQuery != null) { videoSearch = true }
+        if (anime) {
+            GlassButton("Искать в AniLiberty", Modifier.size(300.dp, 62.dp)) { choosing = true }
+            val count = selection?.filters?.size ?: 0
+            GlassButton(if (count == 0) "Фильтры" else "Фильтры · $count",
+                Modifier.size(230.dp, 62.dp), primary = count > 0) { filterOpen = true }
+        }
+    }
+    if (filterOpen) AnimeFilters(selection?.filters.orEmpty(), references, { filterOpen = false }) { draft ->
+        marksOnly = false
+        selection = (selection ?: OnlineShelf("Все релизы", "")).copy(filters = draft)
+        filterOpen = false
+    }
+    Spacer(Modifier.height(12.dp))
+    if (choosing || videoSearch) CatalogPicker(feed, selection, videoSearch, {
+        choosing = false
+        videoSearch = false
+    }) {
+        videoSearch = false
+        marksOnly = false
+        selection = it
+        choosing = false
+    }
+    val shelf = selection
+    if (shelf != null) {
+        BackHandler(!choosing && !filterOpen && !videoSearch) { selection = null; browse.requestFocus() }
+        key(feed, shelf, refresh) { BrowsePages(feed, shelf, nav, favorites, addPage, open) {
+            selection = null
+            browse.requestFocus()
+        } }
+        return
+    }
+    key(feed, refresh, marksOnly) {
+        val cards = if (marksOnly) marked.filter { it.anime == anime } else cache[feed.slug].orEmpty()
+        var status by remember { mutableStateOf("Загрузка…") }
+        LaunchedEffect(Unit) {
+            if (marksOnly) return@LaunchedEffect
+            if (refresh == 0 && cards.isNotEmpty()) {
+                status = "Сохранённая подборка · ${cards.size}     Обновить — загрузить новые данные"
+                return@LaunchedEffect
+            }
+            try {
+                val fresh = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { OnlineCatalog.load(feed) }
+                store(feed, fresh)
+                status = if (fresh.isEmpty()) "Нет подходящих записей" else "Карточек · ${fresh.size}     OK · Подробнее"
+            } catch (e: kotlinx.coroutines.CancellationException) { throw e }
+              catch (_: Exception) { status = "Не удалось загрузить каталог. Проверь сеть и нажми «Обновить»." }
+        }
+        if (marksOnly) {
+            LaunchedEffect(cards.size) { if (cards.isEmpty()) marksButton.requestFocus() }
+            Txt(if (cards.isEmpty()) "Выбери серию и нажми OK, чтобы добавить закладку" else "С закладками · ${cards.size}",
+                22, color = Muted)
+        } else Txt(status, 22, color = Muted)
+        Spacer(Modifier.height(16.dp))
+        OnlineRows(cards, nav, favorites, open)
+    }
+}
+
+@Composable
+private fun OnlineRows(cards: List<OnlineCard>, nav: FocusRequester, favorites: Set<String>, open: (OnlineCard) -> Unit) {
+    LazyColumn(Modifier.width(1410.dp).height(600.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        itemsIndexed(cards, key = { _, card -> card.key }) { _, card ->
+            GlassButton((if (card.key in favorites) "♥  " else "") + card.name + "   ·   " + card.info,
+                Modifier.fillMaxWidth().height(78.dp).focusProperties { left = nav }) { open(card) }
+        }
+    }
+}
+
+@Composable
+private fun AnimeFilters(current: Map<AnimeField, AnimeOption>, cache: MutableMap<String, List<AnimeOption>>,
+                         close: () -> Unit, apply: (Map<AnimeField, AnimeOption>) -> Unit) {
+    var draft by remember { mutableStateOf(current) }
+    var page by remember { mutableStateOf<AnimeField?>(null) }
+    var previous by remember { mutableStateOf(AnimeField.GENRE) }
+    fun back() {
+        if (page == null) close() else page = null
+    }
+    key(page) {
+        val target = remember { FocusRequester() }
+        Modal(::back) {
+            val field = page
+            if (field == null) {
+                Txt("Фильтры AniLiberty", 24, FontWeight.Bold)
+                for (entry in AnimeField.values()) {
+                    val value = draft[entry]
+                    Choice(entry.label + " · " + (value?.label ?: "Без ограничений"), value != null,
+                        Modifier.fillMaxWidth().then(if (entry == previous) Modifier.focusRequester(target) else Modifier)) {
+                        previous = entry
+                        page = entry
+                    }
+                }
+                Choice("Сбросить всё", modifier = Modifier.fillMaxWidth()) { draft = emptyMap() }
+                GlassButton("Применить", Modifier.fillMaxWidth().height(56.dp), primary = true) {
+                    apply(draft.orderedYears())
+                }
+            } else {
+                var options by remember { mutableStateOf(cache[field.reference]) }
+                var failed by remember { mutableStateOf(false) }
+                var attempt by remember { mutableIntStateOf(0) }
+                LaunchedEffect(attempt) {
+                    if (options != null) return@LaunchedEffect
+                    failed = false
+                    try {
+                        val values = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                            OnlineCatalog.options(field)
+                        }
+                        if (values.isEmpty()) failed = true else {
+                            cache[field.reference] = values
+                            options = values
+                        }
+                    } catch (e: kotlinx.coroutines.CancellationException) { throw e }
+                      catch (_: Exception) { failed = true }
+                }
+                Txt(field.label, 24, FontWeight.Bold)
+                Choice("Без ограничений", draft[field] == null, Modifier.fillMaxWidth().focusRequester(target)) {
+                    draft = draft - field
+                    page = null
+                }
+                if (failed) Choice("Не удалось загрузить · Повторить", modifier = Modifier.fillMaxWidth()) {
+                    target.requestFocus()
+                    attempt++
+                } else if (options == null) Txt("Загрузка…", 18, color = Muted)
+                for (option in options.orEmpty()) {
+                    Choice(option.label, option.value == draft[field]?.value, Modifier.fillMaxWidth()) {
+                        draft = draft + (field to option)
+                        page = null
+                    }
+                }
+            }
+            LaunchedEffect(Unit) { target.requestFocus() }
+        }
+    }
+}
+
+@Composable
+private fun CatalogPicker(feed: OnlineFeed, selected: OnlineShelf?, videoSearch: Boolean, close: () -> Unit, choose: (OnlineShelf) -> Unit) {
+    val first = remember { FocusRequester() }
+    if (feed == aniFeed || videoSearch) {
+        var query by remember { mutableStateOf(if (videoSearch) selected?.videoQuery.orEmpty() else selected?.url.orEmpty()) }
+        fun submit() {
+            val text = query.trim()
+            if (videoSearch) {
+                if (text.isNotBlank()) choose(OnlineShelf(text, "", videoQuery = text))
+                return
+            }
+            choose(OnlineShelf(text.ifBlank { "Все релизы" }, text, selected?.filters.orEmpty()))
+        }
+        Modal(close) {
+            Txt(if (videoSearch) "Поиск видео на RUTUBE" else "Поиск по всему каталогу AniLiberty", 22, FontWeight.Bold)
+            BasicTextField(query, { query = it.take(120) },
+                Modifier.fillMaxWidth().focusRequester(first).background(Panel, Tile).padding(16.dp)
+                    .semantics { contentDescription = if (videoSearch) "Название видео или канала" else "Название аниме" },
+                singleLine = true, textStyle = androidx.compose.ui.text.TextStyle(color = Color.White, fontSize = 21.sp),
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                keyboardActions = androidx.compose.foundation.text.KeyboardActions(onSearch = { submit() }),
+                cursorBrush = SolidColor(Gold))
+            if (videoSearch && query.isBlank()) Txt("Введи название видео или канала", 18, color = Muted)
+            else Choice(if (query.isBlank()) "Все релизы" else "Найти", modifier = Modifier.fillMaxWidth()) { submit() }
+            LaunchedEffect(Unit) { first.requestFocus() }
+        }
+        return
+    }
+    var options by remember { mutableStateOf(emptyList<OnlineShelf>()) }
+    var status by remember { mutableStateOf("Загрузка подборок…") }
+    LaunchedEffect(feed) {
+        try {
+            options = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { OnlineCatalog.collections(feed) }
+            status = "Нет доступных подборок"
+        } catch (e: kotlinx.coroutines.CancellationException) { throw e }
+          catch (_: Exception) { status = "Подборки не загрузились. Проверь сеть." }
+    }
+    Dialog(onDismissRequest = close, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        Column(Modifier.width(620.dp).fillMaxHeight(.82f).background(Panel, Tile).padding(18.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Txt("Подборки · ${feed.label}", 23, FontWeight.Bold)
+            if (options.isEmpty()) Txt(status, 18)
+            else {
+                var entered by remember { mutableStateOf(false) }
+                LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    itemsIndexed(options, key = { _, option -> option.url }) { i, option ->
+                        Choice(option.name, selected == option, Modifier.fillMaxWidth()
+                            .then(if (i == 0) Modifier.focusRequester(first) else Modifier)) { choose(option) }
+                        if (i == 0 && !entered) LaunchedEffect(Unit) { first.requestFocus(); entered = true }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun BrowsePages(feed: OnlineFeed, shelf: OnlineShelf, nav: FocusRequester, favorites: Set<String>,
+                        addPage: (List<OnlineCard>) -> Unit, open: (OnlineCard) -> Unit, leave: () -> Unit) {
+    val anime = feed == aniFeed
+    var path by remember { mutableStateOf(listOf(if (anime || shelf.videoQuery != null || shelf.channelId != null) "1" else shelf.url)) }
+    var requested by remember { mutableStateOf<List<String>?>(path) }
+    var page by remember { mutableStateOf<CatalogPage?>(null) }
+    var failed by remember { mutableStateOf(false) }
+    LaunchedEffect(requested) {
+        val target = requested ?: return@LaunchedEffect
+        failed = false
+        try {
+            val data = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                if (anime) OnlineCatalog.catalogPage(shelf.url, target.last().toInt(), shelf.filters)
+                else if (shelf.channelId != null) OnlineCatalog.channelPage(shelf.channelId, target.last().toInt())
+                else if (shelf.videoQuery != null) OnlineCatalog.videoSearch(shelf.videoQuery, target.last().toInt())
+                else OnlineCatalog.shelfPage(feed, target.last())
+            }
+            addPage(data.cards)
+            path = target
+            page = data
+        } catch (e: kotlinx.coroutines.CancellationException) { throw e }
+          catch (_: Exception) { failed = true }
+        requested = null
+    }
+    val next = page?.next?.takeUnless { it in path }
+    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+        GlassButton(if (path.size > 1) "← Назад" else if (shelf.channelId != null) "Закрыть" else "К разделу", Modifier.size(175.dp, 56.dp)) {
+            if (path.size == 1) leave() else if (requested == null) requested = path.dropLast(1)
+        }
+        GlassButton(when {
+            requested != null -> "Загрузка…"
+            next != null -> "Далее →"
+            path.size > 1 -> "В начало"
+            else -> "Обновить"
+        }, Modifier.size(175.dp, 56.dp), primary = next != null) {
+            if (requested == null) requested = if (next != null) path + next else path.take(1)
+        }
+        Txt(when {
+            failed -> "Ошибка загрузки. Повтори переход или нажми «Обновить»."
+            requested != null -> "Загрузка…"
+            else -> "${shelf.name} · Стр. ${path.size} · " +
+                if (page?.cards.isNullOrEmpty()) "Ничего не найдено" else "Записей: ${page?.total ?: page?.cards?.size}"
+        }, 19, color = Muted)
+    }
+    Spacer(Modifier.height(12.dp))
+    key(path) {
+        val cards = page?.cards.orEmpty()
+        if (shelf.videoQuery != null && cards.isNotEmpty()) VideoResults(cards, nav, favorites, open)
+        else OnlineRows(cards, nav, favorites, open)
+    }
+}
+
+@Composable
+private fun VideoResults(cards: List<OnlineCard>, nav: FocusRequester, favorites: Set<String>, open: (OnlineCard) -> Unit) {
+    var filter by remember(cards) { mutableStateOf(VideoFilter()) }
+    var selecting by remember { mutableStateOf(false) }
+    val channels = remember(cards) {
+        cards.filter { it.channelId != null && it.channel != null }.groupBy { it.channelId }
+            .values.sortedByDescending { it.size }
+    }
+    val results = remember(cards, filter) { cards.filter(filter::matches) }
+    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (channels.isNotEmpty()) {
+            val channel = channels.firstOrNull { it.first().channelId == filter.channelId }?.first()?.channel
+            GlassButton(channel?.take(28) ?: "Все каналы", Modifier.size(410.dp, 56.dp),
+                primary = channel != null) { selecting = true }
+        }
+        listOf(0, 20, 40, 90).forEach { minutes ->
+            Choice(if (minutes == 0) "Любая длина" else "От $minutes мин", filter.minutes == minutes) {
+                filter = filter.copy(minutes = minutes)
+            }
+        }
+        Txt("На странице · ${results.size}", 18, color = Muted)
+    }
+    if (selecting) Modal({ selecting = false }) {
+        val first = remember { FocusRequester() }
+        Txt("Каналы на этой странице", 20, FontWeight.Bold)
+        Choice("Все каналы", filter.channelId == null, Modifier.fillMaxWidth().focusRequester(first)) {
+            filter = filter.copy(channelId = null)
+            selecting = false
+        }
+        LaunchedEffect(Unit) { first.requestFocus() }
+        for (group in channels) {
+            val card = group.first()
+            Choice("${card.channel} · ${group.size}", card.channelId == filter.channelId, Modifier.fillMaxWidth()) {
+                filter = filter.copy(channelId = card.channelId)
+                selecting = false
+            }
+        }
+    }
+    Spacer(Modifier.height(10.dp))
+    if (results.isEmpty()) Txt("Сними ограничение по длительности или выбери другой канал.", 18)
+    else key(filter) { OnlineRows(results, nav, favorites, open) }
+}
+
+@Composable
+private fun ChannelList(channels: List<RutubeChannel>, close: () -> Unit, select: (RutubeChannel) -> Unit) {
+    Modal(close) {
+        val first = remember { FocusRequester() }
+        Txt("Мои каналы · RUTUBE", 24, FontWeight.Bold)
+        GlassButton("Назад", Modifier.size(170.dp, 54.dp).focusRequester(first), click = close)
+        LaunchedEffect(channels.size) { first.requestFocus() }
+        if (channels.isEmpty()) Text("Открой видео на RUTUBE, выбери канал и нажми «Сохранить канал».",
+            color = Color.White, fontSize = 18.sp)
+        for (entry in channels) key(entry.id) {
+            Choice(entry.name, modifier = Modifier.fillMaxWidth()) { select(entry) }
+        }
+    }
+}
+
+@Composable
+private fun ChannelPanel(channel: RutubeChannel, saved: Boolean, favorites: Set<String>, later: Set<String>,
+                         save: () -> Unit, favorite: (OnlineCard) -> Unit, watchLater: (OnlineCard) -> Unit,
+                         close: () -> Unit) {
+    var selected by remember(channel.id) { mutableStateOf<OnlineCard?>(null) }
+    val first = remember { FocusRequester() }
+    Dialog(onDismissRequest = close, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        Column(Modifier.fillMaxSize().background(Ink).padding(24.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                GlassButton(if (saved) "Убрать из моих" else "Сохранить канал",
+                    Modifier.size(245.dp, 56.dp).focusRequester(first), primary = saved, click = save)
+                Txt(channel.name, 24, FontWeight.Bold, lines = 2)
+            }
+            LaunchedEffect(Unit) { first.requestFocus() }
+            BrowsePages(rtSearch, OnlineShelf("Видео", "", channelId = channel.id), first, favorites,
+                {}, { selected = it }, close)
+        }
+    }
+    selected?.let { video ->
+        val dismiss = { selected = null }
+        ReleaseDetails(video, video.key in favorites, video.key in later, { favorite(video) },
+            { watchLater(video) }, {}, dismiss, dismiss)
+    }
+}
+
+@Composable
+private fun OnlineDetails(origin: OnlineCard, favorites: Set<String>, saved: Set<String>, openChannel: (RutubeChannel) -> Unit,
+                          toggle: (OnlineCard) -> Unit, toggleLater: (OnlineCard) -> Unit, close: () -> Unit) {
+    var current by remember(origin.key) { mutableStateOf(origin) }
+    var choosing by remember(origin.key) { mutableStateOf(false) }
+    var related by remember(origin.key) { mutableStateOf<List<OnlineCard>?>(null) }
+    val card = current
+    val favorite = card.key in favorites
+    val later = card.key in saved
+    fun back() {
+        if (card.key == origin.key) close() else current = origin
+    }
+    key(card.key) {
+        ReleaseDetails(card, favorite, later, { toggle(card) }, { toggleLater(card) },
+            { choosing = true }, ::back, close, openChannel)
+    }
+    if (choosing) {
+        FranchiseDialog(origin.id, card.key, related, { related = it }, { choosing = false }) { chosen ->
+            if (chosen.key != card.key) current = if (chosen.key == origin.key) origin else chosen
+            choosing = false
+        }
+    }
+}
+
+@Composable
+private fun FranchiseDialog(id: String, selected: String, cached: List<OnlineCard>?,
+                            loaded: (List<OnlineCard>) -> Unit, close: () -> Unit, choose: (OnlineCard) -> Unit) {
+    var failed by remember { mutableStateOf(false) }
+    var attempt by remember { mutableIntStateOf(0) }
+    LaunchedEffect(id, attempt) {
+        if (cached != null) return@LaunchedEffect
+        failed = false
+        try {
+            loaded(kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { OnlineCatalog.franchise(id) })
+        } catch (e: kotlinx.coroutines.CancellationException) { throw e }
+          catch (_: Exception) { failed = true }
+    }
+    Modal(close) {
+        val first = remember { FocusRequester() }
+        Txt("Сезоны и связанные релизы", 24, FontWeight.Bold)
+        GlassButton("Назад", Modifier.size(175.dp, 52.dp).focusRequester(first), click = close)
+        LaunchedEffect(Unit) { first.requestFocus() }
+        when {
+            failed -> {
+                Txt("Не удалось загрузить список релизов", 18, color = Muted)
+                Choice("Повторить") { first.requestFocus(); attempt++ }
+            }
+            cached == null -> Txt("Загрузка…", 18)
+            cached.size < 2 -> Txt("Других доступных релизов нет", 18, color = Muted)
+            else -> cached.forEach { entry ->
+                val active = entry.key == selected
+                var focused by remember { mutableStateOf(false) }
+                Column(Modifier.fillMaxWidth().onFocusChanged { focused = it.isFocused }
+                    .background(if (focused) Gold else Panel, Tile)
+                    .clickable(role = Role.Button) { choose(entry) }.padding(14.dp)) {
+                    Text((if (active) "✓  " else "") + entry.name,
+                        color = if (focused) Ink else if (active) Gold else Color.White, fontSize = 19.sp)
+                    if (entry.info.isNotBlank()) Text(entry.info, color = if (focused) Ink else Muted, fontSize = 16.sp)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ReleaseDetails(card: OnlineCard, favorite: Boolean, later: Boolean, toggle: () -> Unit,
+                           toggleLater: () -> Unit, choose: () -> Unit, back: () -> Unit, close: () -> Unit,
+                           openChannel: ((RutubeChannel) -> Unit)? = null) {
+    Modal(back) {
+        val first = remember { FocusRequester() }
+        Txt(card.name, 24, FontWeight.Bold, lines = 2)
+        Txt(listOf(card.provider, card.info).filter { it.isNotBlank() }.joinToString(" · "), 18, color = Muted)
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            GlassButton(if (favorite) "В избранном" else "В избранное",
+                Modifier.size(190.dp, 56.dp).focusRequester(first), primary = favorite, click = toggle)
+            GlassButton(if (later) "Убрать из «Позже»" else "Посмотреть позже",
+                Modifier.size(240.dp, 56.dp), primary = later, click = toggleLater)
+            GlassButton("Закрыть", Modifier.size(135.dp, 56.dp), click = close)
+        }
+        LaunchedEffect(Unit) { first.requestFocus() }
+        val context = LocalContext.current
+        val player = onlinePlayer?.takeUnless { context.getSharedPreferences("settings", 0).getBoolean("only4k", false) }
+        val play = player?.let { activity ->
+            { episode: Episode? ->
+                context.startActivity(Intent(context, activity)
+                    .putExtra("anime", card.anime)
+                    .putExtra("id", if (card.anime) card.id else episode?.key ?: card.id)
+                    .putExtra("episode", episode?.key))
+            }
+        }
+        if (play != null && !card.anime) {
+            Txt("Тестовый плеер RUTUBE · возможна реклама", 17, color = Gold)
+            if (card.seriesUrl == null) GlassButton("Смотреть", Modifier.size(220.dp, 56.dp), primary = true) { play(null) }
+        }
+        if (!card.anime && openChannel != null) RutubeChannel.from(card.channelId, card.channel)?.let { author ->
+            GlassButton("Канал · " + author.name.take(36), Modifier.fillMaxWidth().height(56.dp)) { openChannel(author) }
+        }
+        if (card.anime) GlassButton("Сезоны и связанные релизы", Modifier.size(390.dp, 54.dp), click = choose)
+        if (card.description.isNotBlank()) Text(card.description.take(500), color = Color.White, fontSize = 17.sp)
+        if (play == null) Txt("Встроенный просмотр недоступен", 17, color = Gold)
+        if (card.anime || card.seriesUrl != null) EpisodeList(card, play)
+    }
+}
+
+@Composable
+private fun EpisodeList(card: OnlineCard, play: ((Episode?) -> Unit)?) {
+    val context = LocalContext.current
+    val prefs = remember(context) { context.getSharedPreferences("episode_marks", 0) }
+    val key = card.markKey
+    var bookmark by remember(key) { mutableStateOf(prefs.getString(key, null)) }
+    var season by remember(key) { mutableStateOf<Int?>(null) }
+    val savedList = remember(key) { OnlineLibrary.markedEpisodes(prefs.getString("list/$key", null), bookmark) }
+    var entries by remember(key) { mutableStateOf(savedList) }
+    var cached by remember(key) { mutableStateOf(savedList.isNotEmpty()) }
+    var next by remember(key) { mutableStateOf(if (cached) prefs.getString("next/$key", null) else null) }
+    var pending by remember(key) { mutableStateOf(!cached) }
+    var error by remember { mutableStateOf(false) }
+    val visited = remember { mutableSetOf<String?>() }
+    var focusAfter by remember { mutableStateOf<String?>(null) }
+    fun saveMark() {
+        prefs.edit().apply {
+            putString(key, bookmark)
+            if (bookmark == null) {
+                remove("card/$key")
+                remove("list/$key")
+                remove("next/$key")
+            } else if (entries.any { it.key == bookmark }) {
+                putString("card/$key", OnlineLibrary.encode(listOf(card)))
+                putString("list/$key", OnlineLibrary.saveEpisodes(entries))
+                putString("next/$key", next)
+            }
+        }.apply()
+    }
+    var refresh by remember { mutableStateOf(false) }
+    LaunchedEffect(pending) {
+        if (!pending) return@LaunchedEffect
+        val url = if (refresh) null else next
+        try {
+            val result = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                OnlineCatalog.series(card, url)
+            }
+            if (refresh) {
+                visited.clear()
+                entries = emptyList()
+                cached = false
+            }
+            visited.add(url)
+            val added = result.entries.filter { episode -> entries.none { it.key == episode.key } }
+            if (url != null || refresh || error) focusAfter = added.firstOrNull()?.key
+            if (refresh || added.isNotEmpty()) season = null
+            entries = orderedEpisodes(entries + added)
+            next = result.next?.takeUnless { it in visited }
+            if (bookmark != null) saveMark()
+            error = false
+        } catch (e: kotlinx.coroutines.CancellationException) { throw e }
+          catch (_: Exception) { error = true }
+        pending = false
+    }
+    if (cached) Txt("Сохранённый список серий", 16, color = Muted)
+    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        if (entries.any { it.key == bookmark }) {
+            GlassButton("К закладке", Modifier.size(190.dp, 52.dp)) {
+                season = entries.firstOrNull { it.key == bookmark }?.season
+                focusAfter = bookmark
+            }
+        }
+        if (cached) GlassButton(if (refresh && pending) "Загрузка…" else "Обновить серии",
+            Modifier.size(230.dp, 52.dp)) {
+            if (!pending) {
+                refresh = true
+                pending = true
+            }
+        }
+    }
+    if (entries.isNotEmpty()) Txt(if (play == null) "OK · Поставить или снять закладку"
+        else "OK · Закладка     → · Смотреть", 16, color = Muted)
+    val seasons = remember(entries) { entries.mapNotNull { it.season }.distinct().sorted() }
+    if (seasons.isNotEmpty()) {
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Choice("Все", season == null) { season = null }
+            for (value in seasons) key(value) {
+                Choice("Сезон $value", season == value) { season = value }
+            }
+        }
+    }
+    entries.filter { season == null || it.season == season }.forEach { episode ->
+        key(episode.key) {
+            val target = remember { FocusRequester() }
+            val marked = bookmark == episode.key
+            var focus by remember { mutableStateOf(false) }
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f).focusRequester(target).onFocusChanged { focus = it.isFocused }
+                    .background(if (focus) Color(0x33FFFFFF) else Color.Transparent, RoundedCornerShape(12.dp))
+                    .clickable(role = Role.Button) {
+                        bookmark = if (marked) null else episode.key
+                        saveMark()
+                    }.padding(12.dp)) {
+                    Text((if (marked) "★  " else "") + episode.label, color = if (focus || marked) Gold else Color.White, fontSize = 18.sp)
+                    if (episode.details.isNotBlank()) Txt(episode.details, 16, color = Muted)
+                }
+                if (play != null) GlassButton("Смотреть", Modifier.size(160.dp, 52.dp)) { play(episode) }
+            }
+            if (focusAfter == episode.key) LaunchedEffect(Unit) {
+                target.requestFocus()
+                focusAfter = null
+            }
+        }
+    }
+    if (error) Txt("Не удалось загрузить список серий", 16, color = Muted)
+    if (next != null || error || pending) {
+        GlassButton(when {
+            pending -> "Загрузка…"
+            error -> "Повторить"
+            else -> "Ещё серии"
+        }, Modifier.size(230.dp, 56.dp)) {
+            if (!pending) {
+                if (!error) refresh = false
+                pending = true
+            }
+        }
+    } else if (entries.isEmpty()) Txt("Нет доступных серий", 17)
 }
