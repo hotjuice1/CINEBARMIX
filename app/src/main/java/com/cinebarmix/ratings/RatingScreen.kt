@@ -1813,14 +1813,18 @@ private fun ReleaseDetails(card: OnlineCard, favorite: Boolean, later: Boolean, 
         }
         LaunchedEffect(Unit) { first.requestFocus() }
         val context = LocalContext.current
-        val player = onlinePlayer?.takeUnless { context.getSharedPreferences("settings", 0).getBoolean("only4k", false) }
+        val only4k = context.getSharedPreferences("settings", 0).getBoolean("only4k", false)
+        val player = when {
+            only4k -> null
+            card.anime -> AnimePlayerActivity::class.java
+            else -> onlinePlayer
+        }
         val play = player?.let { activity ->
             { episode: Episode?, episodes: List<Episode> ->
                 context.startActivity(Intent(context, activity)
                     .putExtra("historyCard", OnlineLibrary.encode(listOf(card)))
                     .putExtra("title", card.name.take(200))
                     .putExtra("subtitle", listOfNotNull(card.provider, episode?.label?.take(160)).joinToString(" · "))
-                    .putExtra("anime", card.anime)
                     .putExtra("id", if (card.anime) card.id else episode?.key ?: card.id)
                     .putExtra("episode", episode?.key).apply {
                         if (!card.anime && episode != null && episodes.size > 1) {
@@ -1855,7 +1859,8 @@ private fun ReleaseDetails(card: OnlineCard, favorite: Boolean, later: Boolean, 
         }
         if (card.anime) GlassButton("Сезоны и связанные релизы", Modifier.size(390.dp, 54.dp), click = choose)
         if (card.description.isNotBlank()) Text(card.description.take(500), color = Color.White, fontSize = 17.sp)
-        if (play == null) Txt("Встроенный просмотр недоступен", 17, color = Gold)
+        if (play == null) Txt(if (only4k) "Для просмотра отключи «Только 4K» в настройках."
+            else "Просмотр RUTUBE доступен в Player Preview", 17, color = Gold)
         if (card.anime || card.seriesUrl != null) EpisodeList(card, play)
     }
 }

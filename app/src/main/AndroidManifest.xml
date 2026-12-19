@@ -6,6 +6,7 @@
         android:icon="@drawable/banner" android:banner="@drawable/banner"
         android:theme="@android:style/Theme.Material.NoActionBar.Fullscreen"
         android:usesCleartextTraffic="false">
+        <activity android:name=".AnimePlayerActivity" android:exported="false"/>
         <activity android:name=".PlayerActivity" android:exported="false"/>
         <activity android:name=".MainActivity" android:exported="true">
             <intent-filter>
