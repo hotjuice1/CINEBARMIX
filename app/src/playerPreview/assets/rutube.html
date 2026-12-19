@@ -22,6 +22,9 @@ button { min-width:48px; min-height:46px; border-radius:999px; padding:0 12px; c
 button:hover { background:#ffffff24; border-color:#ffc66b88; box-shadow:0 0 14px #f4a52c40 }
 button.selected,button:focus-visible { background:linear-gradient(125deg,#f8fbff,#d4dfef 52%,#eff4ff); color:#161b24; border-color:#ffffff90; outline:none; text-shadow:none }
 @media(max-width:700px) { button { min-width:36px; padding:0 5px; font-size:15px } }
+button:not([hidden]) { display:inline-flex; align-items:center; justify-content:center; gap:7px }
+button svg { width:clamp(24px,2.4vw,52px); height:clamp(24px,2.4vw,52px); flex:none }
+button[aria-pressed=false] svg:nth-child(2),button[aria-pressed=true] svg:first-child { display:none }
 button:last-child { margin-left:auto }
 #overlay:not(.idle) button,#overlay:not(.idle) input { pointer-events:auto }
 </style>
@@ -32,12 +35,12 @@ button:last-child { margin-left:auto }
 <footer>
 <div class="row"><input type="range" min="0" max="1000" value="0" aria-label="Перемотка" disabled><time>0:00</time></div>
 <div class="row">
-<button data-key="toggle" aria-label="Воспроизведение">▶</button>
-<button data-key="left" aria-label="Назад на 10 секунд">↶ 10</button>
-<button data-key="right" aria-label="Вперёд на 10 секунд">10 ↷</button>
-<button data-key="episodes" hidden>Серии</button>
-<button data-key="advance" aria-label="Следующая серия" hidden>▶▏</button>
-<button data-key="quality" aria-label="Управление RUTUBE">RUTUBE ⚙</button>
+<button data-key="toggle" aria-pressed="false" aria-label="Воспроизведение"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M5 3.5 21 12 5 20.5Z"/></svg><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M5 4h5v16H5zM14 4h5v16h-5z"/></svg></button>
+<button data-key="left" aria-label="Назад на 10 секунд"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 10a8 8 0 1 1 15 4M4 4v6h6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><text x="12" y="21" font-size="10" font-weight="800" text-anchor="middle" fill="currentColor">10</text></svg></button>
+<button data-key="right" aria-label="Вперёд на 10 секунд"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20 10a8 8 0 1 0-15 4M20 4v6h-6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><text x="12" y="21" font-size="10" font-weight="800" text-anchor="middle" fill="currentColor">10</text></svg></button>
+<button data-key="episodes" hidden><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M7 3h15v14h-3V6H7zM2 8h15v13H2z"/></svg>Серии</button>
+<button data-key="advance" aria-label="Следующая серия" hidden><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M3 4 17 12 3 20ZM18 4h3v16h-3z"/></svg></button>
+<button data-key="quality" aria-label="Управление RUTUBE"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="m10 2 4 0 .7 3 2 .9 2.7-1.6 2 3.4-2.2 2.1.2 2.4 2.6 1.8-2 3.5-3.1-1-2 1.2-.5 3.3h-4l-.7-3.2-2-1.1-3 1-2-3.5 2.4-2-.1-2.4L2.5 7.7l2-3.4 2.9 1.5 2-.9z" fill-rule="evenodd"/><circle cx="12" cy="12" r="3.3" fill="#222"/></svg>RUTUBE</button>
 </div>
 </footer>
 </div>
@@ -83,7 +86,7 @@ function draw() {
     if (!dragging && !slider.disabled) slider.value = Math.round(position * 1000 / duration);
     const time = dragging ? slider.value * duration / 1000 : position;
     clock.textContent = format(time) + (duration ? ' / ' + format(duration) : '');
-    buttons[0].textContent = playing ? 'Ⅱ' : '▶';
+    buttons[0].setAttribute('aria-pressed', String(playing));
     buttons[0].setAttribute('aria-label', playing ? 'Пауза' : 'Воспроизведение');
 }
 function select(index) {

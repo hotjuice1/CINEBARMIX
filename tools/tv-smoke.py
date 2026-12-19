@@ -137,14 +137,37 @@ def paused_position(step, size, expected=None):
     raise RuntimeError(f"{step}: expected paused video panel at {expected}s")
 
 
+def check_clean_pause(step):
+    deadline = time.monotonic() + 25
+    while time.monotonic() < deadline:
+        xml = read_ui(step, "/sdcard/clean-pause.xml", deadline)
+        try:
+            root = ET.fromstring(xml)
+        except ET.ParseError:
+            continue
+        labels = [node.get("text", "") for node in root.iter("node") if node.get("package") == APP]
+        if (any(label.startswith("Пауза") for label in labels)
+                and any(re.match(r"\d+:\d{2} / ", label) for label in labels)
+                and "Пропущено кадров" not in xml):
+            print(f"{step}: clean pause with timeline")
+            return
+        time.sleep(1)
+    raise RuntimeError(f"{step}: expected pause with timeline and no diagnostics")
+
+
 def check_controls(size, manual_fhd=False):
     press("DPAD_CENTER")
+    check_clean_pause("default-pause")
+    press("INFO")
     initial = paused_position("paused", size)
+    press("INFO")
+    check_clean_pause("info-closed")
     press("DPAD_UP")
     expect_focus("tracks-open", "Дорожки и качество")
     with (RESULTS / "tracks-open.png").open("wb") as screenshot:
         subprocess.run(["adb", "exec-out", "screencap", "-p"], stdout=screenshot, check=True, timeout=20)
     press("BACK")
+    press("INFO")
     paused_position("tracks-closed", size, initial)
     press("DPAD_DOWN")
     press("DPAD_UP")

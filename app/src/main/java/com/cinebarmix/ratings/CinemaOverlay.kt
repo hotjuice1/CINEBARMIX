@@ -34,6 +34,7 @@ internal class CinemaOverlay(
     title: String,
     subtitle: String,
     multipleEpisodes: Boolean = false,
+    diagnostics: Boolean = false,
     private val command: (Int) -> Unit
 ) : FrameLayout(activity) {
     private val density = resources.displayMetrics.density
@@ -64,11 +65,16 @@ internal class CinemaOverlay(
         gravity = Gravity.CENTER
     }
 
-    private fun button(name: String, caption: String, key: Int) = label(17).apply {
+    private var playingIcon = false
+
+    private fun button(name: String, caption: String, key: Int, icon: Int = 0) = label(17).apply {
+        if (icon != 0) setCompoundDrawablesRelativeWithIntrinsicBounds(icon, 0, 0, 0)
+        compoundDrawablePadding = if (caption.isEmpty()) 0 else dp(7)
+        compoundDrawableTintList = ColorStateList.valueOf(Color.WHITE)
         text = caption
         contentDescription = name
         typeface = Typeface.DEFAULT_BOLD
-        setPadding(dp(10), 0, dp(10), 0)
+        setPadding(dp(11), 0, dp(11), 0)
         minWidth = dp(48)
         setOnClickListener {
             wake()
@@ -130,15 +136,16 @@ internal class CinemaOverlay(
         time.fontFeatureSettings = "'tnum'"
         timeline.addView(time)
         bottom.addView(timeline, -1, -2)
-        toggle = button("Воспроизведение", "▶", KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE)
-        button("Назад на 10 секунд", "↶ 10", KeyEvent.KEYCODE_MEDIA_REWIND)
-        button("Вперёд на 10 секунд", "10 ↷", KeyEvent.KEYCODE_MEDIA_FAST_FORWARD)
+        toggle = button("Воспроизведение", "", KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, R.drawable.cinema_play)
+        button("Назад на 10 секунд", "", KeyEvent.KEYCODE_MEDIA_REWIND, R.drawable.cinema_back)
+        button("Вперёд на 10 секунд", "", KeyEvent.KEYCODE_MEDIA_FAST_FORWARD, R.drawable.cinema_forward)
         next = if (multipleEpisodes) {
-            button("Серии", "Серии", KeyEvent.KEYCODE_GUIDE)
-            button("Следующая серия", "▶▏", KeyEvent.KEYCODE_MEDIA_NEXT)
+            button("Серии", "Серии", KeyEvent.KEYCODE_GUIDE, R.drawable.cinema_episodes)
+            button("Следующая серия", "", KeyEvent.KEYCODE_MEDIA_NEXT, R.drawable.cinema_next)
         } else null
         bar.addView(View(context), LinearLayout.LayoutParams(0, 1, 1f))
-        menu = button("Дорожки и качество", "Дорожки", KeyEvent.KEYCODE_MENU)
+        if (diagnostics) button("Диагностика", "Инфо", KeyEvent.KEYCODE_INFO)
+        menu = button("Дорожки и качество", "Дорожки", KeyEvent.KEYCODE_MENU, R.drawable.cinema_quality)
         bottom.addView(bar, -1, -2)
         addView(bottom, LayoutParams(-1, -2, Gravity.BOTTOM))
         setOnClickListener { if (showing && current?.isPlaying == true) hide() else wake() }
@@ -171,6 +178,7 @@ internal class CinemaOverlay(
             control.isSelected = i == index
             control.background = if (i == index) cinemaFocus(dp(24).toFloat()) else null
             control.setTextColor(if (i == index) 0xFF161B24.toInt() else Color.WHITE)
+            control.compoundDrawableTintList = ColorStateList.valueOf(control.currentTextColor)
             control.setShadowLayer(if (i == index) 0f else dp(5).toFloat(), 0f, 2f, Color.BLACK)
         }
         if (index >= 0) controls[index].sendAccessibilityEvent(android.view.accessibility.AccessibilityEvent.TYPE_VIEW_SELECTED)
@@ -261,7 +269,11 @@ internal class CinemaOverlay(
         menu.text = menuLabel
         menu.contentDescription = if (menuLabel.endsWith("p")) "Качество · $menuLabel" else menuLabel
         val playing = player.playWhenReady && player.playbackState != Player.STATE_ENDED
-        toggle.text = if (playing) "Ⅱ" else "▶"
+        if (playing != playingIcon) {
+            playingIcon = playing
+            val icon = if (playing) R.drawable.cinema_pause else R.drawable.cinema_play
+            toggle.setCompoundDrawablesRelativeWithIntrinsicBounds(icon, 0, 0, 0)
+        }
         toggle.contentDescription = if (playing) "Пауза" else "Воспроизведение"
         seek.isEnabled = player.isCurrentMediaItemSeekable && player.duration > 0
         if (!dragging) {

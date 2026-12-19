@@ -39,6 +39,7 @@ class PlayerActivity : ComponentActivity() {
     private var trackDialog: Dialog? = null
     private var session: Job? = null
     private var player: ExoPlayer? = null
+    private var diagnostics = false
     private var autoplay = true
     private var startOver = false
 
@@ -54,7 +55,7 @@ class PlayerActivity : ComponentActivity() {
             setOnKeyListener { _, _, event -> handleRemote(event) }
         }
         video.setBackgroundColor(Color.BLACK)
-        panel = CinemaOverlay(this, movie?.name.orEmpty(), movie?.original.orEmpty()) { key ->
+        panel = CinemaOverlay(this, movie?.name.orEmpty(), movie?.original.orEmpty(), diagnostics = true) { key ->
             handleRemote(KeyEvent(KeyEvent.ACTION_DOWN, key))
         }
         setContentView(FrameLayout(this).apply {
@@ -242,6 +243,7 @@ class PlayerActivity : ComponentActivity() {
                 if (engine.attempt == 1) "Загрузка…" else "Загрузка другого источника…"
             else -> "Просмотр"
         }
+        if (!diagnostics) return if (label == "Просмотр") source.attribution else "$label\n${source.attribution}"
         val dimensions = engine.dimensions
         val stats = if (dimensions == null) "" else
             "\n${dimensions.first} × ${dimensions.second}  ·  ${p.codec()}  ·  Пропущено кадров: ${p.dropped() ?: "—"}"
@@ -321,7 +323,8 @@ class PlayerActivity : ComponentActivity() {
             KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_MEDIA_FAST_FORWARD ->
                 if (down && current.isCurrentMediaItemSeekable) current.seekTo(current.currentPosition + 10_000)
             KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_MENU -> if (press) openTracks(current)
-            KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_INFO -> Unit
+            KeyEvent.KEYCODE_INFO -> if (press) diagnostics = !diagnostics
+            KeyEvent.KEYCODE_DPAD_DOWN -> Unit
             else -> return false
         }
         panel.wake()
