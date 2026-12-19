@@ -2,9 +2,6 @@ package com.cinebarmix.ratings
 
 import android.app.Dialog
 import android.graphics.Color
-import android.widget.Toast
-import androidx.media3.common.TrackSelectionOverride
-import androidx.media3.ui.DefaultTrackNameProvider
 import android.os.Bundle
 import android.os.SystemClock.elapsedRealtime
 import android.text.format.DateUtils
@@ -39,12 +36,14 @@ class PlayerActivity : ComponentActivity() {
     private var trackDialog: Dialog? = null
     private var session: Job? = null
     private var player: ExoPlayer? = null
+    private var volume = 100
     private var diagnostics = false
     private var autoplay = true
     private var startOver = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        volume = savedInstanceState?.getInt("volume", 100) ?: 100
         autoplay = savedInstanceState?.getBoolean("autoplay", true) ?: true
         startOver = savedInstanceState?.getBoolean("startOver") ?: intent.getBooleanExtra("startOver", false)
         video = PlayerView(this).apply {
@@ -55,7 +54,7 @@ class PlayerActivity : ComponentActivity() {
             setOnKeyListener { _, _, event -> handleRemote(event) }
         }
         video.setBackgroundColor(Color.BLACK)
-        panel = CinemaOverlay(this, movie?.name.orEmpty(), movie?.original.orEmpty(), diagnostics = true) { key ->
+        panel = CinemaOverlay(this, movie?.name.orEmpty(), movie?.original.orEmpty(), diagnostics = true, volumeControl = ::showVolume) { key ->
             handleRemote(KeyEvent(KeyEvent.ACTION_DOWN, key))
         }
         setContentView(FrameLayout(this).apply {
@@ -111,6 +110,7 @@ class PlayerActivity : ComponentActivity() {
             .build()
         player = current
         try {
+            current.volume = volume / 100f
             video.player = current
             current.setAudioAttributes(AudioAttributes.DEFAULT, true)
             current.setHandleAudioBecomingNoisy(true)
@@ -256,43 +256,25 @@ class PlayerActivity : ComponentActivity() {
         panel.message(message)
     }
 
-    private fun openTracks(current: ExoPlayer) {
+    private fun openTracks(current: ExoPlayer, captionsOnly: Boolean = false) {
         if (trackDialog != null || isFinishing) return
-        val groups = current.currentTracks.groups
-        val names = DefaultTrackNameProvider(resources)
-        val types = mapOf(TrackKind.VIDEO to C.TRACK_TYPE_VIDEO, TrackKind.AUDIO to C.TRACK_TYPE_AUDIO,
-            TrackKind.TEXT to C.TRACK_TYPE_TEXT)
-        val tracks = mutableListOf<TrackChoice>()
-        groups.forEachIndexed { g, group ->
-            val kind = types.entries.firstOrNull { it.value == group.type }?.key ?: return@forEachIndexed
-            for (i in 0 until group.length) {
-                if (!group.isTrackSupported(i)) continue
-                tracks += TrackChoice(kind, names.getTrackName(group.getTrackFormat(i)), g, i, group.isTrackSelected(i))
+        trackDialog = cinemaTracks(current, panel.menuInsetPx, captionsOnly) { player === current }
+        restoreControls()
+    }
+
+    private fun showVolume() {
+        val current = player ?: return
+        if (trackDialog != null || isFinishing) return
+        trackDialog = cinemaVolume(volume, panel.menuInsetPx) { value ->
+            if (player === current) {
+                volume = value
+                current.volume = value / 100f
             }
         }
-        val entries = trackMenu(tracks)
-        if (entries.isEmpty()) {
-            Toast.makeText(this, "Дорожки пока недоступны", Toast.LENGTH_SHORT).show()
-            return
-        }
-        trackDialog = cinemaMenu("Дорожки и качество", entries.map { it.label },
-            entries.indexOfFirst { it.choice?.selected == true }, bottomInsetPx = panel.menuInsetPx) { index ->
-            if (player !== current) return@cinemaMenu
-            val entry = entries[index]
-            val type = types.getValue(entry.kind)
-            val params = current.trackSelectionParameters.buildUpon()
-                .clearOverridesOfType(type)
-                .setTrackTypeDisabled(type, entry.kind == TrackKind.TEXT && entry.choice == null)
-            entry.choice?.let { choice ->
-                val group = groups[choice.group].mediaTrackGroup
-                if (current.currentTracks.groups.none { it.mediaTrackGroup == group && it.isTrackSupported(choice.index) }) {
-                    Toast.makeText(this, "Список дорожек изменился", Toast.LENGTH_SHORT).show()
-                    return@cinemaMenu
-                }
-                params.setOverrideForType(TrackSelectionOverride(group, choice.index))
-            }
-            current.trackSelectionParameters = params.build()
-        }
+        restoreControls()
+    }
+
+    private fun restoreControls() {
         trackDialog?.setOnDismissListener {
             if (trackDialog === it) {
                 trackDialog = null
@@ -323,6 +305,7 @@ class PlayerActivity : ComponentActivity() {
             KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_MEDIA_FAST_FORWARD ->
                 if (down && current.isCurrentMediaItemSeekable) current.seekTo(current.currentPosition + 10_000)
             KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_MENU -> if (press) openTracks(current)
+            KeyEvent.KEYCODE_CAPTIONS -> if (press) openTracks(current, captionsOnly = true)
             KeyEvent.KEYCODE_INFO -> if (press) diagnostics = !diagnostics
             KeyEvent.KEYCODE_DPAD_DOWN -> Unit
             else -> return false
@@ -332,6 +315,7 @@ class PlayerActivity : ComponentActivity() {
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
+        outState.putInt("volume", volume)
         outState.putBoolean("startOver", startOver)
         outState.putBoolean("autoplay", player?.let {
             it.playWhenReady && it.playbackState != Player.STATE_ENDED

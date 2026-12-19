@@ -162,6 +162,20 @@ def check_controls(size, manual_fhd=False):
     initial = paused_position("paused", size)
     press("INFO")
     check_clean_pause("info-closed")
+    press("DPAD_DOWN")
+    for _ in range(3):
+        press("DPAD_RIGHT")
+    press("DPAD_CENTER")
+    expect_focus("volume-open", "Громкость · 100%")
+    press("DPAD_LEFT")
+    expect_focus("volume-down", "Громкость · 95%")
+    with (RESULTS / "volume.png").open("wb") as screenshot:
+        subprocess.run(["adb", "exec-out", "screencap", "-p"], stdout=screenshot, check=True, timeout=20)
+    press("DPAD_RIGHT")
+    expect_focus("volume-restored", "Громкость · 100%")
+    press("BACK")
+    check_clean_pause("volume-closed")
+    press("DPAD_DOWN")
     press("DPAD_UP")
     expect_focus("tracks-open", "Дорожки и качество")
     with (RESULTS / "tracks-open.png").open("wb") as screenshot:

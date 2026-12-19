@@ -35,6 +35,7 @@ internal class CinemaOverlay(
     subtitle: String,
     multipleEpisodes: Boolean = false,
     diagnostics: Boolean = false,
+    volumeControl: (() -> Unit)? = null,
     private val command: (Int) -> Unit
 ) : FrameLayout(activity) {
     private val density = resources.displayMetrics.density
@@ -57,6 +58,7 @@ internal class CinemaOverlay(
     private val menu: TextView
     private val subtitleView = label(15)
     private val next: TextView?
+    private val captions: TextView
 
     private fun label(size: Int) = TextView(context).apply {
         setTextSize(TypedValue.COMPLEX_UNIT_DIP, size.toFloat())
@@ -67,7 +69,8 @@ internal class CinemaOverlay(
 
     private var playingIcon = false
 
-    private fun button(name: String, caption: String, key: Int, icon: Int = 0) = label(17).apply {
+    private fun button(name: String, caption: String, key: Int = 0, icon: Int = 0,
+                       action: () -> Unit = { command(key) }) = label(17).apply {
         if (icon != 0) setCompoundDrawablesRelativeWithIntrinsicBounds(icon, 0, 0, 0)
         compoundDrawablePadding = if (caption.isEmpty()) 0 else dp(7)
         compoundDrawableTintList = ColorStateList.valueOf(Color.WHITE)
@@ -78,7 +81,7 @@ internal class CinemaOverlay(
         minWidth = dp(48)
         setOnClickListener {
             wake()
-            command(key)
+            action()
         }
         controls.add(this)
         bar.addView(this, LinearLayout.LayoutParams(-2, dp(46)))
@@ -139,11 +142,17 @@ internal class CinemaOverlay(
         toggle = button("Воспроизведение", "", KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, R.drawable.cinema_play)
         button("Назад на 10 секунд", "", KeyEvent.KEYCODE_MEDIA_REWIND, R.drawable.cinema_back)
         button("Вперёд на 10 секунд", "", KeyEvent.KEYCODE_MEDIA_FAST_FORWARD, R.drawable.cinema_forward)
+        if (volumeControl != null) {
+            button("Громкость", "", icon = R.drawable.cinema_volume, action = volumeControl)
+        }
         next = if (multipleEpisodes) {
             button("Серии", "Серии", KeyEvent.KEYCODE_GUIDE, R.drawable.cinema_episodes)
             button("Следующая серия", "", KeyEvent.KEYCODE_MEDIA_NEXT, R.drawable.cinema_next)
         } else null
         bar.addView(View(context), LinearLayout.LayoutParams(0, 1, 1f))
+        captions = button("Субтитры", "", KeyEvent.KEYCODE_CAPTIONS, R.drawable.cinema_captions)
+        captions.visibility = GONE
+        captions.isEnabled = false
         if (diagnostics) button("Диагностика", "Инфо", KeyEvent.KEYCODE_INFO)
         menu = button("Дорожки и качество", "Дорожки", KeyEvent.KEYCODE_MENU, R.drawable.cinema_quality)
         bottom.addView(bar, -1, -2)
@@ -266,6 +275,12 @@ internal class CinemaOverlay(
         time.visibility = VISIBLE
         notice.visibility = if (text.isEmpty()) GONE else VISIBLE
         notice.text = text
+        val hasText = player.currentTracks.isTypeSupported(androidx.media3.common.C.TRACK_TYPE_TEXT)
+        if (hasText != captions.isEnabled) {
+            captions.isEnabled = hasText
+            captions.visibility = if (hasText) VISIBLE else GONE
+            if (!hasText && captions.isSelected) select(-1)
+        }
         menu.text = menuLabel
         menu.contentDescription = if (menuLabel.endsWith("p")) "Качество · $menuLabel" else menuLabel
         val playing = player.playWhenReady && player.playbackState != Player.STATE_ENDED

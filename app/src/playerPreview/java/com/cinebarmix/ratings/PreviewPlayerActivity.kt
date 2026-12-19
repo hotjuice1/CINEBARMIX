@@ -254,6 +254,7 @@ class PreviewPlayerActivity : ComponentActivity() {
                     select(selected + 1)
                 } else {
                     savePosition()
+                    picker?.dismiss()
                     clock?.cancel()
                     panel = null
                     view.player = null
@@ -331,6 +332,7 @@ class PreviewPlayerActivity : ComponentActivity() {
         if (panel?.navigate(event) == true) return true
         val browser = web
         val command = when (event.keyCode) {
+            KeyEvent.KEYCODE_CAPTIONS -> if (browser == null) "captions" else return false
             KeyEvent.KEYCODE_GUIDE -> "episodes"
             KeyEvent.KEYCODE_MEDIA_NEXT -> if (browser == null) "next" else "advance"
             KeyEvent.KEYCODE_MEDIA_PREVIOUS -> "previous"
@@ -361,6 +363,9 @@ class PreviewPlayerActivity : ComponentActivity() {
                 "episodes" -> chooseEpisode()
                 "next" -> switchEpisode(episodeIndex + 1)
                 "previous" -> switchEpisode(episodeIndex - 1)
+                "captions" -> if (picker?.isShowing != true && !isFinishing) {
+                    picker = cinemaTracks(engine, panel?.menuInsetPx ?: 0, captionsOnly = true) { player === engine }
+                }
                 "quality" -> chooseQuality()
                 "left" -> engine.seekTo((engine.currentPosition - 10000).coerceAtLeast(0))
                 "right" -> engine.seekTo((engine.currentPosition + 10000).coerceAtMost(

@@ -1,5 +1,12 @@
 package com.cinebarmix.ratings
 
+import android.widget.Toast
+import androidx.media3.common.TrackSelectionOverride
+import androidx.media3.ui.DefaultTrackNameProvider
+import android.view.KeyEvent
+import android.widget.SeekBar
+import androidx.media3.common.C
+import androidx.media3.common.Player
 import android.app.Activity
 import android.app.Dialog
 import android.content.res.ColorStateList
@@ -132,5 +139,123 @@ internal fun Activity.cinemaMenu(
     dialog.show()
     list.requestFocus()
     list.setSelection(current.coerceAtLeast(0))
+    return dialog
+}
+
+@androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
+internal fun Activity.cinemaTracks(
+    current: Player, inset: Int, captionsOnly: Boolean, valid: () -> Boolean
+): Dialog? {
+    val groups = current.currentTracks.groups
+    val names = DefaultTrackNameProvider(resources)
+    val types = mapOf(TrackKind.VIDEO to C.TRACK_TYPE_VIDEO, TrackKind.AUDIO to C.TRACK_TYPE_AUDIO,
+        TrackKind.TEXT to C.TRACK_TYPE_TEXT)
+    val tracks = mutableListOf<TrackChoice>()
+    groups.forEachIndexed { g, group ->
+        val kind = types.entries.firstOrNull { it.value == group.type }?.key ?: return@forEachIndexed
+        if (captionsOnly && kind != TrackKind.TEXT) return@forEachIndexed
+        for (i in 0 until group.length) {
+            if (!group.isTrackSupported(i)) continue
+            tracks += TrackChoice(kind, names.getTrackName(group.getTrackFormat(i)), g, i, group.isTrackSelected(i))
+        }
+    }
+    val entries = trackMenu(tracks)
+    if (entries.isEmpty()) {
+        Toast.makeText(this, "Дорожки пока недоступны", Toast.LENGTH_SHORT).show()
+        return null
+    }
+    return cinemaMenu(if (captionsOnly) "Субтитры" else "Дорожки и качество", entries.map { it.label },
+        entries.indexOfFirst { it.choice?.selected == true }, bottomInsetPx = inset) { index ->
+        if (!valid()) return@cinemaMenu
+        val entry = entries[index]
+        val type = types.getValue(entry.kind)
+        val params = current.trackSelectionParameters.buildUpon()
+            .clearOverridesOfType(type)
+            .setTrackTypeDisabled(type, entry.kind == TrackKind.TEXT && entry.choice == null)
+        entry.choice?.let { choice ->
+            val group = groups[choice.group].mediaTrackGroup
+            if (current.currentTracks.groups.none { it.mediaTrackGroup == group && it.isTrackSupported(choice.index) }) {
+                Toast.makeText(this, "Список дорожек изменился", Toast.LENGTH_SHORT).show()
+                return@cinemaMenu
+            }
+            params.setOverrideForType(TrackSelectionOverride(group, choice.index))
+        }
+        current.trackSelectionParameters = params.build()
+    }
+}
+
+internal fun Activity.cinemaVolume(initial: Int, inset: Int, change: (Int) -> Unit): Dialog {
+    val config = resources.configuration
+    fun dp(n: Int) = (n * resources.displayMetrics.density).roundToInt()
+    val dialog = Dialog(this, android.R.style.Theme_Material_Dialog_NoActionBar)
+    dialog.requestWindowFeature(Window.FEATURE_NO_TITLE)
+    dialog.setCanceledOnTouchOutside(true)
+    val title = TextView(this).apply {
+        setTextColor(Color.WHITE)
+        setTextSize(TypedValue.COMPLEX_UNIT_DIP, 18f)
+        typeface = Typeface.DEFAULT_BOLD
+        gravity = Gravity.CENTER
+    }
+    val slider = SeekBar(this).apply {
+        max = 100
+        progress = initial
+        isFocusableInTouchMode = true
+        progressTintList = ColorStateList.valueOf(0xFFF5AE23.toInt())
+        thumbTintList = progressTintList
+        fun display(value: Int) {
+            title.text = "Громкость · $value%"
+            contentDescription = title.text
+        }
+        display(progress)
+        setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onStartTrackingTouch(bar: SeekBar) = Unit
+            override fun onStopTrackingTouch(bar: SeekBar) = Unit
+            override fun onProgressChanged(bar: SeekBar, value: Int, user: Boolean) {
+                display(value)
+                change(value)
+            }
+        })
+    }
+    dialog.setContentView(LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        background = GradientDrawable(GradientDrawable.Orientation.TL_BR,
+            intArrayOf(0xEE242221.toInt(), 0xF0141414.toInt())).apply {
+            cornerRadius = dp(20).toFloat()
+            setStroke(dp(1), 0x36FFFFFF)
+        }
+        setPadding(dp(10), dp(12), dp(10), dp(4))
+        addView(title, -1, dp(30))
+        addView(slider, -1, dp(48))
+    })
+    dialog.window?.apply {
+        setBackgroundDrawable(Color.TRANSPARENT.toDrawable())
+        clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
+        setGravity(Gravity.START or Gravity.BOTTOM)
+        attributes = attributes.apply {
+            x = dp((config.screenWidthDp / 50).coerceIn(12, 60))
+            y = maxOf(dp(110), inset).coerceAtMost(dp(config.screenHeightDp / 2))
+        }
+        setLayout(dp(minOf(300, config.screenWidthDp * 88 / 100)), -2)
+    }
+    // The opening OK press can deliver its key-up to the new window.
+    var confirmPressed = false
+    dialog.setOnKeyListener { _, key, event ->
+        val step = when (key) {
+            KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_DOWN -> -5
+            KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_DPAD_UP -> 5
+            KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER -> 0
+            else -> return@setOnKeyListener false
+        }
+        if (event.action == KeyEvent.ACTION_DOWN) {
+            if (step != 0) slider.progress += step
+            else if (event.repeatCount == 0) confirmPressed = true
+        } else if (event.action == KeyEvent.ACTION_UP && step == 0 && confirmPressed) {
+            confirmPressed = false
+            if (!event.isCanceled) dialog.dismiss()
+        }
+        true
+    }
+    dialog.show()
+    slider.requestFocus()
     return dialog
 }
