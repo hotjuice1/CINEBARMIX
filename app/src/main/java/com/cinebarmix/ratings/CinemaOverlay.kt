@@ -227,6 +227,9 @@ internal class CinemaOverlay(
         animate().alpha(0f).setDuration(160).start()
     }
 
+    // Keep the entire caption above the seek bar readable while the drawer is open.
+    val menuInsetPx get() = bottom.height - bottom.paddingTop + dp(8)
+
     fun message(text: String) {
         current = null
         select(-1)

@@ -34,6 +34,7 @@ internal fun Activity.cinemaMenu(
     labels: List<String>,
     current: Int,
     compact: Boolean = false,
+    bottomInsetPx: Int = 0,
     choose: (Int) -> Unit
 ): Dialog {
     val config = resources.configuration
@@ -116,11 +117,13 @@ internal fun Activity.cinemaMenu(
         setBackgroundDrawable(Color.TRANSPARENT.toDrawable())
         clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
         setGravity(Gravity.END or Gravity.BOTTOM)
+        val screen = dp(config.screenHeightDp)
+        val inset = maxOf(dp(110), bottomInsetPx).coerceAtMost(screen / 2)
         attributes = attributes.apply {
             x = dp((config.screenWidthDp / 50).coerceIn(12, 60))
-            y = dp((config.screenHeightDp / 7).coerceAtMost(100))
+            y = inset
         }
-        val cap = dp((config.screenHeightDp * .65f).roundToInt())
+        val cap = minOf((screen * .65f).roundToInt(), screen - inset - dp(16))
         val w = dp(width.coerceAtMost(config.screenWidthDp * 88 / 100))
         panel.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY),
             View.MeasureSpec.makeMeasureSpec(cap, View.MeasureSpec.AT_MOST))

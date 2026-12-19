@@ -274,7 +274,7 @@ class PlayerActivity : ComponentActivity() {
             return
         }
         trackDialog = cinemaMenu("Дорожки и качество", entries.map { it.label },
-            entries.indexOfFirst { it.choice?.selected == true }) { index ->
+            entries.indexOfFirst { it.choice?.selected == true }, bottomInsetPx = panel.menuInsetPx) { index ->
             if (player !== current) return@cinemaMenu
             val entry = entries[index]
             val type = types.getValue(entry.kind)
