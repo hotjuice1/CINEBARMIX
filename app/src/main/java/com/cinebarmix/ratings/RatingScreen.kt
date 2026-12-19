@@ -138,7 +138,15 @@ fun RatingScreen(items: List<RatedTitle>, orderedIds: List<String>, supports: (T
     val settings = remember(context) { context.getSharedPreferences("settings", 0) }
     var onlyUhd by remember(settings) { mutableStateOf<Boolean>(settings.getBoolean("only4k", false)) }
     val uhd = remember { SmartSourceEngine(only4k = true) }
-    val bookmarks = playbackKeys()
+    val playback = playbackValues()
+    val history = remember(playback) { OnlineLibrary.history(playback) }
+    val bookmarks = remember(playback) {
+        playback.mapNotNull { (key, value) ->
+            if (value is Long && value > 0 && !key.startsWith("seen/") && !key.startsWith("rutube/"))
+                key to (playback["seen/$key"] as? Long ?: 0L)
+            else null
+        }.toMap()
+    }
     val laterPrefs = remember(context) { context.getSharedPreferences("watch_later", 0) }
     var laterKeys by remember { mutableStateOf<Set<String>>(laterPrefs.all.keys.toSet()) }
     val channelPrefs = remember(context) { context.getSharedPreferences("rutube_channels", 0) }
@@ -153,8 +161,8 @@ fun RatingScreen(items: List<RatedTitle>, orderedIds: List<String>, supports: (T
     val marks = remember(context) { context.getSharedPreferences("episode_marks", 0) }
     val markedCards = remember(marks, detailKey) { OnlineLibrary.markedCards(marks.all) }
     var browsed by remember { mutableStateOf<List<OnlineCard>>(emptyList<OnlineCard>()) }
-    val online = remember(feeds, pinned, markedCards, browsed) {
-        OnlineLibrary.merge(feeds, pinned + markedCards) + browsed.associateBy { it.key }
+    val online = remember(feeds, pinned, markedCards, browsed, history) {
+        OnlineLibrary.merge(feeds, history + pinned + markedCards) + browsed.associateBy { it.key }
     }
     fun storeFeed(feed: OnlineFeed, cards: List<OnlineCard>) {
         cache.edit().putString(feed.slug, OnlineLibrary.encode(cards)).apply()
@@ -438,7 +446,8 @@ fun RatingScreen(items: List<RatedTitle>, orderedIds: List<String>, supports: (T
                                 return@Column
                             }
                             if (section == Section.SETTINGS) {
-                                SettingsPanel(onlyUhd, catalogTab, nav, bookmarks.isNotEmpty(), onReload = {
+                                val animeProgress = playbackValues("anime_progress")
+                                SettingsPanel(onlyUhd, catalogTab, nav, playback.isNotEmpty() || animeProgress.isNotEmpty(), onReload = {
                                     // recreate() saves the current section. Only explicit reloads
                                     // should reset it, leaving ordinary recreation unchanged.
                                     go(Section.HOME)
@@ -604,11 +613,13 @@ private fun SettingsPanel(onlyUhd: Boolean, catalogTab: FocusRequester, nav: Foc
                 Choice("Очистить") {
                     confirm = false
                     reload.requestFocus()
-                    val playback = context.getSharedPreferences("playback", 0)
                     // Explicit removals notify listeners on Android 8–10 as well.
-                    val edit = playback.edit()
-                    playback.all.keys.forEach { edit.remove(it) }
-                    edit.apply()
+                    for (name in listOf("playback", "anime_progress")) {
+                        val store = context.getSharedPreferences(name, 0)
+                        val edit = store.edit()
+                        store.all.keys.forEach { edit.remove(it) }
+                        edit.apply()
+                    }
                 }
             }
             LaunchedEffect(Unit) { cancel.requestFocus() }
@@ -626,22 +637,15 @@ private enum class Section(val label: String, val empty: String? = null) {
 }
 
 @Composable
-private fun playbackKeys(): Map<String, Long> {
-    val prefs = LocalContext.current.getSharedPreferences("playback", 0)
+private fun playbackValues(name: String = "playback"): Map<String, *> {
+    val prefs = LocalContext.current.getSharedPreferences(name, 0)
     var revision by remember(prefs) { mutableIntStateOf(0) }
     DisposableEffect(prefs) {
         val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, _ -> revision++ }
         prefs.registerOnSharedPreferenceChangeListener(listener)
         onDispose { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
     }
-    return remember(prefs, revision) {
-        val values = prefs.all
-        values.mapNotNull { (key, value) ->
-            if (value is Long && value > 0 && !key.startsWith("seen/"))
-                key to (values["seen/$key"] as? Long ?: 0L)
-            else null
-        }.toMap()
-    }
+    return remember(prefs, revision) { prefs.all }
 }
 
 private val coldStart = AtomicBoolean(true)
@@ -1813,6 +1817,7 @@ private fun ReleaseDetails(card: OnlineCard, favorite: Boolean, later: Boolean, 
         val play = player?.let { activity ->
             { episode: Episode?, episodes: List<Episode> ->
                 context.startActivity(Intent(context, activity)
+                    .putExtra("historyCard", OnlineLibrary.encode(listOf(card)))
                     .putExtra("title", card.name.take(200))
                     .putExtra("subtitle", listOfNotNull(card.provider, episode?.label?.take(160)).joinToString(" · "))
                     .putExtra("anime", card.anime)
@@ -1820,7 +1825,7 @@ private fun ReleaseDetails(card: OnlineCard, favorite: Boolean, later: Boolean, 
                     .putExtra("episode", episode?.key).apply {
                         if (!card.anime && episode != null && episodes.size > 1) {
                             // Bound the Binder payload even for long, paginated shows.
-                            val start = (episodes.indexOf(episode) - 100).coerceIn(0, (episodes.size - 200).coerceAtLeast(0))
+                            val start = (episodes.indexOfFirst { it.key == episode.key } - 100).coerceIn(0, (episodes.size - 200).coerceAtLeast(0))
                             val window = episodes.drop(start).take(200)
                             putStringArrayListExtra("videoIds", ArrayList(window.map { it.key }))
                             putStringArrayListExtra("videoLabels", ArrayList(window.map { it.label.take(160) }))
@@ -1828,9 +1833,22 @@ private fun ReleaseDetails(card: OnlineCard, favorite: Boolean, later: Boolean, 
                     })
             }
         }
-        if (play != null && !card.anime) {
-            Txt("Тестовый плеер RUTUBE · возможна реклама", 17, color = Gold)
-            if (card.seriesUrl == null) GlassButton("Смотреть", Modifier.size(220.dp, 56.dp), primary = true) { play(null, emptyList()) }
+        if (play != null) {
+            val values = playbackValues()
+            val resume = OnlineLibrary.resumeEpisode(card, values)
+            val position = values[card.key] as? Long ?: 0L
+            val single = !card.anime && card.seriesUrl == null
+            if (!card.anime) Txt("Тестовый плеер RUTUBE · возможна реклама", 17, color = Gold)
+            if (position > 0 && (single || resume != null)) {
+                val time = android.text.format.DateUtils.formatElapsedTime(position / 1000)
+                val label = listOfNotNull("Продолжить", resume?.label?.take(36), time).joinToString(" · ")
+                GlassButton(label, Modifier.fillMaxWidth().height(56.dp), primary = true) {
+                    val queue = OnlineLibrary.markedEpisodes(values["queue/${card.key}"] as? String, resume?.key)
+                    play(resume, queue)
+                }
+            } else if (single) {
+                GlassButton("Смотреть", Modifier.size(220.dp, 56.dp), primary = true) { play(null, emptyList()) }
+            }
         }
         if (!card.anime && openChannel != null) RutubeChannel.from(card.channelId, card.channel)?.let { author ->
             GlassButton("Канал · " + author.name.take(36), Modifier.fillMaxWidth().height(56.dp)) { openChannel(author) }

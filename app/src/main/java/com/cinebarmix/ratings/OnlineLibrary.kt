@@ -20,6 +20,26 @@ internal object OnlineLibrary {
         } catch (_: RuntimeException) { emptyList() }
     }
 
+    fun history(values: Map<String, *>): Map<String, OnlineCard> = buildMap {
+        for ((key, raw) in values) {
+            if (!key.startsWith("online/") || raw !is String) continue
+            val id = key.removePrefix("online/")
+            if ((values[id] as? Long ?: 0L) <= 0L) continue
+            val card = decode(raw).singleOrNull() ?: continue
+            if (card.key == id) put(id, card)
+        }
+    }
+
+    fun resumeEpisode(card: OnlineCard, values: Map<String, *>): Episode? {
+        val key = values["episode/${card.key}"] as? String ?: return null
+        val label = values["label/${card.key}"] as? String ?: return null
+        if (label.isBlank()) return null
+        if (card.anime) {
+            if (key.toDoubleOrNull()?.isFinite() != true) return null
+        } else if (card.seriesUrl == null || !key.matches(Regex("[a-fA-F0-9]{32}"))) return null
+        return Episode(key, label, "")
+    }
+
     fun saveEpisodes(entries: List<Episode>): String = gson.toJson(entries)
 
     // A cached list belongs only to its active bookmark. No playback locations are stored.

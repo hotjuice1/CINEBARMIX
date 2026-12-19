@@ -57,6 +57,12 @@ class PreviewPlayerActivity : ComponentActivity() {
     private var web: WebView? = null
     private var channel: WebMessagePort? = null
     private val playback by lazy { getSharedPreferences("playback", MODE_PRIVATE) }
+    private val historyCard by lazy {
+        OnlineLibrary.decode(intent.getStringExtra("historyCard")).singleOrNull()
+    }
+    private val videoQueue by lazy {
+        if (videos.size > 1) OnlineLibrary.saveEpisodes(videos.map { Episode(it.first, it.second, "") }) else null
+    }
     private var videoKey = ""
     private var videoPosition = 0L
     private var savedPosition = 0L
@@ -241,6 +247,7 @@ class PreviewPlayerActivity : ComponentActivity() {
                     rendered = false
                     position = 0L
                     progress.edit().remove(progressKey).apply()
+                    updateHistory(playback.edit(), 0L).apply()
                     if (engine.playWhenReady) switchEpisode(episodeIndex + 1)
                 }
             }
@@ -278,6 +285,7 @@ class PreviewPlayerActivity : ComponentActivity() {
         if (!rendered) return
         position = engine.currentPosition.coerceAtLeast(0)
         progress.edit().putLong(progressKey, position).apply()
+        if (position > 0) updateHistory(playback.edit(), position).apply()
     }
 
     private fun select(index: Int) {
@@ -405,11 +413,32 @@ class PreviewPlayerActivity : ComponentActivity() {
         super.onStop()
     }
 
+    private fun updateHistory(edit: android.content.SharedPreferences.Editor, ms: Long): android.content.SharedPreferences.Editor {
+        val card = historyCard ?: return edit
+        val key = card.key
+        val episodic = card.anime || card.seriesUrl != null
+        if (ms <= 0) {
+            if (!episodic || playback.getString("episode/$key", null) == episode) {
+                for (prefix in listOf("", "seen/", "online/", "episode/", "label/", "queue/")) edit.remove(prefix + key)
+            }
+            return edit
+        }
+        edit.putLong(key, ms).putLong("seen/$key", System.currentTimeMillis())
+            .putString("online/$key", intent.getStringExtra("historyCard"))
+        if (episodic) {
+            val label = if (card.anime) playlist.getOrNull(episodeIndex)?.title else videos.getOrNull(videoIndex)?.second
+            edit.putString("episode/$key", episode)
+                .putString("label/$key", label?.take(160) ?: intent.getStringExtra("subtitle")?.substringAfter(" · "))
+            if (!card.anime) edit.putString("queue/$key", videoQueue)
+        }
+        return edit
+    }
+
     private fun saveVideoPosition() {
         if (videoPosition == savedPosition) return
         val edit = playback.edit()
         if (videoPosition > 0) edit.putLong(videoKey, videoPosition) else edit.remove(videoKey)
-        edit.apply()
+        updateHistory(edit, videoPosition).apply()
         savedPosition = videoPosition
     }
 

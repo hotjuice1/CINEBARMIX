@@ -12,6 +12,39 @@ class OnlineLibraryTest {
         "object":{"id":42,"name":"Сериал","video_count":5,"view_url":"/api/metainfo/tv/42/video/"}}]""",
         rtFeeds[1]).single()
 
+    @Test fun resumeSurvivesFeedReplacementAndSeparatesProvidersWithTheSameId() {
+        val video = "a".repeat(32)
+        val store = mutableMapOf<String, Any>()
+        for ((card, episode) in listOf(release to "1.5", show to video)) {
+            store[card.key] = 42000L
+            store["online/${card.key}"] = OnlineLibrary.encode(listOf(card))
+            store["episode/${card.key}"] = episode
+            store["label/${card.key}"] = "Серия 2"
+        }
+        val restored = OnlineLibrary.merge(emptyMap(), OnlineLibrary.history(store.toMap()))
+        assertEquals(setOf(release.key, show.key), restored.keys)
+        assertEquals("1.5", OnlineLibrary.resumeEpisode(release, store)?.key)
+        assertEquals(video, OnlineLibrary.resumeEpisode(show, store)?.key)
+        store.remove(release.key)
+        assertEquals(mapOf(show.key to show), OnlineLibrary.history(store))
+        store["episode/${show.key}"] = "invalid"
+        assertNull(OnlineLibrary.resumeEpisode(show, store))
+        store["online/${show.key}"] = OnlineLibrary.encode(listOf(release))
+        assertTrue(OnlineLibrary.history(store).isEmpty())
+    }
+
+    @Test fun standaloneVideoNeedsNoEpisodeAndHistoryClearKeepsFavorites() {
+        val video = show.copy(id = "a".repeat(32), seriesUrl = null, slug = rtSearch.slug)
+        val encoded = OnlineLibrary.encode(listOf(video))
+        val favorites = mapOf(video.key to encoded)
+        val playback = mutableMapOf<String, Any>(video.key to 8100L, "online/${video.key}" to encoded)
+        assertEquals(video, OnlineLibrary.history(playback)[video.key])
+        assertNull(OnlineLibrary.resumeEpisode(video, playback))
+        playback.clear()
+        assertTrue(OnlineLibrary.history(playback).isEmpty())
+        assertEquals(video, OnlineLibrary.pinned(favorites)[video.key])
+    }
+
     @Test fun restoredFeedSupportsSearchAndFiltersWithoutApprovingStreams() {
         val cards = OnlineLibrary.decode(OnlineLibrary.encode(listOf(release, show)))
         assertEquals(listOf(release, show), cards)
