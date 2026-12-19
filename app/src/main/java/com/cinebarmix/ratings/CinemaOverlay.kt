@@ -41,6 +41,7 @@ internal class CinemaOverlay(
     private val widthDp = resources.configuration.screenWidthDp
     private val side = dp((widthDp / 50).coerceIn(12, 60))
     private val controls = mutableListOf<TextView>()
+    private val timelineFocus = -2
     private var selected = -1
     private var showing = true
     private var until = 0L
@@ -83,8 +84,8 @@ internal class CinemaOverlay(
             orientation = LinearLayout.VERTICAL
             background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
                 intArrayOf(0xAA000000.toInt(), Color.TRANSPARENT))
-            setPadding(side * 3, dp(18), side * 3, dp(28))
-            addView(label((widthDp * .028f).roundToInt().coerceIn(22, 46)).apply {
+            setPadding(dp(widthDp * 12 / 100), dp(20), dp(widthDp * 12 / 100), dp(28))
+            addView(label((widthDp * .028f).roundToInt().coerceIn(24, 72)).apply {
                 text = title
                 typeface = Typeface.DEFAULT_BOLD
                 maxLines = 1
@@ -92,6 +93,7 @@ internal class CinemaOverlay(
             }, -1, -2)
             addView(subtitleView.apply {
                 text = subtitle
+                setPadding(0, dp(6), 0, 0)
                 setTextColor(0xDDFFFFFF.toInt())
                 maxLines = 1
                 ellipsize = TextUtils.TruncateAt.END
@@ -158,13 +160,18 @@ internal class CinemaOverlay(
 
     private fun select(index: Int) {
         selected = index
+        seek.isSelected = index == timelineFocus
+        seek.background = if (seek.isSelected) GradientDrawable().apply {
+            setColor(0x20FFFFFF)
+            cornerRadius = dp(21).toFloat()
+            setStroke(dp(1), 0xDDFFC66B.toInt())
+        } else null
+        if (seek.isSelected) seek.sendAccessibilityEvent(android.view.accessibility.AccessibilityEvent.TYPE_VIEW_SELECTED)
         controls.forEachIndexed { i, control ->
             control.isSelected = i == index
-            control.background = if (i != index) null else GradientDrawable().apply {
-                setColor(0x24FFFFFF)
-                cornerRadius = dp(24).toFloat()
-                setStroke(dp(1), 0xDDFFC66B.toInt())
-            }
+            control.background = if (i == index) cinemaFocus(dp(24).toFloat()) else null
+            control.setTextColor(if (i == index) 0xFF161B24.toInt() else Color.WHITE)
+            control.setShadowLayer(if (i == index) 0f else dp(5).toFloat(), 0f, 2f, Color.BLACK)
         }
         if (index >= 0) controls[index].sendAccessibilityEvent(android.view.accessibility.AccessibilityEvent.TYPE_VIEW_SELECTED)
     }
@@ -172,7 +179,13 @@ internal class CinemaOverlay(
     fun navigate(event: KeyEvent): Boolean {
         if (current == null) return false
         val code = event.keyCode
-        if (selected < 0 && code != KeyEvent.KEYCODE_DPAD_DOWN) return false
+        // Left/right and OK on the timeline use the player's normal seek and play handlers.
+        if (selected == timelineFocus && code != KeyEvent.KEYCODE_DPAD_DOWN) {
+            if (code != KeyEvent.KEYCODE_DPAD_UP) return false
+            if (event.action == KeyEvent.ACTION_DOWN) select(-1)
+            return true
+        }
+        if (selected == -1 && code != KeyEvent.KEYCODE_DPAD_DOWN) return false
         if (code !in listOf(KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_UP,
                 KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_RIGHT,
                 KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER)) return false
@@ -180,7 +193,7 @@ internal class CinemaOverlay(
             wake()
             when (code) {
                 KeyEvent.KEYCODE_DPAD_DOWN -> select(if (selected < 0) 0 else -1)
-                KeyEvent.KEYCODE_DPAD_UP -> select(-1)
+                KeyEvent.KEYCODE_DPAD_UP -> select(if (seek.isEnabled) timelineFocus else -1)
                 KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_RIGHT -> {
                     val step = if (code == KeyEvent.KEYCODE_DPAD_LEFT) -1 else 1
                     var target = selected + step

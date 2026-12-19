@@ -2,7 +2,7 @@ package com.cinebarmix.ratings
 
 import android.app.Activity
 import android.os.Bundle
-import android.app.AlertDialog
+import android.app.Dialog
 import android.graphics.Color
 import android.text.TextUtils
 import android.view.Gravity
@@ -77,7 +77,7 @@ class PreviewPlayerActivity : ComponentActivity() {
     private var video: PlayerView? = null
     private var panel: CinemaOverlay? = null
     private var clock: Job? = null
-    private var picker: AlertDialog? = null
+    private var picker: Dialog? = null
     private var streams = emptyList<Stream>()
     private var selected = 0
     private var rendered = false
@@ -198,11 +198,9 @@ class PreviewPlayerActivity : ComponentActivity() {
 
     private fun chooseVideo() {
         if (picker?.isShowing == true) return
-        picker = AlertDialog.Builder(this).setTitle("Серии")
-            .setSingleChoiceItems(videos.map { it.second }.toTypedArray(), videoIndex) { dialog, index ->
-                dialog.dismiss()
-                if (index != videoIndex) switchVideo(index)
-            }.show()
+        picker = cinemaMenu("Серии", videos.map { it.second }, videoIndex) { index ->
+            if (index != videoIndex) switchVideo(index)
+        }
     }
 
     private fun switchVideo(index: Int) {
@@ -317,20 +315,16 @@ class PreviewPlayerActivity : ComponentActivity() {
 
     private fun chooseEpisode() {
         if (playlist.size < 2 || picker?.isShowing == true) return
-        picker = AlertDialog.Builder(this).setTitle("Серии")
-            .setSingleChoiceItems(playlist.map { it.title }.toTypedArray(), episodeIndex) { dialog, index ->
-                dialog.dismiss()
-                if (index != episodeIndex) switchEpisode(index)
-            }.show()
+        picker = cinemaMenu("Серии", playlist.map { it.title }, episodeIndex) { index ->
+            if (index != episodeIndex) switchEpisode(index)
+        }
     }
 
     private fun chooseQuality() {
         if (picker?.isShowing == true) return
-        picker = AlertDialog.Builder(this).setTitle("Качество")
-            .setSingleChoiceItems(streams.map { "${it.height}p" }.toTypedArray(), selected) { dialog, index ->
-                dialog.dismiss()
-                if (selected != index) select(index)
-            }.show()
+        picker = cinemaMenu("Качество", streams.map { "${it.height}p" }, selected, compact = true) { index ->
+            if (index != selected) select(index)
+        }
     }
 
     private fun handleRemote(event: KeyEvent): Boolean {
@@ -356,6 +350,7 @@ class PreviewPlayerActivity : ComponentActivity() {
         if (browser != null) {
             val control = when (event.keyCode) {
                 KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER -> "center"
+                KeyEvent.KEYCODE_DPAD_UP -> "up"
                 KeyEvent.KEYCODE_DPAD_LEFT -> "prev"
                 KeyEvent.KEYCODE_DPAD_RIGHT -> "next"
                 else -> command

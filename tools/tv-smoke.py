@@ -140,6 +140,14 @@ def paused_position(step, size, expected=None):
 def check_controls(size, manual_fhd=False):
     press("DPAD_CENTER")
     initial = paused_position("paused", size)
+    press("DPAD_UP")
+    expect_focus("tracks-open", "Дорожки и качество")
+    with (RESULTS / "tracks-open.png").open("wb") as screenshot:
+        subprocess.run(["adb", "exec-out", "screencap", "-p"], stdout=screenshot, check=True, timeout=20)
+    press("BACK")
+    paused_position("tracks-closed", size, initial)
+    press("DPAD_DOWN")
+    press("DPAD_UP")
     press("DPAD_RIGHT")
     forward = paused_position("forward", size, initial + 10)
     press("DPAD_LEFT")

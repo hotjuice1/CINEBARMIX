@@ -11,14 +11,17 @@ iframe { width:100%; height:100%; position:fixed; border:0 }
 #overlay.idle { opacity:0; visibility:hidden; transition:opacity .16s,visibility 0s .16s }
 header { text-align:center; padding:3vh 12vw 5vh; background:linear-gradient(#000a,transparent) }
 h1,small { overflow:hidden; white-space:nowrap; text-overflow:ellipsis }
-h1 { margin:0; font-size:clamp(22px,2.8vw,46px) }
+h1 { margin:0; font-size:clamp(24px,2.8vw,72px) }
 small { display:block; margin-top:6px; color:#fffd; font-size:clamp(15px,1.3vw,32px) }
 footer { position:absolute; bottom:0; left:0; right:0; padding:7vh 2vw 3vh; background:linear-gradient(transparent,#000b 45%,#000e) }
 .row { display:flex; align-items:center; gap:1vw }
 input { flex:1; min-width:0; height:36px; accent-color:#f5ae23 }
+input.selected { outline:1px solid #ffc66b; border-radius:21px; background:#ffffff20 }
 time { font-variant-numeric:tabular-nums; font-size:clamp(14px,1.1vw,26px) }
 button { min-width:48px; min-height:46px; border-radius:999px; padding:0 12px; color:white; background:transparent; border:1px solid transparent; font:bold clamp(16px,1.6vw,32px) sans-serif }
-button.selected,button:hover { background:#ffffff24; border-color:#ffc66b; box-shadow:0 0 14px #f4a52c40 }
+button:hover { background:#ffffff24; border-color:#ffc66b88; box-shadow:0 0 14px #f4a52c40 }
+button.selected,button:focus-visible { background:linear-gradient(125deg,#f8fbff,#d4dfef 52%,#eff4ff); color:#161b24; border-color:#ffffff90; outline:none; text-shadow:none }
+@media(max-width:700px) { button { min-width:36px; padding:0 5px; font-size:15px } }
 button:last-child { margin-left:auto }
 #overlay:not(.idle) button,#overlay:not(.idle) input { pointer-events:auto }
 </style>
@@ -65,6 +68,7 @@ const originRT = 'https://rutube.ru';
 let ready = false, playing = false, ad = false, position = null, duration = null;
 let resume = Number('__RESUME_MS__') / 1000 || 0;
 let pendingSeek = null, seekDeadline = 0, ended = false, reported = -1;
+const timelineFocus = -2;
 let selected = -1, timer, dragging = false, official = false;
 function send(type, data = {}) {
     frame.contentWindow.postMessage(JSON.stringify({type: 'player:' + type, data}), originRT);
@@ -84,6 +88,7 @@ function draw() {
 }
 function select(index) {
     selected = index;
+    slider.classList.toggle("selected", index === timelineFocus);
     buttons.forEach((b, i) => b.classList.toggle('selected', i === index));
 }
 function wake() {
@@ -140,6 +145,14 @@ function remote(key) {
         channel.postMessage(key);
         wake();
         return;
+    }
+    if (key === 'up') {
+        if (selected !== -1) {
+            select(selected >= 0 && !slider.disabled ? timelineFocus : -1);
+            wake();
+            return;
+        }
+        key = 'quality';
     }
     if (key === 'quality') {
         if (ad) return;

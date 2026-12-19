@@ -1,6 +1,6 @@
 package com.cinebarmix.ratings
 
-import android.app.AlertDialog
+import android.app.Dialog
 import android.graphics.Color
 import android.widget.Toast
 import androidx.media3.common.TrackSelectionOverride
@@ -36,7 +36,7 @@ class PlayerActivity : ComponentActivity() {
     private val bookmarks by lazy { getSharedPreferences("playback", MODE_PRIVATE) }
     private lateinit var video: PlayerView
     private lateinit var panel: CinemaOverlay
-    private var trackDialog: AlertDialog? = null
+    private var trackDialog: Dialog? = null
     private var session: Job? = null
     private var player: ExoPlayer? = null
     private var autoplay = true
@@ -273,31 +273,31 @@ class PlayerActivity : ComponentActivity() {
             Toast.makeText(this, "Дорожки пока недоступны", Toast.LENGTH_SHORT).show()
             return
         }
-        trackDialog = AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert)
-            .setTitle("Дорожки и качество")
-            .setItems(entries.map { it.label }.toTypedArray()) { _, index ->
-                if (player !== current) return@setItems
-                val entry = entries[index]
-                val type = types.getValue(entry.kind)
-                val params = current.trackSelectionParameters.buildUpon()
-                    .clearOverridesOfType(type)
-                    .setTrackTypeDisabled(type, entry.kind == TrackKind.TEXT && entry.choice == null)
-                entry.choice?.let { choice ->
-                    val group = groups[choice.group].mediaTrackGroup
-                    if (current.currentTracks.groups.none { it.mediaTrackGroup == group && it.isTrackSupported(choice.index) }) {
-                        Toast.makeText(this, "Список дорожек изменился", Toast.LENGTH_SHORT).show()
-                        return@setItems
-                    }
-                    params.setOverrideForType(TrackSelectionOverride(group, choice.index))
+        trackDialog = cinemaMenu("Дорожки и качество", entries.map { it.label },
+            entries.indexOfFirst { it.choice?.selected == true }) { index ->
+            if (player !== current) return@cinemaMenu
+            val entry = entries[index]
+            val type = types.getValue(entry.kind)
+            val params = current.trackSelectionParameters.buildUpon()
+                .clearOverridesOfType(type)
+                .setTrackTypeDisabled(type, entry.kind == TrackKind.TEXT && entry.choice == null)
+            entry.choice?.let { choice ->
+                val group = groups[choice.group].mediaTrackGroup
+                if (current.currentTracks.groups.none { it.mediaTrackGroup == group && it.isTrackSupported(choice.index) }) {
+                    Toast.makeText(this, "Список дорожек изменился", Toast.LENGTH_SHORT).show()
+                    return@cinemaMenu
                 }
-                current.trackSelectionParameters = params.build()
+                params.setOverrideForType(TrackSelectionOverride(group, choice.index))
             }
-            .setOnDismissListener {
-                if (trackDialog === it) {
-                    trackDialog = null
-                    video.requestFocus()
-                }
-            }.show()
+            current.trackSelectionParameters = params.build()
+        }
+        trackDialog?.setOnDismissListener {
+            if (trackDialog === it) {
+                trackDialog = null
+                video.requestFocus()
+                panel.wake()
+            }
+        }
     }
 
     private fun handleRemote(event: KeyEvent): Boolean {
