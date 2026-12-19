@@ -1,0 +1,238 @@
+package com.cinebarmix.ratings
+
+import android.app.Activity
+import android.content.res.ColorStateList
+import android.graphics.Color
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
+import android.os.SystemClock
+import android.text.TextUtils
+import android.text.format.DateUtils
+import android.util.TypedValue
+import android.view.Gravity
+import android.view.KeyEvent
+import android.view.MotionEvent
+import android.view.View
+import android.widget.FrameLayout
+import android.widget.LinearLayout
+import android.widget.SeekBar
+import android.widget.TextView
+import androidx.media3.common.Player
+import kotlin.math.roundToInt
+
+internal object CinemaTime {
+    fun progress(position: Long, duration: Long): Int =
+        if (duration <= 0) 0 else (position.coerceIn(0, duration).toDouble() / duration * 1000).roundToInt()
+
+    fun seek(value: Int, duration: Long): Long =
+        if (duration <= 0) 0 else (duration * (value.coerceIn(0, 1000) / 1000.0)).toLong()
+}
+
+/** One controller for direct media and AniLiberty. The video retains D-pad focus. */
+internal class CinemaOverlay(
+    activity: Activity,
+    title: String,
+    subtitle: String,
+    private val command: (Int) -> Unit
+) : FrameLayout(activity) {
+    private val density = resources.displayMetrics.density
+    private fun dp(value: Int) = (value * density).roundToInt()
+    private val widthDp = resources.configuration.screenWidthDp
+    private val side = dp((widthDp / 50).coerceIn(12, 60))
+    private val controls = mutableListOf<TextView>()
+    private var selected = -1
+    private var showing = true
+    private var until = 0L
+    private var dragging = false
+    private var current: Player? = null
+    private val bottom = LinearLayout(context)
+    private val notice = label(14)
+    private val time = label(14)
+    private val seek = SeekBar(context)
+    private val bar = LinearLayout(context)
+    private val toggle: TextView
+    private val menu: TextView
+
+    private fun label(size: Int) = TextView(context).apply {
+        setTextSize(TypedValue.COMPLEX_UNIT_DIP, size.toFloat())
+        setTextColor(Color.WHITE)
+        setShadowLayer(dp(5).toFloat(), 0f, 2f, Color.BLACK)
+        gravity = Gravity.CENTER
+    }
+
+    private fun button(name: String, caption: String, key: Int) = label(17).apply {
+        text = caption
+        contentDescription = name
+        typeface = Typeface.DEFAULT_BOLD
+        setPadding(dp(10), 0, dp(10), 0)
+        minWidth = dp(48)
+        setOnClickListener {
+            wake()
+            command(key)
+        }
+        controls.add(this)
+        bar.addView(this, LinearLayout.LayoutParams(-2, dp(46)))
+    }
+
+    init {
+        descendantFocusability = FOCUS_BLOCK_DESCENDANTS
+        val top = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
+                intArrayOf(0xAA000000.toInt(), Color.TRANSPARENT))
+            setPadding(side * 3, dp(18), side * 3, dp(28))
+            addView(label((widthDp * .028f).roundToInt().coerceIn(22, 46)).apply {
+                text = title
+                typeface = Typeface.DEFAULT_BOLD
+                maxLines = 1
+                ellipsize = TextUtils.TruncateAt.END
+            }, -1, -2)
+            addView(label(15).apply {
+                text = subtitle
+                setTextColor(0xDDFFFFFF.toInt())
+                maxLines = 1
+                ellipsize = TextUtils.TruncateAt.END
+            }, -1, -2)
+        }
+        addView(top, LayoutParams(-1, -2, Gravity.TOP))
+        bottom.orientation = LinearLayout.VERTICAL
+        bottom.background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
+            intArrayOf(Color.TRANSPARENT, 0xBB000000.toInt(), 0xEE000000.toInt()))
+        bottom.setPadding(side, dp(34), side, dp(15))
+        notice.gravity = Gravity.START
+        bottom.addView(notice, -1, -2)
+        val timeline = LinearLayout(context).apply { gravity = Gravity.CENTER_VERTICAL }
+        val gold = ColorStateList.valueOf(0xFFF5AE23.toInt())
+        seek.max = 1000
+        seek.thumbTintList = gold
+        seek.progressTintList = gold
+        seek.contentDescription = "Перемотка"
+        seek.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onStartTrackingTouch(bar: SeekBar) { dragging = true }
+            override fun onProgressChanged(bar: SeekBar, value: Int, user: Boolean) {
+                val duration = current?.duration ?: return
+                if (user) clock(CinemaTime.seek(value, duration), duration)
+            }
+            override fun onStopTrackingTouch(bar: SeekBar) {
+                dragging = false
+                current?.takeIf { it.isCurrentMediaItemSeekable && it.duration > 0 }?.let {
+                    it.seekTo(CinemaTime.seek(bar.progress, it.duration))
+                }
+                wake()
+            }
+        })
+        timeline.addView(seek, LinearLayout.LayoutParams(0, dp(42), 1f))
+        time.fontFeatureSettings = "'tnum'"
+        timeline.addView(time)
+        bottom.addView(timeline, -1, -2)
+        toggle = button("Воспроизведение", "▶", KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE)
+        button("Назад на 10 секунд", "↶ 10", KeyEvent.KEYCODE_MEDIA_REWIND)
+        button("Вперёд на 10 секунд", "10 ↷", KeyEvent.KEYCODE_MEDIA_FAST_FORWARD)
+        bar.addView(View(context), LinearLayout.LayoutParams(0, 1, 1f))
+        menu = button("Дорожки и качество", "Дорожки", KeyEvent.KEYCODE_MENU)
+        bottom.addView(bar, -1, -2)
+        addView(bottom, LayoutParams(-1, -2, Gravity.BOTTOM))
+        setOnClickListener { if (showing && current?.isPlaying == true) hide() else wake() }
+        message("Загрузка…")
+    }
+
+    private fun clock(position: Long, duration: Long) {
+        fun format(ms: Long) = DateUtils.formatElapsedTime(ms.coerceAtLeast(0) / 1000)
+        time.text = if (duration > 0) "${format(position)} / ${format(duration)}" else format(position)
+    }
+
+    private fun select(index: Int) {
+        selected = index
+        controls.forEachIndexed { i, control ->
+            control.isSelected = i == index
+            control.background = if (i != index) null else GradientDrawable().apply {
+                setColor(0x24FFFFFF)
+                cornerRadius = dp(24).toFloat()
+                setStroke(dp(1), 0xDDFFC66B.toInt())
+            }
+        }
+        if (index >= 0) controls[index].sendAccessibilityEvent(android.view.accessibility.AccessibilityEvent.TYPE_VIEW_SELECTED)
+    }
+
+    fun navigate(event: KeyEvent): Boolean {
+        if (current == null) return false
+        val code = event.keyCode
+        if (selected < 0 && code != KeyEvent.KEYCODE_DPAD_DOWN) return false
+        if (code !in listOf(KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_UP,
+                KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_RIGHT,
+                KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER)) return false
+        if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
+            wake()
+            when (code) {
+                KeyEvent.KEYCODE_DPAD_DOWN -> select(if (selected < 0) 0 else -1)
+                KeyEvent.KEYCODE_DPAD_UP -> select(-1)
+                KeyEvent.KEYCODE_DPAD_LEFT -> select((selected - 1).coerceAtLeast(0))
+                KeyEvent.KEYCODE_DPAD_RIGHT -> select((selected + 1).coerceAtMost(controls.lastIndex))
+                else -> controls[selected].performClick()
+            }
+        }
+        return true
+    }
+
+    fun wake() {
+        until = SystemClock.elapsedRealtime() + 3500
+        if (!showing) {
+            importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_AUTO
+            showing = true
+            animate().alpha(1f).setDuration(160).start()
+        }
+    }
+
+    // A tap on an invisible control should only reveal the panel.
+    override fun onInterceptTouchEvent(event: MotionEvent): Boolean =
+        !showing || super.onInterceptTouchEvent(event)
+
+    private fun hide() {
+        if (!showing) return
+        showing = false
+        importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+        select(-1)
+        animate().alpha(0f).setDuration(160).start()
+    }
+
+    fun message(text: String) {
+        current = null
+        select(-1)
+        dragging = false
+        notice.visibility = VISIBLE
+        notice.text = text
+        bar.visibility = GONE
+        seek.visibility = GONE
+        time.visibility = GONE
+        wake()
+    }
+
+    fun render(player: Player, text: String, menuLabel: String) {
+        if (current !== player) {
+            current = player
+            dragging = false
+            wake()
+        }
+        if (player.isPlaying && !dragging && SystemClock.elapsedRealtime() >= until) {
+            hide()
+            return
+        }
+        if (!player.isPlaying) wake()
+        bar.visibility = VISIBLE
+        seek.visibility = VISIBLE
+        time.visibility = VISIBLE
+        notice.visibility = if (text.isEmpty()) GONE else VISIBLE
+        notice.text = text
+        menu.text = menuLabel
+        menu.contentDescription = if (menuLabel.endsWith("p")) "Качество · $menuLabel" else menuLabel
+        val playing = player.playWhenReady && player.playbackState != Player.STATE_ENDED
+        toggle.text = if (playing) "Ⅱ" else "▶"
+        toggle.contentDescription = if (playing) "Пауза" else "Воспроизведение"
+        seek.isEnabled = player.isCurrentMediaItemSeekable && player.duration > 0
+        if (!dragging) {
+            seek.progress = CinemaTime.progress(player.currentPosition, player.duration)
+            seek.secondaryProgress = CinemaTime.progress(player.bufferedPosition, player.duration)
+            clock(player.currentPosition, player.duration)
+        }
+    }
+}

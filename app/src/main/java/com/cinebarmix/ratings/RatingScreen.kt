@@ -1813,6 +1813,8 @@ private fun ReleaseDetails(card: OnlineCard, favorite: Boolean, later: Boolean, 
         val play = player?.let { activity ->
             { episode: Episode? ->
                 context.startActivity(Intent(context, activity)
+                    .putExtra("title", card.name.take(200))
+                    .putExtra("subtitle", listOfNotNull(card.provider, episode?.label?.take(160)).joinToString(" · "))
                     .putExtra("anime", card.anime)
                     .putExtra("id", if (card.anime) card.id else episode?.key ?: card.id)
                     .putExtra("episode", episode?.key))

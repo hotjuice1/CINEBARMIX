@@ -5,19 +5,12 @@ import android.graphics.Color
 import android.widget.Toast
 import androidx.media3.common.TrackSelectionOverride
 import androidx.media3.ui.DefaultTrackNameProvider
-import android.graphics.LinearGradient
-import android.graphics.Shader
-import android.graphics.drawable.ShapeDrawable
-import android.graphics.drawable.shapes.RectShape
 import android.os.Bundle
 import android.os.SystemClock.elapsedRealtime
 import android.text.format.DateUtils
 import android.util.Log
-import android.view.Gravity
 import android.view.KeyEvent
-import android.view.View
 import android.widget.FrameLayout
-import android.widget.TextView
 import androidx.activity.ComponentActivity
 import androidx.lifecycle.lifecycleScope
 import androidx.media3.common.AudioAttributes
@@ -42,13 +35,12 @@ class PlayerActivity : ComponentActivity() {
     private val movie by lazy { catalog.find { it.key == intent.getStringExtra("titleKey") } }
     private val bookmarks by lazy { getSharedPreferences("playback", MODE_PRIVATE) }
     private lateinit var video: PlayerView
-    private lateinit var panel: TextView
+    private lateinit var panel: CinemaOverlay
     private var trackDialog: AlertDialog? = null
     private var session: Job? = null
     private var player: ExoPlayer? = null
     private var autoplay = true
     private var startOver = false
-    private var showUntil = 0L
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -61,36 +53,13 @@ class PlayerActivity : ComponentActivity() {
             descendantFocusability = android.view.ViewGroup.FOCUS_BLOCK_DESCENDANTS
             setOnKeyListener { _, _, event -> handleRemote(event) }
         }
-        panel = TextView(this).apply {
-            setTextColor(Color.WHITE)
-            textSize = 17f
-            // .cinema-bottom and #cinemaNotice from the shared player overlay.
-            background = ShapeDrawable(RectShape()).apply {
-                shaderFactory = object : ShapeDrawable.ShaderFactory() {
-                    override fun resize(width: Int, height: Int) = LinearGradient(
-                        0f, 0f, 0f, height.coerceAtLeast(1).toFloat(),
-                        intArrayOf(Color.TRANSPARENT, 0xBB000000.toInt(), 0xEE000000.toInt()),
-                        floatArrayOf(0f, 0.45f, 1f), Shader.TileMode.CLAMP
-                    )
-                }
-            }
-            val density = resources.displayMetrics.density
-            setShadowLayer(5f * density, 0f, density, Color.BLACK)
-            fontFeatureSettings = "'tnum'"
-            val widthDp = resources.configuration.screenWidthDp
-            val heightDp = resources.configuration.screenHeightDp
-            val compact = widthDp <= 700
-            val side = if (compact) 10f else (widthDp * 0.02f).coerceIn(16f, 60f)
-            val top = heightDp * (if (compact) 0.05f else 0.07f)
-            val bottom = if (compact) 12f else (heightDp * 0.03f).coerceIn(18f, 60f)
-            fun px(dp: Float) = (dp * density).toInt()
-            setPadding(px(side), px(top), px(side), px(bottom))
+        video.setBackgroundColor(Color.BLACK)
+        panel = CinemaOverlay(this, movie?.name.orEmpty(), movie?.original.orEmpty()) { key ->
+            handleRemote(KeyEvent(KeyEvent.ACTION_DOWN, key))
         }
         setContentView(FrameLayout(this).apply {
             addView(video)
-            addView(panel, FrameLayout.LayoutParams(
-                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM
-            ))
+            addView(panel)
         })
         video.requestFocus()
     }
@@ -180,7 +149,7 @@ class PlayerActivity : ComponentActivity() {
                 private fun measure(size: VideoSize, first: Boolean) {
                     if (engine.observeFrame(size.width, size.height, first)) {
                         startOver = false
-                        showUntil = elapsedRealtime() + 5_000
+                        panel.wake()
                         Log.i("CINEBARMIX", "FIRST_FRAME titleKey=${title.key} width=${size.width} " +
                             "height=${size.height} codec=${current.codec()} dropped=${current.dropped()} ttffMs=${elapsedRealtime() - start}")
                     }
@@ -224,8 +193,7 @@ class PlayerActivity : ComponentActivity() {
                         "audio=${current.currentTracks.isTypeSelected(C.TRACK_TYPE_AUDIO)}")
                 }
                 video.keepScreenOn = current.isPlaying
-                if (current.isPlaying && now > showUntil && engine.rendered) panel.visibility = View.GONE
-                else show(status(title, source, current, engine))
+                panel.render(current, status(source, current, engine), "Дорожки")
                 delay(500)
             }
         } finally {
@@ -266,7 +234,7 @@ class PlayerActivity : ComponentActivity() {
         droppedBufferCount
     }
 
-    private fun status(title: Title, source: VideoSource, p: ExoPlayer, engine: PlayerEngine): String {
+    private fun status(source: VideoSource, p: ExoPlayer, engine: PlayerEngine): String {
         val label = when {
             p.playbackState == Player.STATE_ENDED -> "Завершено"
             !p.playWhenReady -> "Пауза"
@@ -278,13 +246,12 @@ class PlayerActivity : ComponentActivity() {
         val stats = if (dimensions == null) "" else
             "\n${dimensions.first} × ${dimensions.second}  ·  ${p.codec()}  ·  Пропущено кадров: ${p.dropped() ?: "—"}"
         fun time(ms: Long) = if (ms < 0) "—" else DateUtils.formatElapsedTime(ms / 1000)
-        return "${title.name}  ·  $label  ·  ${time(p.currentPosition)} / ${time(p.duration)}$stats\n" +
-            "${source.attribution}\nOK  Пуск / пауза     ← →  10 с     ↑  Дорожки     ↓  Сведения     Назад  Выход"
+        return "$label  ·  ${time(p.currentPosition)} / ${time(p.duration)}$stats\n" +
+            "${source.attribution}"
     }
 
     private fun show(message: String) {
-        panel.text = message
-        panel.visibility = View.VISIBLE
+        panel.message(message)
     }
 
     private fun openTracks(current: ExoPlayer) {
@@ -335,6 +302,7 @@ class PlayerActivity : ComponentActivity() {
 
     private fun handleRemote(event: KeyEvent): Boolean {
         val current = player ?: return false
+        if (panel.navigate(event)) return true
         val down = event.action == KeyEvent.ACTION_DOWN
         val press = down && event.repeatCount == 0
         when (event.keyCode) {
@@ -356,7 +324,7 @@ class PlayerActivity : ComponentActivity() {
             KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_INFO -> Unit
             else -> return false
         }
-        showUntil = elapsedRealtime() + 5_000
+        panel.wake()
         return true
     }
 

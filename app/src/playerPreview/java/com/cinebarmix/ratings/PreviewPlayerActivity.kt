@@ -3,6 +3,7 @@ package com.cinebarmix.ratings
 import android.app.Activity
 import android.app.AlertDialog
 import android.graphics.Color
+import android.text.TextUtils
 import android.view.Gravity
 import android.view.KeyEvent
 import android.view.ViewGroup
@@ -11,7 +12,7 @@ import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.TextView
-import android.widget.Toast
+import android.widget.FrameLayout
 import androidx.activity.ComponentActivity
 import androidx.lifecycle.lifecycleScope
 import androidx.media3.common.AudioAttributes
@@ -24,6 +25,7 @@ import androidx.media3.ui.PlayerView
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -39,6 +41,8 @@ class PreviewPlayerActivity : ComponentActivity() {
     private var loading: Job? = null
     private var player: ExoPlayer? = null
     private var video: PlayerView? = null
+    private var panel: CinemaOverlay? = null
+    private var clock: Job? = null
     private var quality: AlertDialog? = null
     private var streams = emptyList<Stream>()
     private var selected = 0
@@ -83,6 +87,8 @@ class PreviewPlayerActivity : ComponentActivity() {
         if (WebView.getCurrentWebViewPackage() == null) return message("Для RUTUBE нужен Android System WebView")
         val page = assets.open("rutube.html").bufferedReader().use { it.readText() }
             .replace("__EMBED_URL__", url)
+            .replace("__SUBTITLE__", TextUtils.htmlEncode(intent.getStringExtra("subtitle").orEmpty()))
+            .replace("__TITLE__", TextUtils.htmlEncode(intent.getStringExtra("title").orEmpty()))
         val view = WebView(this)
         web = view
         view.setBackgroundColor(Color.BLACK)
@@ -106,6 +112,9 @@ class PreviewPlayerActivity : ComponentActivity() {
         }
         view.keepScreenOn = true
         setContentView(view)
+        view.isFocusable = true
+        view.isFocusableInTouchMode = true
+        view.setOnKeyListener { _, _, event -> handleRemote(event) }
         view.requestFocus()
         view.loadDataWithBaseURL("https://appassets.androidplatform.net/", page, "text/html", "UTF-8", null)
     }
@@ -114,11 +123,24 @@ class PreviewPlayerActivity : ComponentActivity() {
         val engine = ExoPlayer.Builder(this).build()
         player = engine
         val view = PlayerView(this).apply {
+            useController = false
+            descendantFocusability = ViewGroup.FOCUS_BLOCK_DESCENDANTS
             player = engine
             setShowBuffering(PlayerView.SHOW_BUFFERING_ALWAYS)
         }
         video = view
-        setContentView(view)
+        val overlay = CinemaOverlay(this, intent.getStringExtra("title").orEmpty(),
+            intent.getStringExtra("subtitle").orEmpty()) { key ->
+            handleRemote(KeyEvent(KeyEvent.ACTION_DOWN, key))
+        }
+        panel = overlay
+        setContentView(FrameLayout(this).apply {
+            addView(view)
+            addView(overlay)
+        })
+        view.isFocusable = true
+        view.isFocusableInTouchMode = true
+        view.setOnKeyListener { _, _, event -> handleRemote(event) }
         view.requestFocus()
         engine.setAudioAttributes(AudioAttributes.DEFAULT, true)
         engine.addListener(object : Player.Listener {
@@ -139,6 +161,8 @@ class PreviewPlayerActivity : ComponentActivity() {
                     select(selected + 1)
                 } else {
                     savePosition()
+                    clock?.cancel()
+                    panel = null
                     view.player = null
                     video = null
                     player = null
@@ -149,7 +173,17 @@ class PreviewPlayerActivity : ComponentActivity() {
         })
         position = progress.getLong(progressKey, 0).coerceAtLeast(0)
         select(0)
-        Toast.makeText(this, "↑ или Меню · Качество", Toast.LENGTH_SHORT).show()
+        clock = lifecycleScope.launch {
+            while (player === engine) {
+                val state = when (engine.playbackState) {
+                    Player.STATE_BUFFERING -> "Загрузка…"
+                    Player.STATE_ENDED -> "Завершено"
+                    else -> if (engine.playWhenReady) "" else "Пауза"
+                }
+                overlay.render(engine, state, "${streams[selected].height}p")
+                delay(400)
+            }
+        }
     }
 
     private fun savePosition() {
@@ -161,14 +195,16 @@ class PreviewPlayerActivity : ComponentActivity() {
 
     private fun select(index: Int) {
         val engine = player ?: return
+        val play = engine.currentMediaItem == null || engine.playWhenReady
         savePosition()
+        panel?.wake()
         rendered = false
         selected = index
         val item = MediaItem.Builder().setUri(streams[index].url)
             .setMimeType(MimeTypes.APPLICATION_M3U8).build()
         engine.setMediaItem(item, position)
         engine.prepare()
-        engine.play()
+        engine.playWhenReady = play
     }
 
     private fun chooseQuality() {
@@ -180,24 +216,31 @@ class PreviewPlayerActivity : ComponentActivity() {
             }.show()
     }
 
-    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+    private fun handleRemote(event: KeyEvent): Boolean {
+        if (panel?.navigate(event) == true) return true
+        val browser = web
         val command = when (event.keyCode) {
+            KeyEvent.KEYCODE_DPAD_DOWN -> if (browser != null) "down" else return false
             KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE -> "toggle"
             KeyEvent.KEYCODE_MEDIA_PLAY -> "play"
             KeyEvent.KEYCODE_MEDIA_PAUSE -> "pause"
             KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_MEDIA_REWIND -> "left"
             KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_MEDIA_FAST_FORWARD -> "right"
             KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_MENU -> "quality"
-            else -> return super.dispatchKeyEvent(event)
+            else -> return false
         }
-        val browser = web
         val engine = player
-        if (browser == null && engine == null) return super.dispatchKeyEvent(event)
-        if (browser != null && command == "quality") return super.dispatchKeyEvent(event)
+        if (browser == null && engine == null) return false
         if (event.action != KeyEvent.ACTION_DOWN ||
             (event.repeatCount > 0 && command != "left" && command != "right")) return true
         if (browser != null) {
-            browser.evaluateJavascript("window.remote && remote('$command')", null)
+            val control = when (event.keyCode) {
+                KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER -> "center"
+                KeyEvent.KEYCODE_DPAD_LEFT -> "prev"
+                KeyEvent.KEYCODE_DPAD_RIGHT -> "next"
+                else -> command
+            }
+            browser.evaluateJavascript("window.remote && remote('$control')", null)
         } else if (engine != null) {
             when (command) {
                 "quality" -> chooseQuality()
@@ -212,7 +255,7 @@ class PreviewPlayerActivity : ComponentActivity() {
                     engine.play()
                 }
             }
-            video?.showController()
+            panel?.wake()
         }
         return true
     }
@@ -232,6 +275,9 @@ class PreviewPlayerActivity : ComponentActivity() {
 
     override fun onStop() {
         loading?.cancel()
+        clock?.cancel()
+        clock = null
+        panel = null
         quality?.dismiss()
         quality = null
         video?.player = null
