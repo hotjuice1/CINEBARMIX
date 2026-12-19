@@ -22,6 +22,12 @@ internal object PreviewSources {
             "https://rutube.ru/play/embed/$id/?autoplay=1&getPlayOptions=duration"
         else null
 
+    fun videos(ids: List<String>, labels: List<String>, current: String): List<Pair<String, String>> {
+        if (ids.size != labels.size) return emptyList()
+        return ids.zip(labels).filter { (id, label) -> embed(id) != null && label.isNotBlank() }
+            .distinctBy { it.first }.takeIf { list -> list.any { it.first == current } }.orEmpty()
+    }
+
     fun playlist(json: String, release: String): List<PlayableEpisode> =
         OnlineCatalog.animeEpisodes(json, release).mapNotNull { (number, item) ->
             val streams = streams(item)

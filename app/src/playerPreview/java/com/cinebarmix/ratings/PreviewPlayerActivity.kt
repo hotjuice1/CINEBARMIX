@@ -12,6 +12,9 @@ import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import android.webkit.WebMessage
+import android.webkit.WebMessagePort
+import androidx.core.net.toUri
 import android.widget.TextView
 import android.widget.FrameLayout
 import androidx.activity.ComponentActivity
@@ -52,6 +55,13 @@ class PreviewPlayerActivity : ComponentActivity() {
     private val progress by lazy { getSharedPreferences("anime_progress", MODE_PRIVATE) }
     private val progressKey get() = "$id/$episode"
     private var web: WebView? = null
+    private var channel: WebMessagePort? = null
+    private val videos by lazy {
+        PreviewSources.videos(intent.getStringArrayListExtra("videoIds").orEmpty(),
+            intent.getStringArrayListExtra("videoLabels").orEmpty(), id)
+    }
+    private val videoIndex get() = videos.indexOfFirst { it.first == episode }
+    private val localPage = "https://appassets.androidplatform.net/"
     private var loading: Job? = null
     private var player: ExoPlayer? = null
     private var video: PlayerView? = null
@@ -82,7 +92,7 @@ class PreviewPlayerActivity : ComponentActivity() {
                 startAnime()
             }
         } else {
-            val url = PreviewSources.embed(id) ?: return finish()
+            val url = PreviewSources.embed(if (videoIndex >= 0) episode else id) ?: return finish()
             startRutube(url)
         }
     }
@@ -99,10 +109,13 @@ class PreviewPlayerActivity : ComponentActivity() {
     @Suppress("SetJavaScriptEnabled")
     private fun startRutube(url: String) {
         if (WebView.getCurrentWebViewPackage() == null) return message("Для RUTUBE нужен Android System WebView")
+        val subtitle = videos.getOrNull(videoIndex)?.let { "RUTUBE · ${it.second}" }
+            ?: intent.getStringExtra("subtitle").orEmpty()
         val page = assets.open("rutube.html").bufferedReader().use { it.readText() }
             .replace("__EMBED_URL__", url)
-            .replace("__SUBTITLE__", TextUtils.htmlEncode(intent.getStringExtra("subtitle").orEmpty()))
+            .replace("__SUBTITLE__", TextUtils.htmlEncode(subtitle))
             .replace("__TITLE__", TextUtils.htmlEncode(intent.getStringExtra("title").orEmpty()))
+        closeBrowser()
         val view = WebView(this)
         web = view
         view.setBackgroundColor(Color.BLACK)
@@ -114,6 +127,25 @@ class PreviewPlayerActivity : ComponentActivity() {
             mediaPlaybackRequiresUserGesture = false
         }
         view.webViewClient = object : WebViewClient() {
+            override fun onPageFinished(view: WebView, url: String) {
+                if (web !== view || url != localPage || channel != null || videos.size < 2 || videoIndex < 0) return
+                val ports = view.createWebMessageChannel()
+                channel = ports[0]
+                ports[0].setWebMessageCallback(object : WebMessagePort.WebMessageCallback() {
+                    override fun onMessage(port: WebMessagePort, message: WebMessage) {
+                        if (web !== view || channel == null) return
+                        when (message.data) {
+                            "episodes" -> chooseVideo()
+                            "advance" -> switchVideo(videoIndex + 1)
+                            "previous" -> switchVideo(videoIndex - 1)
+                            "ad" -> picker?.dismiss()
+                        }
+                    }
+                })
+                val mode = if (videoIndex < videos.lastIndex) "series" else "last"
+                view.postWebMessage(WebMessage(mode, arrayOf(ports[1])), localPage.toUri())
+            }
+
             override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
                 if (PreviewSources.isAnalyticsHost(request.url.host.orEmpty())) {
                     return WebResourceResponse("text/plain", "UTF-8", 204, "No Content", emptyMap(), null)
@@ -130,7 +162,24 @@ class PreviewPlayerActivity : ComponentActivity() {
         view.isFocusableInTouchMode = true
         view.setOnKeyListener { _, _, event -> handleRemote(event) }
         view.requestFocus()
-        view.loadDataWithBaseURL("https://appassets.androidplatform.net/", page, "text/html", "UTF-8", null)
+        view.loadDataWithBaseURL(localPage, page, "text/html", "UTF-8", null)
+    }
+
+    private fun chooseVideo() {
+        if (picker?.isShowing == true) return
+        picker = AlertDialog.Builder(this).setTitle("Серии")
+            .setSingleChoiceItems(videos.map { it.second }.toTypedArray(), videoIndex) { dialog, index ->
+                dialog.dismiss()
+                if (index != videoIndex) switchVideo(index)
+            }.show()
+    }
+
+    private fun switchVideo(index: Int) {
+        val target = videos.getOrNull(index) ?: return
+        val url = PreviewSources.embed(target.first) ?: return
+        picker?.dismiss()
+        episode = target.first
+        startRutube(url)
     }
 
     private fun startAnime() {
@@ -256,9 +305,9 @@ class PreviewPlayerActivity : ComponentActivity() {
         if (panel?.navigate(event) == true) return true
         val browser = web
         val command = when (event.keyCode) {
-            KeyEvent.KEYCODE_GUIDE -> if (browser == null) "episodes" else return false
-            KeyEvent.KEYCODE_MEDIA_NEXT -> if (browser == null) "next" else return false
-            KeyEvent.KEYCODE_MEDIA_PREVIOUS -> if (browser == null) "previous" else return false
+            KeyEvent.KEYCODE_GUIDE -> "episodes"
+            KeyEvent.KEYCODE_MEDIA_NEXT -> if (browser == null) "next" else "advance"
+            KeyEvent.KEYCODE_MEDIA_PREVIOUS -> "previous"
             KeyEvent.KEYCODE_DPAD_DOWN -> if (browser != null) "down" else return false
             KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE -> "toggle"
             KeyEvent.KEYCODE_MEDIA_PLAY -> "play"
@@ -327,12 +376,18 @@ class PreviewPlayerActivity : ComponentActivity() {
         player?.release()
         player = null
         rendered = false
+        closeBrowser()
+        super.onStop()
+    }
+
+    private fun closeBrowser() {
+        channel?.close()
+        channel = null
         web?.let {
             (it.parent as? ViewGroup)?.removeView(it)
             it.stopLoading()
             it.destroy()
         }
         web = null
-        super.onStop()
     }
 }

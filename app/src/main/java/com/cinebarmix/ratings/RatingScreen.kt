@@ -1811,18 +1811,26 @@ private fun ReleaseDetails(card: OnlineCard, favorite: Boolean, later: Boolean, 
         val context = LocalContext.current
         val player = onlinePlayer?.takeUnless { context.getSharedPreferences("settings", 0).getBoolean("only4k", false) }
         val play = player?.let { activity ->
-            { episode: Episode? ->
+            { episode: Episode?, episodes: List<Episode> ->
                 context.startActivity(Intent(context, activity)
                     .putExtra("title", card.name.take(200))
                     .putExtra("subtitle", listOfNotNull(card.provider, episode?.label?.take(160)).joinToString(" · "))
                     .putExtra("anime", card.anime)
                     .putExtra("id", if (card.anime) card.id else episode?.key ?: card.id)
-                    .putExtra("episode", episode?.key))
+                    .putExtra("episode", episode?.key).apply {
+                        if (!card.anime && episode != null && episodes.size > 1) {
+                            // Bound the Binder payload even for long, paginated shows.
+                            val start = (episodes.indexOf(episode) - 100).coerceIn(0, (episodes.size - 200).coerceAtLeast(0))
+                            val window = episodes.drop(start).take(200)
+                            putStringArrayListExtra("videoIds", ArrayList(window.map { it.key }))
+                            putStringArrayListExtra("videoLabels", ArrayList(window.map { it.label.take(160) }))
+                        }
+                    })
             }
         }
         if (play != null && !card.anime) {
             Txt("Тестовый плеер RUTUBE · возможна реклама", 17, color = Gold)
-            if (card.seriesUrl == null) GlassButton("Смотреть", Modifier.size(220.dp, 56.dp), primary = true) { play(null) }
+            if (card.seriesUrl == null) GlassButton("Смотреть", Modifier.size(220.dp, 56.dp), primary = true) { play(null, emptyList()) }
         }
         if (!card.anime && openChannel != null) RutubeChannel.from(card.channelId, card.channel)?.let { author ->
             GlassButton("Канал · " + author.name.take(36), Modifier.fillMaxWidth().height(56.dp)) { openChannel(author) }
@@ -1835,7 +1843,7 @@ private fun ReleaseDetails(card: OnlineCard, favorite: Boolean, later: Boolean, 
 }
 
 @Composable
-private fun EpisodeList(card: OnlineCard, play: ((Episode?) -> Unit)?) {
+private fun EpisodeList(card: OnlineCard, play: ((Episode?, List<Episode>) -> Unit)?) {
     val context = LocalContext.current
     val prefs = remember(context) { context.getSharedPreferences("episode_marks", 0) }
     val key = card.markKey
@@ -1930,7 +1938,7 @@ private fun EpisodeList(card: OnlineCard, play: ((Episode?) -> Unit)?) {
                     Text((if (marked) "★  " else "") + episode.label, color = if (focus || marked) Gold else Color.White, fontSize = 18.sp)
                     if (episode.details.isNotBlank()) Txt(episode.details, 16, color = Muted)
                 }
-                if (play != null) GlassButton("Смотреть", Modifier.size(160.dp, 52.dp)) { play(episode) }
+                if (play != null) GlassButton("Смотреть", Modifier.size(160.dp, 52.dp)) { play(episode, entries) }
             }
             if (focusAfter == episode.key) LaunchedEffect(Unit) {
                 target.requestFocus()

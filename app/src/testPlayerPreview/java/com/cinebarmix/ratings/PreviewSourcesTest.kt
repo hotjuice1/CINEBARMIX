@@ -25,6 +25,16 @@ class PreviewSourcesTest {
         assertEquals(0, list[1].qualityIndex(720))
     }
 
+    @Test fun seriesKeepsCatalogOrderAndRequiresAnExactCurrentVideo() {
+        val other = "a".repeat(32)
+        val ids = listOf(other, "invalid", id, other)
+        val labels = listOf("Серия 1", "Ошибка", "Серия 2", "Повтор")
+        assertEquals(listOf(other to "Серия 1", id to "Серия 2"), PreviewSources.videos(ids, labels, id))
+        assertTrue(PreviewSources.videos(ids, labels.dropLast(1), id).isEmpty())
+        assertTrue(PreviewSources.videos(ids, labels, "b".repeat(32)).isEmpty())
+        assertTrue(PreviewSources.videos(ids, labels, "invalid").isEmpty())
+    }
+
     @Test fun embeddedAnalyticsAreFilteredByDomain() {
         assertTrue(PreviewSources.isAnalyticsHost("MC.Yandex.ru."))
         assertTrue(PreviewSources.isAnalyticsHost("www.googletagmanager.com"))

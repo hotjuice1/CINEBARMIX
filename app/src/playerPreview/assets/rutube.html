@@ -32,6 +32,8 @@ button:last-child { margin-left:auto }
 <button data-key="toggle" aria-label="Воспроизведение">▶</button>
 <button data-key="left" aria-label="Назад на 10 секунд">↶ 10</button>
 <button data-key="right" aria-label="Вперёд на 10 секунд">10 ↷</button>
+<button data-key="episodes" hidden>Серии</button>
+<button data-key="advance" aria-label="Следующая серия" hidden>▶▏</button>
 <button data-key="quality" aria-label="Управление RUTUBE">RUTUBE ⚙</button>
 </div>
 </footer>
@@ -42,7 +44,21 @@ const statusText = document.querySelector('#status');
 const overlay = document.querySelector('#overlay');
 const slider = document.querySelector('input');
 const clock = document.querySelector('time');
-const buttons = Array.from(document.querySelectorAll('button'));
+const allButtons = Array.from(document.querySelectorAll('button'));
+let buttons = allButtons.filter(b => !b.hidden);
+let channel = null, hasNext = false;
+window.addEventListener('message', event => {
+    // Android posts directly to the top document without a source window.
+    if (channel || event.source !== null ||
+        !event.ports || event.ports.length !== 1 || !['series', 'last'].includes(event.data)) return;
+    channel = event.ports[0];
+    hasNext = event.data === 'series';
+    for (const b of allButtons) {
+        if (b.dataset.key === 'episodes' || (hasNext && b.dataset.key === 'advance')) b.hidden = false;
+    }
+    buttons = allButtons.filter(b => !b.hidden);
+    select(-1);
+});
 const originRT = 'https://rutube.ru';
 let ready = false, playing = false, ad = false, position = null, duration = null;
 let selected = -1, timer, dragging = false, official = false;
@@ -68,6 +84,7 @@ function select(index) {
 }
 function wake() {
     clearTimeout(timer);
+    if (ad && channel) channel.postMessage('ad');
     overlay.hidden = !ready || ad || official;
     if (overlay.hidden) {
         dragging = false;
@@ -89,6 +106,13 @@ function seek(time) {
 }
 function remote(key) {
     if (!ready) return;
+    if (['episodes', 'advance', 'previous'].includes(key)) {
+        if (!channel || ad || (key === 'advance' && !hasNext)) return;
+        select(-1);
+        channel.postMessage(key);
+        wake();
+        return;
+    }
     if (key === 'quality') {
         if (ad) return;
         if (selected >= 0) select(-1);
@@ -119,7 +143,7 @@ function remote(key) {
     if (key === 'next' || key === 'right') seek(position + 10);
     wake();
 }
-buttons.forEach(b => b.onclick = () => { select(-1); remote(b.dataset.key); });
+allButtons.forEach(b => b.onclick = () => { select(-1); remote(b.dataset.key); });
 slider.oninput = () => { dragging = true; wake(); };
 slider.onchange = () => { dragging = false; seek(slider.value * duration / 1000); wake(); };
 slider.onpointercancel = () => { dragging = false; wake(); };
@@ -139,6 +163,10 @@ window.addEventListener('message', event => {
             wake();
             break;
         case 'player:changeState':
+            if (d.state === 'ended' && ready && !ad && hasNext) {
+                hasNext = false;
+                channel.postMessage('advance');
+            }
             playing = d.state === 'playing';
             wake();
             break;
