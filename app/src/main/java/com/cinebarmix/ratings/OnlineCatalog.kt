@@ -141,10 +141,13 @@ internal object OnlineCatalog {
         }.distinctBy { it.first }.sortedBy { it.first }
     }
 
+    fun episodeTitle(number: Double, ep: JsonObject) =
+        "Серия " + number.toString().removeSuffix(".0") +
+            ep.str("name").takeIf { it.isNotBlank() }?.let { " · $it" }.orEmpty()
+
     fun episodes(json: String, id: String): List<Episode> =
         animeEpisodes(json, id).map { (number, ep) ->
-            val title = "Серия " + number.toString().removeSuffix(".0") +
-                ep.str("name").takeIf { it.isNotBlank() }?.let { " · $it" }.orEmpty()
+            val title = episodeTitle(number, ep)
             val formats = listOf(480, 720, 1080).filter { ep.str("hls_$it").startsWith("https://") }
             val duration = ep.str("duration").toLongOrNull()?.takeIf { it > 0 }?.let { "${it / 60} мин" }
             val info = listOfNotNull(duration, formats.takeIf { it.isNotEmpty() }?.joinToString(" / ") { "${it}p" })

@@ -33,6 +33,7 @@ internal class CinemaOverlay(
     activity: Activity,
     title: String,
     subtitle: String,
+    multipleEpisodes: Boolean = false,
     private val command: (Int) -> Unit
 ) : FrameLayout(activity) {
     private val density = resources.displayMetrics.density
@@ -52,6 +53,8 @@ internal class CinemaOverlay(
     private val bar = LinearLayout(context)
     private val toggle: TextView
     private val menu: TextView
+    private val subtitleView = label(15)
+    private val next: TextView?
 
     private fun label(size: Int) = TextView(context).apply {
         setTextSize(TypedValue.COMPLEX_UNIT_DIP, size.toFloat())
@@ -87,7 +90,7 @@ internal class CinemaOverlay(
                 maxLines = 1
                 ellipsize = TextUtils.TruncateAt.END
             }, -1, -2)
-            addView(label(15).apply {
+            addView(subtitleView.apply {
                 text = subtitle
                 setTextColor(0xDDFFFFFF.toInt())
                 maxLines = 1
@@ -128,12 +131,24 @@ internal class CinemaOverlay(
         toggle = button("Воспроизведение", "▶", KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE)
         button("Назад на 10 секунд", "↶ 10", KeyEvent.KEYCODE_MEDIA_REWIND)
         button("Вперёд на 10 секунд", "10 ↷", KeyEvent.KEYCODE_MEDIA_FAST_FORWARD)
+        next = if (multipleEpisodes) {
+            button("Серии", "Серии", KeyEvent.KEYCODE_GUIDE)
+            button("Следующая серия", "▶▏", KeyEvent.KEYCODE_MEDIA_NEXT)
+        } else null
         bar.addView(View(context), LinearLayout.LayoutParams(0, 1, 1f))
         menu = button("Дорожки и качество", "Дорожки", KeyEvent.KEYCODE_MENU)
         bottom.addView(bar, -1, -2)
         addView(bottom, LayoutParams(-1, -2, Gravity.BOTTOM))
         setOnClickListener { if (showing && current?.isPlaying == true) hide() else wake() }
         message("Загрузка…")
+    }
+
+    fun showEpisode(title: String, hasNext: Boolean) {
+        subtitleView.text = title
+        next?.isEnabled = hasNext
+        next?.alpha = if (hasNext) 1f else .35f
+        select(-1)
+        wake()
     }
 
     private fun clock(position: Long, duration: Long) {
@@ -166,8 +181,12 @@ internal class CinemaOverlay(
             when (code) {
                 KeyEvent.KEYCODE_DPAD_DOWN -> select(if (selected < 0) 0 else -1)
                 KeyEvent.KEYCODE_DPAD_UP -> select(-1)
-                KeyEvent.KEYCODE_DPAD_LEFT -> select((selected - 1).coerceAtLeast(0))
-                KeyEvent.KEYCODE_DPAD_RIGHT -> select((selected + 1).coerceAtMost(controls.lastIndex))
+                KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_RIGHT -> {
+                    val step = if (code == KeyEvent.KEYCODE_DPAD_LEFT) -1 else 1
+                    var target = selected + step
+                    while (target in controls.indices && !controls[target].isEnabled) target += step
+                    if (target in controls.indices) select(target)
+                }
                 else -> controls[selected].performClick()
             }
         }

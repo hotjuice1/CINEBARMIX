@@ -1,6 +1,7 @@
 package com.cinebarmix.ratings
 
 import android.app.Activity
+import android.os.Bundle
 import android.app.AlertDialog
 import android.graphics.Color
 import android.text.TextUtils
@@ -34,7 +35,20 @@ internal val onlinePlayer: Class<out Activity>? = PreviewPlayerActivity::class.j
 @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 class PreviewPlayerActivity : ComponentActivity() {
     private val id by lazy { intent.getStringExtra("id").orEmpty() }
-    private val episode by lazy { intent.getStringExtra("episode").orEmpty() }
+    private var episode = ""
+    private var playlist = emptyList<PlayableEpisode>()
+    private val episodeIndex get() = playlist.indexOfFirst { it.key == episode }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        episode = savedInstanceState?.getString("episode") ?: intent.getStringExtra("episode").orEmpty()
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        outState.putString("episode", episode)
+        super.onSaveInstanceState(outState)
+    }
+
     private val progress by lazy { getSharedPreferences("anime_progress", MODE_PRIVATE) }
     private val progressKey get() = "$id/$episode"
     private var web: WebView? = null
@@ -43,7 +57,7 @@ class PreviewPlayerActivity : ComponentActivity() {
     private var video: PlayerView? = null
     private var panel: CinemaOverlay? = null
     private var clock: Job? = null
-    private var quality: AlertDialog? = null
+    private var picker: AlertDialog? = null
     private var streams = emptyList<Stream>()
     private var selected = 0
     private var rendered = false
@@ -55,16 +69,16 @@ class PreviewPlayerActivity : ComponentActivity() {
         if (intent.getBooleanExtra("anime", false)) {
             message("Загрузка серии…")
             loading = lifecycleScope.launch {
-                streams = try {
+                playlist = try {
                     withContext(Dispatchers.IO) {
-                        PreviewSources.streams(OnlineCatalog.animeRelease(id), id, episode)
+                        PreviewSources.playlist(OnlineCatalog.animeRelease(id), id)
                     }
                 } catch (e: CancellationException) {
                     throw e
                 } catch (_: Exception) {
                     return@launch message("Не удалось загрузить серию. Проверьте подключение.")
                 }
-                if (streams.isEmpty()) return@launch message("Серия недоступна для просмотра")
+                if (episodeIndex < 0) return@launch message("Серия недоступна для просмотра")
                 startAnime()
             }
         } else {
@@ -130,7 +144,7 @@ class PreviewPlayerActivity : ComponentActivity() {
         }
         video = view
         val overlay = CinemaOverlay(this, intent.getStringExtra("title").orEmpty(),
-            intent.getStringExtra("subtitle").orEmpty()) { key ->
+            intent.getStringExtra("subtitle").orEmpty(), multipleEpisodes = playlist.size > 1) { key ->
             handleRemote(KeyEvent(KeyEvent.ACTION_DOWN, key))
         }
         panel = overlay
@@ -154,6 +168,7 @@ class PreviewPlayerActivity : ComponentActivity() {
                     rendered = false
                     position = 0L
                     progress.edit().remove(progressKey).apply()
+                    if (engine.playWhenReady) switchEpisode(episodeIndex + 1)
                 }
             }
             override fun onPlayerError(error: PlaybackException) {
@@ -171,8 +186,7 @@ class PreviewPlayerActivity : ComponentActivity() {
                 }
             }
         })
-        position = progress.getLong(progressKey, 0).coerceAtLeast(0)
-        select(0)
+        switchEpisode(episodeIndex)
         clock = lifecycleScope.launch {
             while (player === engine) {
                 val state = when (engine.playbackState) {
@@ -207,9 +221,31 @@ class PreviewPlayerActivity : ComponentActivity() {
         engine.playWhenReady = play
     }
 
+    private fun switchEpisode(index: Int) {
+        val target = playlist.getOrNull(index) ?: return
+        val height = streams.getOrNull(selected)?.height ?: 1080
+        picker?.dismiss()
+        savePosition()
+        rendered = false
+        episode = target.key
+        streams = target.streams
+        position = progress.getLong(progressKey, 0).coerceAtLeast(0)
+        panel?.showEpisode("AniLiberty · ${target.title.take(160)}", index < playlist.lastIndex)
+        select(target.qualityIndex(height))
+    }
+
+    private fun chooseEpisode() {
+        if (playlist.size < 2 || picker?.isShowing == true) return
+        picker = AlertDialog.Builder(this).setTitle("Серии")
+            .setSingleChoiceItems(playlist.map { it.title }.toTypedArray(), episodeIndex) { dialog, index ->
+                dialog.dismiss()
+                if (index != episodeIndex) switchEpisode(index)
+            }.show()
+    }
+
     private fun chooseQuality() {
-        if (quality?.isShowing == true) return
-        quality = AlertDialog.Builder(this).setTitle("Качество")
+        if (picker?.isShowing == true) return
+        picker = AlertDialog.Builder(this).setTitle("Качество")
             .setSingleChoiceItems(streams.map { "${it.height}p" }.toTypedArray(), selected) { dialog, index ->
                 dialog.dismiss()
                 if (selected != index) select(index)
@@ -220,6 +256,9 @@ class PreviewPlayerActivity : ComponentActivity() {
         if (panel?.navigate(event) == true) return true
         val browser = web
         val command = when (event.keyCode) {
+            KeyEvent.KEYCODE_GUIDE -> if (browser == null) "episodes" else return false
+            KeyEvent.KEYCODE_MEDIA_NEXT -> if (browser == null) "next" else return false
+            KeyEvent.KEYCODE_MEDIA_PREVIOUS -> if (browser == null) "previous" else return false
             KeyEvent.KEYCODE_DPAD_DOWN -> if (browser != null) "down" else return false
             KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE -> "toggle"
             KeyEvent.KEYCODE_MEDIA_PLAY -> "play"
@@ -243,6 +282,9 @@ class PreviewPlayerActivity : ComponentActivity() {
             browser.evaluateJavascript("window.remote && remote('$control')", null)
         } else if (engine != null) {
             when (command) {
+                "episodes" -> chooseEpisode()
+                "next" -> switchEpisode(episodeIndex + 1)
+                "previous" -> switchEpisode(episodeIndex - 1)
                 "quality" -> chooseQuality()
                 "left" -> engine.seekTo((engine.currentPosition - 10000).coerceAtLeast(0))
                 "right" -> engine.seekTo((engine.currentPosition + 10000).coerceAtMost(
@@ -278,8 +320,8 @@ class PreviewPlayerActivity : ComponentActivity() {
         clock?.cancel()
         clock = null
         panel = null
-        quality?.dismiss()
-        quality = null
+        picker?.dismiss()
+        picker = null
         video?.player = null
         video = null
         player?.release()
