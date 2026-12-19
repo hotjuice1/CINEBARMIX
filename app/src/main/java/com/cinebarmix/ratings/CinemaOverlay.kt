@@ -21,11 +21,23 @@ import androidx.media3.common.Player
 import kotlin.math.roundToInt
 
 internal object CinemaTime {
+    fun remoteTarget(position: Long, duration: Long, forward: Boolean, repeated: Boolean): Long? {
+        if (duration <= 0) return null
+        val step = if (repeated) 30_000L else 10_000L
+        val start = position.coerceIn(0, duration)
+        return if (forward) start + minOf(step, duration - start) else (start - step).coerceAtLeast(0)
+    }
+
     fun progress(position: Long, duration: Long): Int =
         if (duration <= 0) 0 else (position.coerceIn(0, duration).toDouble() / duration * 1000).roundToInt()
 
     fun seek(value: Int, duration: Long): Long =
         if (duration <= 0) 0 else (duration * (value.coerceIn(0, 1000) / 1000.0)).toLong()
+}
+
+internal fun Player.seekFromRemote(forward: Boolean, repeated: Boolean) {
+    if (!isCurrentMediaItemSeekable) return
+    CinemaTime.remoteTarget(currentPosition, duration, forward, repeated)?.let { seekTo(it) }
 }
 
 /** One controller for direct media and AniLiberty. The video retains D-pad focus. */

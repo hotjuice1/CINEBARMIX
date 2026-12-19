@@ -357,7 +357,7 @@ class PreviewPlayerActivity : ComponentActivity() {
                 KeyEvent.KEYCODE_DPAD_RIGHT -> "next"
                 else -> command
             }
-            browser.evaluateJavascript("window.remote && remote('$control')", null)
+            browser.evaluateJavascript("window.remote && remote('$control', ${event.repeatCount > 0})", null)
         } else if (engine != null) {
             when (command) {
                 "episodes" -> chooseEpisode()
@@ -367,9 +367,7 @@ class PreviewPlayerActivity : ComponentActivity() {
                     picker = cinemaTracks(engine, panel?.menuInsetPx ?: 0, captionsOnly = true) { player === engine }
                 }
                 "quality" -> chooseQuality()
-                "left" -> engine.seekTo((engine.currentPosition - 10000).coerceAtLeast(0))
-                "right" -> engine.seekTo((engine.currentPosition + 10000).coerceAtMost(
-                    engine.duration.takeIf { it > 0 } ?: Long.MAX_VALUE))
+                "left", "right" -> engine.seekFromRemote(forward = command == "right", repeated = event.repeatCount > 0)
                 "pause" -> engine.pause()
                 else -> if (command == "toggle" && engine.playWhenReady && engine.playbackState != Player.STATE_ENDED) {
                     engine.pause()

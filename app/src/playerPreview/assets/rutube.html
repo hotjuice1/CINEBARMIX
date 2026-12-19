@@ -140,7 +140,7 @@ function updatePosition(time) {
     }
     draw();
 }
-function remote(key) {
+function remote(key, repeated = false) {
     if (!ready) return;
     if (['episodes', 'advance', 'previous'].includes(key)) {
         if (!series || ad || (key === 'advance' && !hasNext)) return;
@@ -183,8 +183,9 @@ function remote(key) {
     }
     if (key === 'center' || key === 'toggle') key = playing ? 'pause' : 'play';
     if (key === 'play' || key === 'pause') send(key);
-    if (key === 'prev' || key === 'left') seek(position - 10);
-    if (key === 'next' || key === 'right') seek(position + 10);
+    const step = repeated ? 30 : 10;
+    if (key === 'prev' || key === 'left') seek(position - step);
+    if (key === 'next' || key === 'right') seek(position + step);
     wake();
 }
 allButtons.forEach(b => b.onclick = () => { select(-1); remote(b.dataset.key); });

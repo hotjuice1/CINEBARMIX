@@ -34,6 +34,18 @@ function openVideo(savedMs, mode = 'single') {
         seeks: () => commands.filter(c => c.type === 'player:setCurrentTime').map(c => c.data.time)};
 }
 
+const held = openVideo(0);
+held.emit('durationChange', {duration: 60});
+held.emit('currentTime', {time: 4});
+held.remote('next');
+held.remote('next', true);
+held.remote('next', true);
+held.remote('prev', true);
+held.remote('prev', true);
+held.emit('adStart');
+held.remote('next', true);
+assert.deepEqual(held.seeks(), [14, 44, 60, 30, 0]);
+
 const first = openVideo(0);
 first.remote('episodes');
 first.emit('currentTime', {time: 99}, 'https://invalid.example');

@@ -301,9 +301,9 @@ class PlayerActivity : ComponentActivity() {
             }
             KeyEvent.KEYCODE_MEDIA_PAUSE -> if (press) current.pause()
             KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_MEDIA_REWIND ->
-                if (down && current.isCurrentMediaItemSeekable) current.seekTo((current.currentPosition - 10_000).coerceAtLeast(0))
+                if (down) current.seekFromRemote(forward = false, repeated = event.repeatCount > 0)
             KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_MEDIA_FAST_FORWARD ->
-                if (down && current.isCurrentMediaItemSeekable) current.seekTo(current.currentPosition + 10_000)
+                if (down) current.seekFromRemote(forward = true, repeated = event.repeatCount > 0)
             KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_MENU -> if (press) openTracks(current)
             KeyEvent.KEYCODE_CAPTIONS -> if (press) openTracks(current, captionsOnly = true)
             KeyEvent.KEYCODE_INFO -> if (press) diagnostics = !diagnostics

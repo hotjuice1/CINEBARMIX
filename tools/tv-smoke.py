@@ -189,6 +189,11 @@ def check_controls(size, manual_fhd=False):
     forward = paused_position("forward", size, initial + 10)
     press("DPAD_LEFT")
     rewound = paused_position("rewind", size, forward - 10)
+    # Android injects the initial press followed by one repeated key-down.
+    adb("shell", "input", "keyevent", "--longpress", "KEYCODE_DPAD_RIGHT")
+    held = paused_position("held-forward", size, rewound + 40)
+    adb("shell", "input", "keyevent", "--longpress", "KEYCODE_DPAD_LEFT")
+    rewound = paused_position("held-rewind", size, held - 40)
     for _ in range(3):
         before = player_log().count("START titleKey=")
         press("DPAD_CENTER")
