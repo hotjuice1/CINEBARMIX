@@ -56,6 +56,10 @@ class PreviewPlayerActivity : ComponentActivity() {
     private val progressKey get() = "$id/$episode"
     private var web: WebView? = null
     private var channel: WebMessagePort? = null
+    private val playback by lazy { getSharedPreferences("playback", MODE_PRIVATE) }
+    private var videoKey = ""
+    private var videoPosition = 0L
+    private var savedPosition = 0L
     private val videos by lazy {
         PreviewSources.videos(intent.getStringArrayListExtra("videoIds").orEmpty(),
             intent.getStringArrayListExtra("videoLabels").orEmpty(), id)
@@ -92,8 +96,7 @@ class PreviewPlayerActivity : ComponentActivity() {
                 startAnime()
             }
         } else {
-            val url = PreviewSources.embed(if (videoIndex >= 0) episode else id) ?: return finish()
-            startRutube(url)
+            startRutube(if (videoIndex >= 0) episode else id)
         }
     }
 
@@ -107,15 +110,20 @@ class PreviewPlayerActivity : ComponentActivity() {
     }
 
     @Suppress("SetJavaScriptEnabled")
-    private fun startRutube(url: String) {
+    private fun startRutube(videoId: String) {
+        val url = PreviewSources.embed(videoId) ?: return finish()
         if (WebView.getCurrentWebViewPackage() == null) return message("Для RUTUBE нужен Android System WebView")
+        closeBrowser()
+        videoKey = "rutube/${videoId.lowercase()}"
+        savedPosition = playback.getLong(videoKey, 0).coerceAtLeast(0)
+        videoPosition = savedPosition
         val subtitle = videos.getOrNull(videoIndex)?.let { "RUTUBE · ${it.second}" }
             ?: intent.getStringExtra("subtitle").orEmpty()
         val page = assets.open("rutube.html").bufferedReader().use { it.readText() }
             .replace("__EMBED_URL__", url)
+            .replace("__RESUME_MS__", savedPosition.toString())
             .replace("__SUBTITLE__", TextUtils.htmlEncode(subtitle))
             .replace("__TITLE__", TextUtils.htmlEncode(intent.getStringExtra("title").orEmpty()))
-        closeBrowser()
         val view = WebView(this)
         web = view
         view.setBackgroundColor(Color.BLACK)
@@ -128,13 +136,26 @@ class PreviewPlayerActivity : ComponentActivity() {
         }
         view.webViewClient = object : WebViewClient() {
             override fun onPageFinished(view: WebView, url: String) {
-                if (web !== view || url != localPage || channel != null || videos.size < 2 || videoIndex < 0) return
+                if (web !== view || url != localPage || channel != null) return
                 val ports = view.createWebMessageChannel()
                 channel = ports[0]
                 ports[0].setWebMessageCallback(object : WebMessagePort.WebMessageCallback() {
                     override fun onMessage(port: WebMessagePort, message: WebMessage) {
                         if (web !== view || channel == null) return
-                        when (message.data) {
+                        val data = message.data ?: return
+                        if (data.startsWith("position:")) {
+                            val ms = data.removePrefix("position:").toLongOrNull() ?: return
+                            if (ms <= 0) return
+                            videoPosition = ms
+                            if (kotlin.math.abs(ms - savedPosition) >= 5000) saveVideoPosition()
+                            return
+                        }
+                        when (data) {
+                            "ended" -> {
+                                videoPosition = 0
+                                saveVideoPosition()
+                            }
+                            "paused" -> saveVideoPosition()
                             "episodes" -> chooseVideo()
                             "advance" -> switchVideo(videoIndex + 1)
                             "previous" -> switchVideo(videoIndex - 1)
@@ -142,7 +163,11 @@ class PreviewPlayerActivity : ComponentActivity() {
                         }
                     }
                 })
-                val mode = if (videoIndex < videos.lastIndex) "series" else "last"
+                val mode = when {
+                    videos.size < 2 || videoIndex < 0 -> "single"
+                    videoIndex < videos.lastIndex -> "series"
+                    else -> "last"
+                }
                 view.postWebMessage(WebMessage(mode, arrayOf(ports[1])), localPage.toUri())
             }
 
@@ -176,10 +201,9 @@ class PreviewPlayerActivity : ComponentActivity() {
 
     private fun switchVideo(index: Int) {
         val target = videos.getOrNull(index) ?: return
-        val url = PreviewSources.embed(target.first) ?: return
         picker?.dismiss()
         episode = target.first
-        startRutube(url)
+        startRutube(target.first)
     }
 
     private fun startAnime() {
@@ -354,6 +378,7 @@ class PreviewPlayerActivity : ComponentActivity() {
     override fun onPause() {
         player?.pause()
         savePosition()
+        saveVideoPosition()
         web?.evaluateJavascript("window.remote && remote('pause')", null)
         web?.onPause()
         super.onPause()
@@ -380,7 +405,16 @@ class PreviewPlayerActivity : ComponentActivity() {
         super.onStop()
     }
 
+    private fun saveVideoPosition() {
+        if (videoPosition == savedPosition) return
+        val edit = playback.edit()
+        if (videoPosition > 0) edit.putLong(videoKey, videoPosition) else edit.remove(videoKey)
+        edit.apply()
+        savedPosition = videoPosition
+    }
+
     private fun closeBrowser() {
+        saveVideoPosition()
         channel?.close()
         channel = null
         web?.let {

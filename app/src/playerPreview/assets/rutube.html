@@ -46,12 +46,14 @@ const slider = document.querySelector('input');
 const clock = document.querySelector('time');
 const allButtons = Array.from(document.querySelectorAll('button'));
 let buttons = allButtons.filter(b => !b.hidden);
-let channel = null, hasNext = false;
+let channel = null, series = false, hasNext = false;
 window.addEventListener('message', event => {
     // Android posts directly to the top document without a source window.
     if (channel || event.source !== null ||
-        !event.ports || event.ports.length !== 1 || !['series', 'last'].includes(event.data)) return;
+        !event.ports || event.ports.length !== 1 || !['series', 'last', 'single'].includes(event.data)) return;
     channel = event.ports[0];
+    if (event.data === 'single') return;
+    series = true;
     hasNext = event.data === 'series';
     for (const b of allButtons) {
         if (b.dataset.key === 'episodes' || (hasNext && b.dataset.key === 'advance')) b.hidden = false;
@@ -61,6 +63,8 @@ window.addEventListener('message', event => {
 });
 const originRT = 'https://rutube.ru';
 let ready = false, playing = false, ad = false, position = null, duration = null;
+let resume = Number('__RESUME_MS__') / 1000 || 0;
+let pendingSeek = null, seekDeadline = 0, ended = false, reported = -1;
 let selected = -1, timer, dragging = false, official = false;
 function send(type, data = {}) {
     frame.contentWindow.postMessage(JSON.stringify({type: 'player:' + type, data}), originRT);
@@ -101,13 +105,37 @@ function wake() {
 function seek(time) {
     if (ad || position === null || !Number.isFinite(time)) return;
     position = Math.max(0, Math.min(duration || Infinity, time));
+    resume = 0;
+    pendingSeek = position;
+    seekDeadline = Date.now() + 1800;
     send('setCurrentTime', {time: position});
+    draw();
+}
+function updatePosition(time) {
+    if (ad || ended || !ready || !Number.isFinite(time) || time < 0) return;
+    if (resume > 0) {
+        position = time;
+        if (!duration || resume < duration) {
+            seek(resume);
+            return;
+        }
+        resume = 0;
+    }
+    // Ignore stale events while the embedded player applies the seek.
+    if (pendingSeek !== null && Math.abs(time - pendingSeek) > 2 && Date.now() < seekDeadline) return;
+    pendingSeek = null;
+    position = time;
+    const second = Math.floor(time);
+    if (channel && second > 0 && second !== reported && Number.isSafeInteger(second * 1000)) {
+        reported = second;
+        channel.postMessage('position:' + second * 1000);
+    }
     draw();
 }
 function remote(key) {
     if (!ready) return;
     if (['episodes', 'advance', 'previous'].includes(key)) {
-        if (!channel || ad || (key === 'advance' && !hasNext)) return;
+        if (!series || ad || (key === 'advance' && !hasNext)) return;
         select(-1);
         channel.postMessage(key);
         wake();
@@ -163,9 +191,18 @@ window.addEventListener('message', event => {
             wake();
             break;
         case 'player:changeState':
-            if (d.state === 'ended' && ready && !ad && hasNext) {
-                hasNext = false;
-                channel.postMessage('advance');
+            if (ready && !ad && channel) {
+                if (d.state === 'playing') ended = false;
+                if (d.state === 'paused') channel.postMessage('paused');
+                if (d.state === 'ended' && !ended) {
+                    ended = true;
+                    reported = -1;
+                    channel.postMessage('ended');
+                    if (hasNext) {
+                        hasNext = false;
+                        channel.postMessage('advance');
+                    }
+                }
             }
             playing = d.state === 'playing';
             wake();
@@ -178,7 +215,7 @@ window.addEventListener('message', event => {
             wake();
             break;
         case 'player:currentTime':
-            if (!ad && Number.isFinite(d.time) && d.time >= 0) { position = d.time; draw(); }
+            updatePosition(d.time);
             break;
         case 'player:playOptionsLoaded':
         case 'player:playOptionLoaded':
