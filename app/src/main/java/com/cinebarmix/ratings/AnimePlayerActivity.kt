@@ -166,6 +166,7 @@ internal class AnimePlayerActivity : OnlinePlayerActivity() {
     private fun chooseEpisode() {
         if (playlist.size < 2 || picker?.isShowing == true) return
         picker = cinemaMenu("Серии", playlist.map { it.title }, episodeIndex,
+            previews = playlist.map { animeImageUrl(it.previewPath) },
             bottomInsetPx = panel?.menuInsetPx ?: 0, anime = true) { index ->
             if (index != episodeIndex) switchEpisode(index)
         }

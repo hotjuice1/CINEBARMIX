@@ -12,7 +12,9 @@ import java.net.URI
 internal data class OnlineCard(val id: String, val name: String, val info: String, val description: String,
     val seriesUrl: String? = null, val slug: String, val year: Int = 0, val original: String? = null,
     val movie: Boolean = false, val genres: List<String> = emptyList(),
-    val channelId: String? = null, val channel: String? = null, val seconds: Long = 0) {
+    val channelId: String? = null, val channel: String? = null, val seconds: Long = 0,
+    val posterPath: String? = null) {
+    val posterUrl get() = if (anime) animeImageUrl(posterPath) else null
     val anime get() = slug == aniFeed.slug
     val markKey get() = (if (anime) "ani:" else "rt:") + id
     val provider get() = if (anime) "AniLiberty" else "RUTUBE"
@@ -27,7 +29,7 @@ internal data class OnlineCard(val id: String, val name: String, val info: Strin
             slug == rtSearch.slug && seriesUrl == null -> Kind.VIDEO
             else -> Kind.SERIES
         },
-        description = description, catalogProvider = provider,
+        description = description, catalogProvider = provider, posterUrl = posterUrl,
         categories = (when (slug) {
             "latest", "anime" -> listOf("Аниме")
             "kids" -> listOf("Анимация")
@@ -35,7 +37,8 @@ internal data class OnlineCard(val id: String, val name: String, val info: Strin
         } + genres).distinct())
 }
 internal data class Episode(val key: String, val label: String, val details: String,
-                            val season: Int? = null, val number: Int? = null)
+                            val season: Int? = null, val number: Int? = null,
+                            val previewPath: String? = null)
 
 internal fun orderedEpisodes(entries: List<Episode>): List<Episode> =
     entries.distinctBy { it.key }.sortedWith(compareBy<Episode> { it.season ?: Int.MAX_VALUE }
@@ -89,6 +92,19 @@ private fun JsonElement?.rows() = this?.takeIf { it.isJsonArray }?.asJsonArray
     ?.filter { it.isJsonObject }?.map { it.asJsonObject }.orEmpty()
 private fun JsonObject.restricted() = blocked("is_blocked_by_geo", "is_blocked_by_copyrights")
 
+// Cache only public artwork paths. Revalidate old cached data before handing it to Coil.
+private val artwork = Regex("/storage/releases/(?:posters|episodes/previews)/[0-9]+/(?:[A-Za-z0-9_.-]+/)?[A-Za-z0-9_-]+[.](?:webp|jpg|jpeg|png)")
+internal fun animeImageUrl(path: String?): String? =
+    path?.takeIf { it.length <= 512 && artwork.matches(it) && "/../" !in it && "/./" !in it }
+        ?.let { "https://aniliberty.top$it" }
+
+internal fun JsonObject.artPath(field: String): String? {
+    val image = obj(field) ?: return null
+    return sequenceOf(image.obj("optimized"), image).filterNotNull().flatMap { source ->
+        sequenceOf("preview", "src", "thumbnail").map { source.str(it).removePrefix("https://aniliberty.top") }
+    }.firstOrNull { animeImageUrl(it) != null }
+}
+
 internal object OnlineCatalog {
     private const val ani = "https://aniliberty.top/api/v1/anime/releases/"
     private const val rt = "https://rutube.ru"
@@ -106,7 +122,7 @@ internal object OnlineCatalog {
         val info = listOf(item.str("year"), item.obj("type")?.str("description").orEmpty(),
             item.str("episodes_total").takeIf { it.isNotBlank() }?.let { "Серий · $it" }.orEmpty())
         return OnlineCard(id.toString(), name, info.filter(String::isNotBlank).joinToString(" · "), item.str("description").take(1500),
-            slug = aniFeed.slug, year = item.str("year").toIntOrNull() ?: 0,
+            posterPath = item.artPath("poster"), slug = aniFeed.slug, year = item.str("year").toIntOrNull() ?: 0,
             original = item.obj("name")?.str("english")?.ifBlank { null },
             movie = item.obj("type")?.str("value") == "MOVIE",
             genres = item.get("genres").rows().map { it.str("name") }.filter { it.isNotBlank() })
@@ -151,7 +167,7 @@ internal object OnlineCatalog {
             val formats = listOf(480, 720, 1080).filter { ep.str("hls_$it").startsWith("https://") }
             val duration = ep.str("duration").toLongOrNull()?.takeIf { it > 0 }?.let { "${it / 60} мин" }
             val info = listOfNotNull(duration, formats.takeIf { it.isNotEmpty() }?.joinToString(" / ") { "${it}p" })
-            Episode(number.toString(), title, info.joinToString(" · "))
+            Episode(number.toString(), title, info.joinToString(" · "), previewPath = ep.artPath("preview"))
         }
 
     private fun seriesPath(id: String) = "/api/metainfo/tv/$id/video/"

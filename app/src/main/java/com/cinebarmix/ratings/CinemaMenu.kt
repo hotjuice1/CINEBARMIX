@@ -1,6 +1,8 @@
 package com.cinebarmix.ratings
 
 import android.widget.Toast
+import android.widget.ImageView
+import coil.load
 import androidx.media3.common.TrackSelectionOverride
 import androidx.media3.ui.DefaultTrackNameProvider
 import android.view.KeyEvent
@@ -43,11 +45,14 @@ internal fun Activity.cinemaMenu(
     compact: Boolean = false,
     bottomInsetPx: Int = 0,
     anime: Boolean = false,
+    previews: List<String?> = emptyList(),
     choose: (Int) -> Unit
 ): Dialog {
     val config = resources.configuration
     fun dp(n: Int) = (n * resources.displayMetrics.density).roundToInt()
-    val width = if (compact) (config.screenWidthDp * .19f).roundToInt().coerceIn(220, 500)
+    val withArt = previews.any { it != null }
+    val width = if (withArt) (config.screenWidthDp * .36f).roundToInt().coerceIn(360, 800)
+        else if (compact) (config.screenWidthDp * .19f).roundToInt().coerceIn(220, 500)
         else (config.screenWidthDp * .29f).roundToInt().coerceIn(300, 760)
     val dialog = Dialog(this, android.R.style.Theme_Material_Dialog_NoActionBar)
     dialog.requestWindowFeature(Window.FEATURE_NO_TITLE)
@@ -91,7 +96,23 @@ internal fun Activity.cinemaMenu(
             override fun getItemId(position: Int) = position.toLong()
             override fun getView(position: Int, recycled: View?, parent: ViewGroup): View {
                 val checked = position == current
-                return (recycled as? TextView ?: TextView(this@cinemaMenu)).apply {
+                val row = if (!withArt) null else recycled as? LinearLayout ?: LinearLayout(this@cinemaMenu).apply {
+                    gravity = Gravity.CENTER_VERTICAL
+                    setPadding(dp(8), dp(6), 0, dp(6))
+                    addView(ImageView(context).apply {
+                        scaleType = ImageView.ScaleType.CENTER_CROP
+                        background = GradientDrawable().apply {
+                            setColor(0x30141414)
+                            cornerRadius = dp(6).toFloat()
+                        }
+                        clipToOutline = true
+                    }, dp(96), dp(54))
+                    addView(TextView(context).apply { isDuplicateParentStateEnabled = true },
+                        LinearLayout.LayoutParams(0, -2, 1f))
+                }
+                if (row != null) (row.getChildAt(0) as ImageView).load(previews.getOrNull(position))
+                val label = row?.getChildAt(1) as? TextView ?: recycled as? TextView ?: TextView(this@cinemaMenu)
+                label.apply {
                     text = getItem(position)
                     gravity = Gravity.CENTER_VERTICAL
                     maxLines = 2
@@ -109,7 +130,7 @@ internal fun Activity.cinemaMenu(
                         compoundDrawablePadding = dp(6)
                         compoundDrawableTintList = textColors
                     }
-                    background = StateListDrawable().apply {
+                    (row ?: this).background = StateListDrawable().apply {
                         addState(active, cinemaFocus(dp(10).toFloat()))
                         addState(pressed, cinemaFocus(dp(10).toFloat()))
                         addState(normal, GradientDrawable().apply {
@@ -118,6 +139,7 @@ internal fun Activity.cinemaMenu(
                         })
                     }
                 }
+                return row ?: label
             }
         }
         setOnItemClickListener { _, _, index, _ ->
@@ -163,7 +185,7 @@ internal fun Activity.cinemaMenu(
     }
     dialog.show()
     list.requestFocus()
-    if (anime) list.setSelectionFromTop(current.coerceAtLeast(0), (list.measuredHeight - dp(48)).coerceAtLeast(0) / 2)
+    if (anime) list.setSelectionFromTop(current.coerceAtLeast(0), (list.measuredHeight - dp(if (withArt) 66 else 48)).coerceAtLeast(0) / 2)
     else list.setSelection(current.coerceAtLeast(0))
     return dialog
 }

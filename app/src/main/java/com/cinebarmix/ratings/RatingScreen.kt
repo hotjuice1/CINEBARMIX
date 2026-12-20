@@ -5,6 +5,8 @@ import android.content.SharedPreferences
 import androidx.activity.compose.BackHandler
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.draw.drawWithCache
@@ -977,7 +979,7 @@ private fun CatalogCard(title: Title, wide: Boolean, available: Boolean, favorit
                 true
             }
         }.semantics { contentDescription = title.name }.clickable(role = Role.Button, onClick = open)) {
-        AsyncImage(if (wide) title.backdropUrl else title.posterUrl, null, Modifier.matchParentSize().graphicsLayer {
+        AsyncImage(if (wide) title.backdropUrl ?: title.posterUrl else title.posterUrl, null, Modifier.matchParentSize().graphicsLayer {
             scaleX = 1f + .025f * intensity.value
             scaleY = scaleX
         },
@@ -1442,13 +1444,13 @@ private fun OnlinePanel(anime: Boolean, lead: FocusRequester, nav: FocusRequeste
         var status by remember { mutableStateOf<String>("Загрузка…") }
         LaunchedEffect(Unit) {
             if (marksOnly) return@LaunchedEffect
-            if (refresh == 0 && cards.isNotEmpty()) {
+            if (refresh == 0 && cards.isNotEmpty() && (!anime || cards.any { it.posterUrl != null })) {
                 status = "Сохранённая подборка · ${cards.size}     Обновить — загрузить новые данные"
                 return@LaunchedEffect
             }
             try {
                 val fresh = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { OnlineCatalog.load(feed) }
-                store(feed, fresh)
+                if (fresh.isNotEmpty() || cards.isEmpty()) store(feed, fresh)
                 status = if (fresh.isEmpty()) "Нет подходящих записей" else "Карточек · ${fresh.size}     OK · Подробнее"
             } catch (e: kotlinx.coroutines.CancellationException) { throw e }
               catch (_: Exception) { status = "Не удалось загрузить каталог. Проверь сеть и нажми «Обновить»." }
@@ -1464,10 +1466,36 @@ private fun OnlinePanel(anime: Boolean, lead: FocusRequester, nav: FocusRequeste
 }
 
 @Composable
+private fun AnimeArt(url: String?, modifier: Modifier) {
+    // The episode dialog is scrollable but not lazy. Load only visible images.
+    var visible by remember { mutableStateOf(false) }
+    Box(modifier.clip(Tile).background(Color(0x33171619)).onGloballyPositioned {
+        visible = !it.boundsInWindow().isEmpty
+    }, contentAlignment = Alignment.Center) {
+        Txt("▶", 18, color = Color.White.copy(alpha = .55f))
+        if (visible && url != null) AsyncImage(url, null, Modifier.matchParentSize(), contentScale = ContentScale.Crop)
+    }
+}
+
+@Composable
 private fun OnlineRows(cards: List<OnlineCard>, nav: FocusRequester, favorites: Set<String>, open: (OnlineCard) -> Unit) {
     LazyColumn(Modifier.width(1410.dp).height(600.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         itemsIndexed(cards, key = { _, card -> card.key }) { _, card ->
-            GlassButton((if (card.key in favorites) "♥  " else "") + card.name + "   ·   " + card.info,
+            if (card.anime) {
+                var focused by remember { mutableStateOf(false) }
+                Row(Modifier.fillMaxWidth().height(142.dp).focusProperties { left = nav }
+                    .onFocusChanged { focused = it.isFocused }.clip(Tile)
+                    .background(if (focused) Gold else Panel)
+                    .clickable(role = Role.Button) { open(card) }.padding(8.dp),
+                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+                    AnimeArt(card.posterUrl, Modifier.size(84.dp, 126.dp))
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Txt((if (card.key in favorites) "♥  " else "") + card.name, 23, FontWeight.Bold,
+                            if (focused) Ink else Color.White, lines = 2)
+                        Txt(card.info, 17, color = if (focused) Ink else Muted)
+                    }
+                }
+            } else GlassButton((if (card.key in favorites) "♥  " else "") + card.name + "   ·   " + card.info,
                 Modifier.fillMaxWidth().height(78.dp).focusProperties { left = nav }) { open(card) }
         }
     }
@@ -1784,12 +1812,16 @@ private fun FranchiseDialog(id: String, selected: String, cached: List<OnlineCar
             else -> cached.forEach { entry ->
                 val active = entry.key == selected
                 var focused by remember { mutableStateOf<Boolean>(false) }
-                Column(Modifier.fillMaxWidth().onFocusChanged { focused = it.isFocused }
+                Row(Modifier.fillMaxWidth().onFocusChanged { focused = it.isFocused }
                     .background(if (focused) Gold else Panel, Tile)
-                    .clickable(role = Role.Button) { choose(entry) }.padding(14.dp)) {
-                    Text((if (active) "✓  " else "") + entry.name,
-                        color = if (focused) Ink else if (active) Gold else Color.White, fontSize = 19.sp)
-                    if (entry.info.isNotBlank()) Text(entry.info, color = if (focused) Ink else Muted, fontSize = 16.sp)
+                    .clickable(role = Role.Button) { choose(entry) }.padding(10.dp),
+                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                    AnimeArt(entry.posterUrl, Modifier.size(56.dp, 84.dp))
+                    Column {
+                        Text((if (active) "✓  " else "") + entry.name,
+                            color = if (focused) Ink else if (active) Gold else Color.White, fontSize = 19.sp)
+                        if (entry.info.isNotBlank()) Text(entry.info, color = if (focused) Ink else Muted, fontSize = 16.sp)
+                    }
                 }
             }
         }
@@ -1802,8 +1834,13 @@ private fun ReleaseDetails(card: OnlineCard, favorite: Boolean, later: Boolean, 
                            openChannel: ((RutubeChannel) -> Unit)? = null) {
     Modal(back) {
         val first = remember { FocusRequester() }
-        Txt(card.name, 24, FontWeight.Bold, lines = 2)
-        Txt(listOf(card.provider, card.info).filter { it.isNotBlank() }.joinToString(" · "), 18, color = Muted)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            if (card.anime) AnimeArt(card.posterUrl, Modifier.size(96.dp, 144.dp))
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Txt(card.name, 24, FontWeight.Bold, lines = 2)
+                Txt(listOf(card.provider, card.info).filter { it.isNotBlank() }.joinToString(" · "), 18, color = Muted)
+            }
+        }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             GlassButton(if (favorite) "В избранном" else "В избранное",
                 Modifier.size(190.dp, 56.dp).focusRequester(first), primary = favorite, click = toggle)
@@ -1952,6 +1989,7 @@ private fun EpisodeList(card: OnlineCard, play: ((Episode?, List<Episode>) -> Un
             val marked = bookmark == episode.key
             var focus by remember { mutableStateOf<Boolean>(false) }
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                if (card.anime) AnimeArt(animeImageUrl(episode.previewPath), Modifier.size(112.dp, 63.dp))
                 Column(Modifier.weight(1f).focusRequester(target).onFocusChanged { focus = it.isFocused }
                     .background(if (focus) Color(0x33FFFFFF) else Color.Transparent, RoundedCornerShape(12.dp))
                     .clickable(role = Role.Button) {

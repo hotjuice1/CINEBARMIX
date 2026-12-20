@@ -5,7 +5,8 @@ import java.net.URI
 
 internal data class Stream(val height: Int, val url: String)
 
-internal data class PlayableEpisode(val key: String, val title: String, val streams: List<Stream>) {
+internal data class PlayableEpisode(val key: String, val title: String, val streams: List<Stream>,
+                                    val previewPath: String? = null) {
     fun qualityIndex(height: Int) = streams.indexOfFirst { it.height <= height }.takeIf { it >= 0 } ?: streams.lastIndex
 }
 
@@ -14,7 +15,7 @@ internal object AnimeSources {
         OnlineCatalog.animeEpisodes(json, release).mapNotNull { (number, item) ->
             val streams = streams(item)
             if (streams.isEmpty()) null else PlayableEpisode(
-                number.toString(), OnlineCatalog.episodeTitle(number, item), streams)
+                number.toString(), OnlineCatalog.episodeTitle(number, item), streams, item.artPath("preview"))
         }
 
     private fun streams(item: JsonObject): List<Stream> {

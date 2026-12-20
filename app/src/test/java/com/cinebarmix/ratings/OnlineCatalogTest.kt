@@ -5,6 +5,27 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class OnlineCatalogTest {
+    @Test fun animeArtworkSurvivesCacheAndMatchesPlayableEpisode() {
+        val poster = "/storage/releases/posters/42/art.webp"
+        val frame = "/storage/releases/episodes/previews/42/1/frame.jpg"
+        val json = """{"id":42,"name":"Show","poster":{"optimized":{"preview":"$poster"}},
+            "episodes":[{"ordinal":1,"preview":{"src":"$frame"},"hls_720":"https://libria.fun/1.m3u8"}]}"""
+        val saved = OnlineLibrary.encode(OnlineCatalog.releases("[$json]"))
+        assertEquals("https://aniliberty.top$poster", OnlineLibrary.decode(saved).single().title().posterUrl)
+        val episodes = OnlineLibrary.saveEpisodes(OnlineCatalog.episodes(json, "42"))
+        assertFalse(episodes.contains("m3u8"))
+        assertEquals(frame, OnlineLibrary.markedEpisodes(episodes, "1.0").single().previewPath)
+        assertEquals(frame, AnimeSources.playlist(json, "42").single().previewPath)
+    }
+
+    @Test fun missingOrUntrustedArtworkLeavesCardsUsable() {
+        for (src in listOf("", "https://other.example/x.jpg", "/storage/releases/posters/1/../x.jpg",
+            "/storage/releases/posters/1/art.jpg?token=bad", "/storage/releases/posters/1/stream.m3u8")) {
+            val card = OnlineCatalog.releases("""[{"id":1,"name":"Show","poster":{"src":"$src"}}]""").single()
+            assertNull(card.posterUrl)
+        }
+    }
+
     @Test fun onlyOfficialApi() {
         listOf("https://rutube.ru.example/api/x", "//other.org/api/y", "/video/1", "/api/%2e%2e/x",
             "http://rutube.ru/api/x").forEach { assertNull(OnlineCatalog.resource(it)) }
