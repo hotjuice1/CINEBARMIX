@@ -1,9 +1,35 @@
 package com.cinebarmix.ratings
 
+import android.view.KeyEvent
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class CinemaTimeTest {
+    @Test fun firstOkWakesAndTimelineOkReturnsToPlay() {
+        val ok = KeyEvent.KEYCODE_DPAD_CENTER
+        assertEquals(AnimeNavigation.WAKE, animeNavigation(ok, false, false, true))
+        assertEquals(AnimeNavigation.WAKE, animeNavigation(ok, false, true, true))
+        assertEquals(AnimeNavigation.FOCUS_PLAY, animeNavigation(ok, true, true, true))
+        assertEquals(AnimeNavigation.ACTIVATE, animeNavigation(ok, true, false, true))
+        assertEquals(AnimeNavigation.DEFAULT, animeNavigation(KeyEvent.KEYCODE_MEDIA_PAUSE, false, false, true))
+    }
+
+    @Test fun arrowsSeekOnlyOnHiddenPanelOrTimelineWhenReady() {
+        for (key in listOf(KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_RIGHT)) {
+            assertEquals(AnimeNavigation.SEEK, animeNavigation(key, false, false, true))
+            assertEquals(AnimeNavigation.SEEK, animeNavigation(key, true, true, true))
+            assertEquals(AnimeNavigation.DEFAULT, animeNavigation(key, true, false, true))
+            assertEquals(AnimeNavigation.WAKE, animeNavigation(key, false, false, false))
+        }
+    }
+
+    @Test fun cinemaClockMatchesEpisodeAndMovieTimes() {
+        assertEquals("0:00", CinemaTime.format(Long.MIN_VALUE + 1))
+        assertEquals("0:05", CinemaTime.format(5999))
+        assertEquals("23:42", CinemaTime.format(1422000))
+        assertEquals("1:02:04", CinemaTime.format(3724000))
+    }
+
     @Test fun remoteUsesTenSecondsThenThirtyPerRepeat() {
         val first = CinemaTime.remoteTarget(4000L, 60000L, forward = true, repeated = false)
         assertEquals(14000L, first)

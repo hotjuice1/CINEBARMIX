@@ -2,6 +2,8 @@ package com.cinebarmix.ratings
 
 import android.app.Activity
 import android.content.res.ColorStateList
+import android.graphics.Canvas
+import android.graphics.Paint
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
@@ -21,6 +23,14 @@ import androidx.media3.common.Player
 import kotlin.math.roundToInt
 
 internal object CinemaTime {
+    fun format(ms: Long): String {
+        val seconds = ms.coerceAtLeast(0) / 1000
+        val hours = seconds / 3600
+        val minutes = (seconds / 60 % 60).toString()
+        val prefix = if (hours > 0) "$hours:" + minutes.padStart(2, '0') else minutes
+        return "$prefix:" + (seconds % 60).toString().padStart(2, '0')
+    }
+
     fun remoteTarget(position: Long, duration: Long, forward: Boolean, repeated: Boolean): Long? {
         if (duration <= 0) return null
         val step = if (repeated) 30_000L else 10_000L
@@ -40,16 +50,34 @@ internal fun Player.seekFromRemote(forward: Boolean, repeated: Boolean) {
     CinemaTime.remoteTarget(currentPosition, duration, forward, repeated)?.let { seekTo(it) }
 }
 
+internal enum class AnimeNavigation { DEFAULT, WAKE, SEEK, FOCUS_PLAY, ACTIVATE }
+
+internal fun animeNavigation(code: Int, visible: Boolean, timeline: Boolean, seekable: Boolean): AnimeNavigation {
+    val horizontal = code == KeyEvent.KEYCODE_DPAD_LEFT || code == KeyEvent.KEYCODE_DPAD_RIGHT
+    val confirm = code == KeyEvent.KEYCODE_DPAD_CENTER || code == KeyEvent.KEYCODE_ENTER ||
+        code == KeyEvent.KEYCODE_SPACE
+    val vertical = code == KeyEvent.KEYCODE_DPAD_UP || code == KeyEvent.KEYCODE_DPAD_DOWN
+    return when {
+        horizontal && (!visible || timeline) && seekable -> AnimeNavigation.SEEK
+        !visible && (horizontal || vertical || confirm) -> AnimeNavigation.WAKE
+        timeline && (confirm || code == KeyEvent.KEYCODE_DPAD_DOWN) -> AnimeNavigation.FOCUS_PLAY
+        timeline && (vertical || horizontal) -> AnimeNavigation.WAKE
+        confirm -> AnimeNavigation.ACTIVATE
+        else -> AnimeNavigation.DEFAULT
+    }
+}
+
 /** One controller for direct media and AniLiberty. The video retains D-pad focus. */
 internal class CinemaOverlay(
     activity: Activity,
     title: String,
     subtitle: String,
-    multipleEpisodes: Boolean = false,
+    animeEpisodes: Int = 0,
     diagnostics: Boolean = false,
     volumeControl: (() -> Unit)? = null,
     private val command: (Int) -> Unit
 ) : FrameLayout(activity) {
+    private val anime = animeEpisodes > 0
     private val density = resources.displayMetrics.density
     private fun dp(value: Int) = (value * density).roundToInt()
     private val widthDp = resources.configuration.screenWidthDp
@@ -64,7 +92,30 @@ internal class CinemaOverlay(
     private val bottom = LinearLayout(context)
     private val notice = label(14)
     private val time = label(14)
-    private val seek = SeekBar(context)
+    private val seek = if (!anime) SeekBar(context) else object : SeekBar(activity) {
+        private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+        init {
+            setPadding(dp(12), 0, dp(12), 0)
+            background = null
+            thumb = null
+            thumbOffset = 0
+        }
+
+        // Retain SeekBar touch and accessibility handling. Only the thumb shows focus.
+        override fun onDraw(canvas: Canvas) {
+            val left = paddingLeft.toFloat()
+            val right = (width - paddingRight).toFloat()
+            val y = height / 2f
+            val x = left + (right - left) * progress / max
+            val radius = 3f * density
+            paint.color = 0x45FFFFFF
+            canvas.drawRoundRect(left, y - radius, right, y + radius, radius, radius, paint)
+            paint.color = 0xFFFFE36B.toInt()
+            canvas.drawRoundRect(left, y - radius, x, y + radius, radius, radius, paint)
+            if (isSelected) paint.color = 0xFFFFF1B0.toInt()
+            canvas.drawCircle(x, y, (if (isSelected) 9.75f else 7.5f) * density, paint)
+        }
+    }
     private val bar = LinearLayout(context)
     private val toggle: TextView
     private val menu: TextView
@@ -89,14 +140,18 @@ internal class CinemaOverlay(
         text = caption
         contentDescription = name
         typeface = Typeface.DEFAULT_BOLD
-        setPadding(dp(11), 0, dp(11), 0)
-        minWidth = dp(48)
+        val padding = dp(if (!anime) 11 else if (widthDp < 540) 5 else 9)
+        setPadding(padding, 0, padding, 0)
+        minWidth = dp(if (!anime) 48 else if (widthDp < 540) 36 else 44)
         setOnClickListener {
             wake()
+            if (anime) select(controls.indexOf(this))
             action()
         }
         controls.add(this)
-        bar.addView(this, LinearLayout.LayoutParams(-2, dp(46)))
+        bar.addView(this, LinearLayout.LayoutParams(-2, dp(if (anime) 44 else 46)).apply {
+            if (anime && controls.size > 1) marginStart = dp((widthDp * .0075f).roundToInt().coerceIn(4, 24))
+        })
     }
 
     init {
@@ -152,24 +207,40 @@ internal class CinemaOverlay(
         timeline.addView(time)
         bottom.addView(timeline, -1, -2)
         toggle = button("Воспроизведение", "", KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, R.drawable.cinema_play)
+        next = if (animeEpisodes > 1) {
+            button("Следующая серия", "", KeyEvent.KEYCODE_MEDIA_NEXT, R.drawable.cinema_next)
+        } else null
         button("Назад на 10 секунд", "", KeyEvent.KEYCODE_MEDIA_REWIND, R.drawable.cinema_back)
         button("Вперёд на 10 секунд", "", KeyEvent.KEYCODE_MEDIA_FAST_FORWARD, R.drawable.cinema_forward)
         if (volumeControl != null) {
             button("Громкость", "", icon = R.drawable.cinema_volume, action = volumeControl)
         }
-        next = if (multipleEpisodes) {
-            button("Серии", "Серии", KeyEvent.KEYCODE_GUIDE, R.drawable.cinema_episodes)
-            button("Следующая серия", "", KeyEvent.KEYCODE_MEDIA_NEXT, R.drawable.cinema_next)
-        } else null
         bar.addView(View(context), LinearLayout.LayoutParams(0, 1, 1f))
+        if (next != null) {
+            val label = when {
+                widthDp >= 540 -> "Сезоны и серии"
+                widthDp >= 400 -> "Серии"
+                else -> ""
+            }
+            button("Сезоны и серии", label, KeyEvent.KEYCODE_GUIDE, R.drawable.cinema_episodes)
+                .setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14f)
+        }
+        val quality = if (anime) button("Качество", "", KeyEvent.KEYCODE_MENU, R.drawable.cinema_quality) else null
         captions = button("Субтитры", "", KeyEvent.KEYCODE_CAPTIONS, R.drawable.cinema_captions)
         captions.visibility = GONE
         captions.isEnabled = false
         if (diagnostics) button("Диагностика", "Инфо", KeyEvent.KEYCODE_INFO)
-        menu = button("Дорожки и качество", "Дорожки", KeyEvent.KEYCODE_MENU, R.drawable.cinema_quality)
+        menu = quality ?: button("Дорожки и качество", "Дорожки", KeyEvent.KEYCODE_MENU, R.drawable.cinema_quality)
         bottom.addView(bar, -1, -2)
         addView(bottom, LayoutParams(-1, -2, Gravity.BOTTOM))
-        setOnClickListener { if (showing && current?.isPlaying == true) hide() else wake() }
+        setOnClickListener {
+            when {
+                !showing -> wake()
+                anime -> command(KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE)
+                current?.isPlaying == true -> hide()
+                else -> wake()
+            }
+        }
         message("Загрузка…")
     }
 
@@ -177,11 +248,15 @@ internal class CinemaOverlay(
         subtitleView.text = title
         next?.isEnabled = hasNext
         next?.alpha = if (hasNext) 1f else .35f
-        select(-1)
+        if (selected == -1 || (next?.isSelected == true && !hasNext)) select(0)
         wake()
     }
 
     private fun clock(position: Long, duration: Long) {
+        if (anime) {
+            time.text = "${CinemaTime.format(position)} / ${CinemaTime.format(duration)}"
+            return
+        }
         fun format(ms: Long) = DateUtils.formatElapsedTime(ms.coerceAtLeast(0) / 1000)
         time.text = if (duration > 0) "${format(position)} / ${format(duration)}" else format(position)
     }
@@ -189,7 +264,7 @@ internal class CinemaOverlay(
     private fun select(index: Int) {
         selected = index
         seek.isSelected = index == timelineFocus
-        seek.background = if (seek.isSelected) GradientDrawable().apply {
+        seek.background = if (!anime && seek.isSelected) GradientDrawable().apply {
             setColor(0x20FFFFFF)
             cornerRadius = dp(21).toFloat()
             setStroke(dp(1), 0xDDFFC66B.toInt())
@@ -208,6 +283,23 @@ internal class CinemaOverlay(
     fun navigate(event: KeyEvent): Boolean {
         if (current == null) return false
         val code = event.keyCode
+        if (anime) {
+            val action = animeNavigation(code, showing, selected == timelineFocus, seek.isEnabled)
+            if (action != AnimeNavigation.DEFAULT) {
+                if (event.action != KeyEvent.ACTION_DOWN) return true
+                wake()
+                when (action) {
+                    AnimeNavigation.SEEK -> {
+                        if (selected != timelineFocus) select(timelineFocus)
+                        return false // The player handles the seek, including long presses.
+                    }
+                    AnimeNavigation.FOCUS_PLAY -> select(0)
+                    AnimeNavigation.ACTIVATE -> if (event.repeatCount == 0) controls.getOrNull(selected)?.performClick()
+                    else -> Unit
+                }
+                return true
+            }
+        }
         // Left/right and OK on the timeline use the player's normal seek and play handlers.
         if (selected == timelineFocus && code != KeyEvent.KEYCODE_DPAD_DOWN) {
             if (code != KeyEvent.KEYCODE_DPAD_UP) return false
@@ -221,8 +313,8 @@ internal class CinemaOverlay(
         if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
             wake()
             when (code) {
-                KeyEvent.KEYCODE_DPAD_DOWN -> select(if (selected < 0) 0 else -1)
-                KeyEvent.KEYCODE_DPAD_UP -> select(if (seek.isEnabled) timelineFocus else -1)
+                KeyEvent.KEYCODE_DPAD_DOWN -> if (!anime) select(if (selected < 0) 0 else -1)
+                KeyEvent.KEYCODE_DPAD_UP -> if (seek.isEnabled) select(timelineFocus) else if (!anime) select(-1)
                 KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_RIGHT -> {
                     val step = if (code == KeyEvent.KEYCODE_DPAD_LEFT) -1 else 1
                     var target = selected + step
@@ -252,7 +344,7 @@ internal class CinemaOverlay(
         if (!showing) return
         showing = false
         importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
-        select(-1)
+        if (!anime) select(-1)
         animate().alpha(0f).setDuration(160).start()
     }
 
@@ -291,9 +383,11 @@ internal class CinemaOverlay(
         if (hasText != captions.isEnabled) {
             captions.isEnabled = hasText
             captions.visibility = if (hasText) VISIBLE else GONE
-            if (!hasText && captions.isSelected) select(-1)
+            if (!hasText && captions.isSelected) select(if (anime) 0 else -1)
         }
-        menu.text = menuLabel
+        if (!anime) {
+            menu.text = menuLabel
+        }
         menu.contentDescription = if (menuLabel.endsWith("p")) "Качество · $menuLabel" else menuLabel
         val playing = player.playWhenReady && player.playbackState != Player.STATE_ENDED
         if (playing != playingIcon) {

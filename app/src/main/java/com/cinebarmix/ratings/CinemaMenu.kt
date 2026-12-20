@@ -42,6 +42,7 @@ internal fun Activity.cinemaMenu(
     current: Int,
     compact: Boolean = false,
     bottomInsetPx: Int = 0,
+    anime: Boolean = false,
     choose: (Int) -> Unit
 ): Dialog {
     val config = resources.configuration
@@ -70,7 +71,7 @@ internal fun Activity.cinemaMenu(
         setTextColor(Color.WHITE)
         typeface = Typeface.DEFAULT_BOLD
     }, LinearLayout.LayoutParams(0, -2, 1f))
-    header.addView(TextView(this).apply {
+    if (!anime || !compact) header.addView(TextView(this).apply {
         text = labels.size.toString()
         setTextColor(0xAAFFFFFF.toInt())
     })
@@ -102,6 +103,12 @@ internal fun Activity.cinemaMenu(
                     val ink = 0xFF161B24.toInt()
                     setTextColor(ColorStateList(arrayOf(active, pressed, normal),
                         intArrayOf(ink, ink, if (checked) 0xFFFFD697.toInt() else Color.WHITE)))
+                    if (anime) {
+                        setCompoundDrawablesRelativeWithIntrinsicBounds(0, 0,
+                            if (checked) R.drawable.cinema_check else 0, 0)
+                        compoundDrawablePadding = dp(6)
+                        compoundDrawableTintList = textColors
+                    }
                     background = StateListDrawable().apply {
                         addState(active, cinemaFocus(dp(10).toFloat()))
                         addState(pressed, cinemaFocus(dp(10).toFloat()))
@@ -136,15 +143,34 @@ internal fun Activity.cinemaMenu(
             View.MeasureSpec.makeMeasureSpec(cap, View.MeasureSpec.AT_MOST))
         setLayout(w, panel.measuredHeight)
     }
+    if (anime) {
+        dialog.setOnKeyListener { _, key, event ->
+            val selected = list.selectedItemPosition
+            when (key) {
+                KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_RIGHT -> {
+                    if (event.action == KeyEvent.ACTION_DOWN) dialog.dismiss()
+                    true
+                }
+                KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_DOWN -> {
+                    val up = key == KeyEvent.KEYCODE_DPAD_UP
+                    if (selected != (if (up) 0 else labels.lastIndex)) return@setOnKeyListener false
+                    if (event.action == KeyEvent.ACTION_DOWN) list.setSelection(if (up) labels.lastIndex else 0)
+                    true
+                }
+                else -> false
+            }
+        }
+    }
     dialog.show()
     list.requestFocus()
-    list.setSelection(current.coerceAtLeast(0))
+    if (anime) list.setSelectionFromTop(current.coerceAtLeast(0), (list.measuredHeight - dp(48)).coerceAtLeast(0) / 2)
+    else list.setSelection(current.coerceAtLeast(0))
     return dialog
 }
 
 @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 internal fun Activity.cinemaTracks(
-    current: Player, inset: Int, captionsOnly: Boolean, valid: () -> Boolean
+    current: Player, inset: Int, captionsOnly: Boolean, anime: Boolean = false, valid: () -> Boolean
 ): Dialog? {
     val groups = current.currentTracks.groups
     val names = DefaultTrackNameProvider(resources)
@@ -164,8 +190,12 @@ internal fun Activity.cinemaTracks(
         Toast.makeText(this, "Дорожки пока недоступны", Toast.LENGTH_SHORT).show()
         return null
     }
-    return cinemaMenu(if (captionsOnly) "Субтитры" else "Дорожки и качество", entries.map { it.label },
-        entries.indexOfFirst { it.choice?.selected == true }, bottomInsetPx = inset) { index ->
+    val labels = entries.map {
+        if (anime) it.label.removePrefix("Субтитры · ").removeSuffix("  ✓") else it.label
+    }
+    val active = entries.indexOfFirst { it.choice?.selected == true }
+    return cinemaMenu(if (captionsOnly) "Субтитры" else "Дорожки и качество", labels,
+        if (anime) active.coerceAtLeast(0) else active, compact = anime, bottomInsetPx = inset, anime = anime) { index ->
         if (!valid()) return@cinemaMenu
         val entry = entries[index]
         val type = types.getValue(entry.kind)

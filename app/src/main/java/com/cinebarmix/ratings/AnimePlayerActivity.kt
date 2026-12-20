@@ -65,7 +65,7 @@ internal class AnimePlayerActivity : OnlinePlayerActivity() {
         }
         video = view
         val overlay = CinemaOverlay(this, intent.getStringExtra("title").orEmpty(),
-            intent.getStringExtra("subtitle").orEmpty(), multipleEpisodes = playlist.size > 1) { key ->
+            "", animeEpisodes = playlist.size) { key ->
             handleRemote(KeyEvent(KeyEvent.ACTION_DOWN, key))
         }
         panel = overlay
@@ -115,8 +115,9 @@ internal class AnimePlayerActivity : OnlinePlayerActivity() {
                 val state = when (engine.playbackState) {
                     Player.STATE_BUFFERING -> "Загрузка…"
                     Player.STATE_ENDED -> "Завершено"
-                    else -> if (engine.playWhenReady) "" else "Пауза"
+                    else -> ""
                 }
+                if (picker?.isShowing == true) overlay.wake()
                 overlay.render(engine, state, "${streams[selected].height}p")
                 delay(400)
             }
@@ -135,9 +136,14 @@ internal class AnimePlayerActivity : OnlinePlayerActivity() {
         val engine = player ?: return
         val play = engine.currentMediaItem == null || engine.playWhenReady
         savePosition()
-        panel?.wake()
         rendered = false
         selected = index
+        val subtitle = listOfNotNull(
+            episodeLabel?.take(160)?.takeIf { playlist.size > 1 },
+            "${streams[index].height}p",
+            historyCard?.original?.takeIf { it.isNotBlank() }
+        ).joinToString(" · ")
+        panel?.showEpisode(subtitle, episodeIndex < playlist.lastIndex)
         val item = MediaItem.Builder().setUri(streams[index].url)
             .setMimeType(MimeTypes.APPLICATION_M3U8).build()
         engine.setMediaItem(item, position)
@@ -154,20 +160,21 @@ internal class AnimePlayerActivity : OnlinePlayerActivity() {
         episode = target.key
         streams = target.streams
         position = progress.getLong(progressKey, 0).coerceAtLeast(0)
-        panel?.showEpisode("AniLiberty · ${target.title.take(160)}", index < playlist.lastIndex)
         select(target.qualityIndex(height))
     }
 
     private fun chooseEpisode() {
         if (playlist.size < 2 || picker?.isShowing == true) return
-        picker = cinemaMenu("Серии", playlist.map { it.title }, episodeIndex) { index ->
+        picker = cinemaMenu("Серии", playlist.map { it.title }, episodeIndex,
+            bottomInsetPx = panel?.menuInsetPx ?: 0, anime = true) { index ->
             if (index != episodeIndex) switchEpisode(index)
         }
     }
 
     private fun chooseQuality() {
         if (picker?.isShowing == true) return
-        picker = cinemaMenu("Качество", streams.map { "${it.height}p" }, selected, compact = true) { index ->
+        picker = cinemaMenu("Качество", streams.map { "${it.height}p" }, selected,
+            compact = true, bottomInsetPx = panel?.menuInsetPx ?: 0, anime = true) { index ->
             if (index != selected) select(index)
         }
     }
@@ -195,7 +202,7 @@ internal class AnimePlayerActivity : OnlinePlayerActivity() {
             "next" -> switchEpisode(episodeIndex + 1)
             "previous" -> switchEpisode(episodeIndex - 1)
             "captions" -> if (picker?.isShowing != true && !isFinishing) {
-                picker = cinemaTracks(engine, panel?.menuInsetPx ?: 0, captionsOnly = true) { player === engine }
+                picker = cinemaTracks(engine, panel?.menuInsetPx ?: 0, captionsOnly = true, anime = true) { player === engine }
             }
             "quality" -> chooseQuality()
             "left", "right" -> engine.seekFromRemote(forward = command == "right", repeated = event.repeatCount > 0)

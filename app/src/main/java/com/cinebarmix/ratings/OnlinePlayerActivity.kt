@@ -24,7 +24,7 @@ internal abstract class OnlinePlayerActivity : ComponentActivity() {
     }
 
     protected val playback by lazy { getSharedPreferences("playback", MODE_PRIVATE) }
-    private val historyCard by lazy {
+    protected val historyCard by lazy {
         OnlineLibrary.decode(intent.getStringExtra("historyCard")).singleOrNull()
     }
     protected var picker: Dialog? = null
