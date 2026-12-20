@@ -9,12 +9,30 @@ import java.io.ByteArrayOutputStream
 import java.net.HttpURLConnection
 import java.net.URI
 
+private fun rutubeImage(raw: String?): String? {
+    if (raw.isNullOrBlank() || raw.length > 1024) return null
+    val uri = runCatching { URI(raw) }.getOrNull() ?: return null
+    val host = uri.host?.lowercase() ?: return null
+    if (uri.scheme != "https" || uri.rawAuthority != host ||
+        !(host == "rutube.ru" || host.endsWith(".rutube.ru") || host.endsWith(".rutubelist.ru"))) return null
+    if (!uri.rawPath.startsWith("/video/") && !uri.rawPath.startsWith("/s/") &&
+        !uri.rawPath.startsWith("/picture/") && !uri.rawPath.startsWith("/images/")) return null
+    if (uri.normalize().rawPath != uri.rawPath || '%' in uri.rawPath) return null
+    return "https://$host${uri.rawPath}"
+}
+
+private fun JsonObject.cover() = sequenceOf("thumbnail_url", "picture_url", "poster_url", "thumbnail", "picture")
+    .mapNotNull { rutubeImage(str(it)) }.firstOrNull()
+
+private fun JsonObject.promoted() = blocked("is_ad", "is_advert", "is_advertisement", "is_promo", "is_sponsored") ||
+    obj("content_type")?.str("model")?.lowercase() in setOf("promogroup", "promofeed", "sdkadvert", "advert", "banner")
+
 internal data class OnlineCard(val id: String, val name: String, val info: String, val description: String,
     val seriesUrl: String? = null, val slug: String, val year: Int = 0, val original: String? = null,
     val movie: Boolean = false, val genres: List<String> = emptyList(),
     val channelId: String? = null, val channel: String? = null, val seconds: Long = 0,
     val posterPath: String? = null, val updatedAt: Long = 0) {
-    val posterUrl get() = if (anime) animeImageUrl(posterPath) else null
+    val posterUrl get() = if (anime) animeImageUrl(posterPath) else rutubeImage(posterPath)
     val anime get() = slug == aniFeed.slug
     val markKey get() = (if (anime) "ani:" else "rt:") + id
     val provider get() = if (anime) "AniLiberty" else "RUTUBE"
@@ -231,6 +249,7 @@ internal object OnlineCatalog {
         .flatMap { it.get("resources").rows() }.mapNotNull { raw ->
             if (raw.obj("content_type")?.str("model") in listOf("promogroup","promofeed","person","userchannel","sdkadvert")) return@mapNotNull null
             val item = raw.obj("object") ?: raw
+            if (raw.promoted() || item.promoted()) return@mapNotNull null
             val url = resource(item.str("url").ifBlank { item.str("api_url") }) ?: return@mapNotNull null
             val label = raw.str("name").ifBlank { raw.str("title") }.ifBlank { item.str("name") }
             OnlineShelf(label.ifBlank { "Подборка RUTUBE" }, url)
@@ -311,6 +330,8 @@ internal object OnlineCatalog {
 
     private fun parseVideo(raw: JsonObject, feed: OnlineFeed, groupShows: Boolean): OnlineCard? {
         val item = raw.obj("object") ?: raw
+        if (raw.promoted() || item.promoted()) return null
+        val cover = item.cover() ?: raw.cover()
         val id = item.str("id")
         val title = item.str("title").ifBlank { item.str("name") }
         if (item.blocked("is_locked", "is_deleted", "is_on_air") || item.restricted()) return null
@@ -320,7 +341,7 @@ internal object OnlineCatalog {
             val count = item.str("video_count").toIntOrNull()?.takeIf { it > 0 } ?: return null
             return OnlineCard(id, title, "${feed.label} · Видео: $count", item.str("description").take(1500),
                 url, feed.slug, item.str("year_start").toIntOrNull() ?: 0,
-                item.str("original_title").ifBlank { null })
+                item.str("original_title").ifBlank { null }, posterPath = cover)
         }
         val seconds = item.str("duration").toLongOrNull() ?: return null
         if (!videoId.matches(id) || title.isBlank() || preview.containsMatchIn(title) ||
@@ -332,10 +353,10 @@ internal object OnlineCatalog {
             val seriesId = item.showId()
             val name = show?.str("name")?.ifBlank { show.str("title") }.orEmpty()
             if (seriesId != null && show != null && name.isNotBlank()) {
-                if (show.blocked("is_paid", "is_hidden", "is_private", "is_adult")) return null
+                if (show.promoted() || show.blocked("is_paid", "is_hidden", "is_private", "is_adult")) return null
                 return OnlineCard(seriesId, name, feed.label, show.str("description").take(1500),
                     rt + seriesPath(seriesId) + "?format=json", feed.slug,
-                    show.str("year_start").toIntOrNull() ?: 0)
+                    show.str("year_start").toIntOrNull() ?: 0, posterPath = show.cover() ?: cover)
             }
         }
         val author = item.obj("author") ?: item.obj("owner")
@@ -349,11 +370,11 @@ internal object OnlineCatalog {
             return OnlineCard(id, title, listOfNotNull(channel, duration).joinToString(" · "),
                 item.str("description").take(1500), slug = feed.slug,
                 movie = category == "Фильмы" && seconds >= 2400, channelId = channelId,
-                channel = channel, seconds = seconds)
+                channel = channel, seconds = seconds, posterPath = cover)
         }
         return OnlineCard(id, title, "${feed.label} · ${seconds / 60} мин", item.str("description").take(1500),
             slug = feed.slug, year = item.str("year").toIntOrNull() ?: 0, movie = feed.slug != "serials",
-            channelId = channelId, channel = channel, seconds = seconds)
+            channelId = channelId, channel = channel, seconds = seconds, posterPath = cover)
     }
 
     suspend fun load(feed: OnlineFeed, fetch: (String) -> String = ::download): List<OnlineCard> {

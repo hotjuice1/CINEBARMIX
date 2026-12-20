@@ -30,6 +30,7 @@ import android.provider.Settings
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed as gridItemsIndexed
@@ -167,11 +168,9 @@ fun RatingScreen(items: List<RatedTitle>, orderedIds: List<String>, supports: (T
         mutableStateOf<Map<String, List<OnlineCard>>>(OnlineLibrary.feeds.associate { it.slug to OnlineLibrary.decode(cache.getString(it.slug, null)) })
     }
     val pinned = remember(revision, laterKeys) { OnlineLibrary.pinned(prefs.all, laterPrefs.all) }
-    val marks = remember(context) { context.getSharedPreferences("episode_marks", 0) }
-    val markedCards = remember(marks, detailKey) { OnlineLibrary.markedCards(marks.all) }
     var browsed by remember { mutableStateOf<List<OnlineCard>>(emptyList<OnlineCard>()) }
-    val online = remember(feeds, pinned, markedCards, browsed, history) {
-        OnlineLibrary.merge(feeds, history + pinned + markedCards) + browsed.associateBy { it.key }
+    val online = remember(feeds, pinned, browsed, history) {
+        OnlineLibrary.merge(feeds, history + pinned) + browsed.associateBy { it.key }
     }
     fun storeFeed(feed: OnlineFeed, cards: List<OnlineCard>) {
         cache.edit().putString(feed.slug, OnlineLibrary.encode(cards)).apply {
@@ -487,7 +486,7 @@ fun RatingScreen(items: List<RatedTitle>, orderedIds: List<String>, supports: (T
                             }
                             if (section == Section.ANIME || section == Section.RUTUBE) {
                                 key(section) { OnlinePanel(section == Section.ANIME, catalogTab, nav, onlyUhd,
-                                    feeds, ::storeFeed, favorites, { toggle(it.title()) }, markedCards.keys.mapNotNull(online::get), { myChannels = true },
+                                    feeds, ::storeFeed, favorites, { toggle(it.title()) }, { myChannels = true },
                                     { page -> browsed = (page + browsed).distinctBy { it.key }.take(500) }) { card ->
                                         detailKey = card.key
                                     } }
@@ -1477,17 +1476,15 @@ private fun AnimeControl(label: String, modifier: Modifier = Modifier, active: B
 @Composable
 private fun OnlinePanel(anime: Boolean, lead: FocusRequester, nav: FocusRequester, onlyUhd: Boolean,
                         cache: Map<String, List<OnlineCard>>, store: (OnlineFeed, List<OnlineCard>) -> Unit,
-                        favorites: Set<String>, toggle: (OnlineCard) -> Unit, marked: List<OnlineCard>, showChannels: () -> Unit, addPage: (List<OnlineCard>) -> Unit, open: (OnlineCard) -> Unit) {
+                        favorites: Set<String>, toggle: (OnlineCard) -> Unit, showChannels: () -> Unit, addPage: (List<OnlineCard>) -> Unit, open: (OnlineCard) -> Unit) {
     val feeds = if (anime) listOf(aniFeed) else rtFeeds
     var feed by remember { mutableStateOf<OnlineFeed>(feeds.first()) }
-    var marksOnly by remember { mutableStateOf<Boolean>(false) }
     var selection by remember { mutableStateOf<OnlineShelf?>(null) }
     var choosing by remember { mutableStateOf<Boolean>(false) }
     var videoSearch by remember { mutableStateOf<Boolean>(false) }
     var filterOpen by remember { mutableStateOf<Boolean>(false) }
     val references = remember { mutableMapOf<String, List<AnimeOption>>() }
     val browse = remember { FocusRequester() }
-    val marksButton = remember { FocusRequester() }
     var refresh by remember { mutableIntStateOf(0) }
 
     if (anime) {
@@ -1497,19 +1494,13 @@ private fun OnlinePanel(anime: Boolean, lead: FocusRequester, nav: FocusRequeste
             Spacer(Modifier.weight(1f))
             Row(Modifier.background(Color(0xFF252529), CircleShape).padding(5.dp)) {
                 AnimeControl("Релизы", Modifier.width(164.dp).focusRequester(lead)
-                    .focusProperties { left = nav }, selection == null && !marksOnly) {
+                    .focusProperties { left = nav }, selection == null) {
                     selection = null
-                    marksOnly = false
                     refresh = 0
                 }
                 if (!onlyUhd) {
                     AnimeControl("Каталог", Modifier.width(170.dp).focusRequester(browse), selection != null) {
-                        marksOnly = false
                         selection = OnlineShelf("Все релизы", "")
-                    }
-                    AnimeControl("Закладки", Modifier.width(184.dp).focusRequester(marksButton), marksOnly) {
-                        selection = null
-                        marksOnly = true
                     }
                 }
             }
@@ -1519,7 +1510,7 @@ private fun OnlinePanel(anime: Boolean, lead: FocusRequester, nav: FocusRequeste
                 val count = selection?.filters?.size ?: 0
                 AnimeControl(if (count > 0) "Фильтры · $count" else "Фильтры",
                     Modifier.width(if (count > 0) 228.dp else 190.dp), action = AnimeAction.FILTER) { filterOpen = true }
-                if (!marksOnly) AnimeControl("Обновить", Modifier.width(60.dp), action = AnimeAction.REFRESH) {
+                AnimeControl("Обновить", Modifier.width(60.dp), action = AnimeAction.REFRESH) {
                     refresh++
                 }
             }
@@ -1534,13 +1525,11 @@ private fun OnlinePanel(anime: Boolean, lead: FocusRequester, nav: FocusRequeste
             feeds.forEachIndexed { index, option ->
                 GlassButton(option.label, Modifier.size(244.dp, 66.dp)
                     .then(if (index == 0) Modifier.focusRequester(lead).focusProperties { left = nav } else Modifier),
-                    primary = selection == null && !marksOnly && option == feed) {
-                    selection = null; marksOnly = false; feed = option; refresh = 0
+                    primary = selection == null && option == feed) {
+                    selection = null; feed = option; refresh = 0
                 }
             }
-            GlassButton("Закладки", Modifier.size(200.dp, 66.dp).focusRequester(marksButton),
-                primary = marksOnly) { selection = null; marksOnly = true }
-            GlassButton("Обновить", Modifier.size(200.dp, 66.dp)) { marksOnly = false; refresh++ }
+            GlassButton("Обновить", Modifier.size(200.dp, 66.dp)) { refresh++ }
         }
         Spacer(Modifier.height(16.dp))
         if (onlyUhd) {
@@ -1558,7 +1547,6 @@ private fun OnlinePanel(anime: Boolean, lead: FocusRequester, nav: FocusRequeste
         }
     }
     if (filterOpen) AnimeFilters(selection?.filters.orEmpty(), references, { filterOpen = false }) { draft ->
-        marksOnly = false
         selection = (selection ?: OnlineShelf("Все релизы", "")).copy(filters = draft)
         filterOpen = false
     }
@@ -1568,7 +1556,6 @@ private fun OnlinePanel(anime: Boolean, lead: FocusRequester, nav: FocusRequeste
         videoSearch = false
     }) {
         videoSearch = false
-        marksOnly = false
         selection = it
         choosing = false
     }
@@ -1581,12 +1568,11 @@ private fun OnlinePanel(anime: Boolean, lead: FocusRequester, nav: FocusRequeste
         } }
         return
     }
-    key(feed, refresh, marksOnly) {
-        val cards = if (marksOnly) marked.filter { it.anime == anime } else cache[feed.slug].orEmpty()
+    key(feed, refresh) {
+        val cards = cache[feed.slug].orEmpty()
         var status by remember { mutableStateOf<String>("Загрузка…") }
         LaunchedEffect(Unit) {
-            if (marksOnly) return@LaunchedEffect
-            if (refresh == 0 && cards.isNotEmpty() && (!anime || cards.any { it.posterUrl != null })) {
+            if (refresh == 0 && cards.isNotEmpty() && cards.any { it.posterUrl != null }) {
                 status = if (anime) "" else "Сохранённая подборка · ${cards.size}     Обновить — загрузить новые данные"
                 return@LaunchedEffect
             }
@@ -1597,15 +1583,9 @@ private fun OnlinePanel(anime: Boolean, lead: FocusRequester, nav: FocusRequeste
             } catch (e: kotlinx.coroutines.CancellationException) { throw e }
               catch (_: Exception) { status = "Не удалось загрузить каталог. Проверь сеть и нажми «Обновить»." }
         }
-        if (marksOnly) {
-            LaunchedEffect(cards.size) { if (cards.isEmpty()) marksButton.requestFocus() }
-            if (!anime || cards.isEmpty()) Txt(if (cards.isEmpty() && anime) "Нажми «Закладка» рядом с серией, чтобы она появилась здесь"
-                else if (cards.isEmpty()) "Выбери серию и нажми OK, чтобы добавить закладку" else "С закладками · ${cards.size}",
-                22, color = Muted)
-        } else if (status.isNotEmpty()) Txt(status, 22, color = Muted)
+        if (status.isNotEmpty()) Txt(status, 22, color = Muted)
         if (!anime) Spacer(Modifier.height(16.dp))
-        if (anime) AnimeGrid(cards, nav, favorites, toggle, open)
-        else OnlineRows(cards, nav, favorites, open)
+        OnlineGrid(cards, nav, favorites, toggle, open, height = if (anime) 976 else 600, wide = !anime)
     }
 }
 
@@ -1622,11 +1602,25 @@ private fun AnimeArt(url: String?, modifier: Modifier) {
 }
 
 @Composable
-private fun AnimeGrid(cards: List<OnlineCard>, nav: FocusRequester, favorites: Set<String>,
-                      toggle: (OnlineCard) -> Unit, open: (OnlineCard) -> Unit, height: Int = 976) {
+private fun OnlineGrid(cards: List<OnlineCard>, nav: FocusRequester, favorites: Set<String>,
+                      toggle: (OnlineCard) -> Unit, open: (OnlineCard) -> Unit, height: Int = 976, wide: Boolean = false) {
     // Fit two rows of five on the 1920 × 1080 reference canvas, including focus scaling.
-    val columns = 5
+    val columns = if (wide) 4 else 5
+    val grid = androidx.compose.foundation.lazy.grid.rememberLazyGridState()
+    val targets = remember(cards) { List(cards.size) { FocusRequester() } }
+    var pendingIndex by remember(cards) { mutableIntStateOf(-1) }
+    LaunchedEffect(pendingIndex, targets) {
+        val target = pendingIndex
+        if (target !in targets.indices) return@LaunchedEffect
+        if (grid.layoutInfo.visibleItemsInfo.none { it.index == target }) {
+            grid.scrollToItem(target)
+        }
+        snapshotFlow { grid.layoutInfo.visibleItemsInfo.any { it.index == target } }.first { it }
+        targets[target].requestFocus()
+        pendingIndex = -1
+    }
     LazyVerticalGrid(
+        state = grid,
         columns = GridCells.Fixed(columns),
         modifier = Modifier.fillMaxWidth().height(height.dp),
         contentPadding = PaddingValues(horizontal = 30.dp, vertical = 12.dp),
@@ -1637,9 +1631,21 @@ private fun AnimeGrid(cards: List<OnlineCard>, nav: FocusRequester, favorites: S
             var focused by remember { mutableStateOf(false) }
             val intensity = focusIntensity(focused)
             val shape = RoundedCornerShape(22.dp)
-            Column(Modifier.fillMaxWidth().onFocusChanged { focused = it.isFocused }
+            Column(Modifier.fillMaxWidth().focusRequester(targets[index]).onFocusChanged { focused = it.isFocused }
                 .onPreviewKeyEvent {
                     when (it.key) {
+                        Key.DirectionUp, Key.DirectionDown -> {
+                            val up = it.key == Key.DirectionUp
+                            val target = index + if (up) -columns else columns
+                            when {
+                                up && target < 0 -> false // Allow access to the toolbar.
+                                target !in cards.indices -> true // No card below in this column.
+                                else -> {
+                                    if (it.type == KeyEventType.KeyDown && pendingIndex == -1) pendingIndex = target
+                                    true
+                                }
+                            }
+                        }
                         Key.DirectionRight -> index % columns == columns - 1 || index == cards.lastIndex
                         Key.Menu -> {
                             if (it.type == KeyEventType.KeyUp) toggle(card)
@@ -1651,11 +1657,14 @@ private fun AnimeGrid(cards: List<OnlineCard>, nav: FocusRequester, favorites: S
                 .focusProperties { if (index % columns == 0) left = nav }
                 .semantics { contentDescription = listOf(card.name, card.info).joinToString(", ") }
                 .clickable(role = Role.Button) { open(card) }) {
-                Box(Modifier.fillMaxWidth().aspectRatio(2f / 3).graphicsLayer {
+                Box(Modifier.fillMaxWidth().aspectRatio(if (wide) 16f / 9 else 2f / 3).graphicsLayer {
                     scaleX = 1f + .035f * intensity.value
                     scaleY = scaleX
                 }.clip(shape).background(Panel).border(if (focused) 4.dp else 1.dp,
                     if (focused) Color.White else Color(0x24FFFFFF), shape)) {
+                    if (wide) Box(Modifier.matchParentSize().background(Color(0xFF202632)), contentAlignment = Alignment.Center) {
+                        Txt("▶  RUTUBE", 19, FontWeight.Bold, Muted)
+                    }
                     AsyncImage(card.posterUrl, null, Modifier.matchParentSize(), contentScale = ContentScale.Crop)
                     if (card.key in favorites) Box(Modifier.align(Alignment.TopEnd).padding(12.dp)
                         .size(44.dp).background(Color(0xB0101010), CircleShape), contentAlignment = Alignment.Center) {
@@ -1663,21 +1672,12 @@ private fun AnimeGrid(cards: List<OnlineCard>, nav: FocusRequester, favorites: S
                     }
                 }
                 Spacer(Modifier.height(10.dp))
+                if (wide) Txt(card.info, 16, color = Muted, lines = 1)
                 Box(Modifier.fillMaxWidth().height(54.dp)) {
                     Txt(card.name, 21, if (focused) FontWeight.Bold else FontWeight.Medium,
                         if (focused) Color.White else Color(0xFFE5E5EA), lines = 2)
                 }
             }
-        }
-    }
-}
-
-@Composable
-private fun OnlineRows(cards: List<OnlineCard>, nav: FocusRequester, favorites: Set<String>, open: (OnlineCard) -> Unit) {
-    LazyColumn(Modifier.width(1410.dp).height(600.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        itemsIndexed(cards, key = { _, card -> card.key }) { _, card ->
-            GlassButton((if (card.key in favorites) "♥  " else "") + card.name + "   ·   " + card.info,
-                Modifier.fillMaxWidth().height(78.dp).focusProperties { left = nav }) { open(card) }
         }
     }
 }
@@ -1708,12 +1708,13 @@ private fun AnimeButton(label: String, modifier: Modifier = Modifier, active: Bo
 @Composable
 private fun AnimeLine(label: String, modifier: Modifier = Modifier, value: String? = null,
                       checked: Boolean = false, art: String? = null, portrait: Boolean = false,
-                      note: String = "", click: () -> Unit) {
+                      note: String = "", click: (() -> Unit)?) {
     var focus by remember { mutableStateOf(false) }
     val ink = if (focus) Ink else Color.White
     Row(modifier.fillMaxWidth().onFocusChanged { focus = it.isFocused }
         .clip(RoundedCornerShape(18.dp)).background(if (focus) Color.White else Color(0xFF27272C))
-        .semantics { selected = checked }.clickable(role = Role.Button, onClick = click)
+        .semantics { selected = checked }
+        .then(if (click == null) Modifier.focusable() else Modifier.clickable(role = Role.Button, onClick = click))
         .heightIn(min = 64.dp).padding(horizontal = 18.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
         if (portrait) AnimeArt(art, Modifier.size(82.dp, 123.dp))
@@ -1929,7 +1930,7 @@ private fun BrowsePages(feed: OnlineFeed, shelf: OnlineShelf, nav: FocusRequeste
                 }
             }
         }
-        key(path) { AnimeGrid(page?.cards.orEmpty(), nav, favorites, toggle, open, height = 918) }
+        key(path) { OnlineGrid(page?.cards.orEmpty(), nav, favorites, toggle, open, height = 918) }
         return
     }
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -1954,13 +1955,13 @@ private fun BrowsePages(feed: OnlineFeed, shelf: OnlineShelf, nav: FocusRequeste
     Spacer(Modifier.height(12.dp))
     key(path) {
         val cards = page?.cards.orEmpty()
-        if (shelf.videoQuery != null && cards.isNotEmpty()) VideoResults(cards, nav, favorites, open)
-        else OnlineRows(cards, nav, favorites, open)
+        if (shelf.videoQuery != null && cards.isNotEmpty()) VideoResults(cards, nav, favorites, open, toggle)
+        else OnlineGrid(cards, nav, favorites, toggle, open, height = 600, wide = true)
     }
 }
 
 @Composable
-private fun VideoResults(cards: List<OnlineCard>, nav: FocusRequester, favorites: Set<String>, open: (OnlineCard) -> Unit) {
+private fun VideoResults(cards: List<OnlineCard>, nav: FocusRequester, favorites: Set<String>, open: (OnlineCard) -> Unit, toggle: (OnlineCard) -> Unit) {
     var filter by remember(cards) { mutableStateOf<VideoFilter>(VideoFilter()) }
     var selecting by remember { mutableStateOf<Boolean>(false) }
     val channels = remember(cards) {
@@ -1999,7 +2000,7 @@ private fun VideoResults(cards: List<OnlineCard>, nav: FocusRequester, favorites
     }
     Spacer(Modifier.height(10.dp))
     if (results.isEmpty()) Txt("Сними ограничение по длительности или выбери другой канал.", 18)
-    else key(filter) { OnlineRows(results, nav, favorites, open) }
+    else key(filter) { OnlineGrid(results, nav, favorites, toggle, open, height = 540, wide = true) }
 }
 
 @Composable
@@ -2192,7 +2193,8 @@ private fun ReleaseDetails(card: OnlineCard, favorite: Boolean, later: Boolean, 
     Modal(back) {
         val first = remember { FocusRequester() }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            AnimeArt(card.posterUrl, Modifier.width(256.dp).aspectRatio(16f / 9))
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Txt(card.name, 24, FontWeight.Bold, lines = 2)
                 Txt(listOf(card.provider, card.info).filter { it.isNotBlank() }.joinToString(" · "), 18, color = Muted)
             }
@@ -2235,53 +2237,27 @@ private fun ReleaseDetails(card: OnlineCard, favorite: Boolean, later: Boolean, 
 @Composable
 private fun EpisodeList(card: OnlineCard, play: ((Episode?, List<Episode>) -> Unit)?,
                         header: (@Composable (List<Episode>) -> Unit)? = null) {
-    val context = LocalContext.current
-    val prefs = remember(context) { context.getSharedPreferences("episode_marks", 0) }
     val key = card.markKey
-    var bookmark by remember(key) { mutableStateOf<String?>(prefs.getString(key, null)) }
     var season by remember(key) { mutableStateOf<Int?>(null) }
-    val savedList = remember(key) { OnlineLibrary.markedEpisodes(prefs.getString("list/$key", null), bookmark) }
-    var entries by remember(key) { mutableStateOf<List<Episode>>(savedList) }
-    var cached by remember(key) { mutableStateOf<Boolean>(savedList.isNotEmpty()) }
-    var next by remember(key) { mutableStateOf<String?>(if (cached) prefs.getString("next/$key", null) else null) }
-    var pending by remember(key) { mutableStateOf<Boolean>(!cached) }
+    var entries by remember(key) { mutableStateOf<List<Episode>>(emptyList()) }
+    var next by remember(key) { mutableStateOf<String?>(null) }
+    var pending by remember(key) { mutableStateOf(true) }
     var error by remember { mutableStateOf<Boolean>(false) }
     val visited = remember { mutableSetOf<String?>() }
     var focusAfter by remember { mutableStateOf<String?>(null) }
-    fun saveMark() {
-        prefs.edit().apply {
-            putString(key, bookmark)
-            if (bookmark == null) {
-                remove("card/$key")
-                remove("list/$key")
-                remove("next/$key")
-            } else if (entries.any { it.key == bookmark }) {
-                putString("card/$key", OnlineLibrary.encode(listOf(card)))
-                putString("list/$key", OnlineLibrary.saveEpisodes(entries))
-                putString("next/$key", next)
-            }
-        }.apply()
-    }
-    var refresh by remember { mutableStateOf<Boolean>(false) }
     LaunchedEffect(pending) {
         if (!pending) return@LaunchedEffect
-        val url = if (refresh) null else next
+        val url = next
         try {
             val result = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
                 OnlineCatalog.series(card, url)
             }
-            if (refresh) {
-                visited.clear()
-                entries = emptyList()
-                cached = false
-            }
             visited.add(url)
             val added = result.entries.filter { episode -> entries.none { it.key == episode.key } }
-            if (url != null || refresh || error) focusAfter = added.firstOrNull()?.key
-            if (refresh || added.isNotEmpty()) season = null
+            if (url != null || error) focusAfter = added.firstOrNull()?.key
+            if (added.isNotEmpty()) season = null
             entries = orderedEpisodes(entries + added)
             next = result.next?.takeUnless { it in visited }
-            if (bookmark != null) saveMark()
             error = false
         } catch (e: kotlinx.coroutines.CancellationException) { throw e }
           catch (_: Exception) { error = true }
@@ -2297,37 +2273,12 @@ private fun EpisodeList(card: OnlineCard, play: ((Episode?, List<Episode>) -> Un
             showEpisodes = true
         }
         if (!showEpisodes) return
-        if (cached || entries.any { it.key == bookmark }) {
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                if (entries.any { it.key == bookmark }) {
-                    AnimeButton("К закладке", Modifier.width(200.dp)) { focusAfter = bookmark }
-                }
-                if (cached) AnimeButton(if (pending) "Загрузка…" else "Обновить серии", Modifier.width(240.dp)) {
-                    if (!pending) {
-                        refresh = true
-                        pending = true
-                    }
-                }
-            }
-        }
         entries.forEach { episode ->
             key(episode.key) {
                 val target = remember { FocusRequester() }
-                val marked = bookmark == episode.key
-                fun mark() {
-                    bookmark = if (marked) null else episode.key
-                    saveMark()
-                }
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                    AnimeLine(if (play == null) episode.label else "▶  ${episode.label}",
-                        Modifier.weight(1f).focusRequester(target), art = animeImageUrl(episode.previewPath),
-                        note = episode.details, checked = marked && play == null) {
-                        if (play != null) play(episode, entries) else mark()
-                    }
-                    if (play != null) AnimeButton(if (marked) "✓  В закладках" else "Закладка",
-                        Modifier.width(208.dp), active = marked, click = ::mark)
-                }
+                AnimeLine(if (play == null) episode.label else "▶  ${episode.label}",
+                    Modifier.fillMaxWidth().focusRequester(target), art = animeImageUrl(episode.previewPath),
+                    note = episode.details, click = play?.let { start -> { start(episode, entries) } })
                 if (focusAfter == episode.key) LaunchedEffect(Unit) {
                     target.requestFocus()
                     focusAfter = null
@@ -2336,29 +2287,11 @@ private fun EpisodeList(card: OnlineCard, play: ((Episode?, List<Episode>) -> Un
         }
         when {
             error -> AnimeButton("Повторить загрузку серий", Modifier.fillMaxWidth()) { pending = true }
-            pending && !cached -> Txt("Загрузка серий…", 20, color = Muted)
+            pending -> Txt("Загрузка серий…", 20, color = Muted)
             entries.isEmpty() -> Txt("Нет доступных серий", 20, color = Muted)
         }
         return
     }
-    if (cached) Txt("Сохранённый список серий", 16, color = Muted)
-    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        if (entries.any { it.key == bookmark }) {
-            GlassButton("К закладке", Modifier.size(190.dp, 52.dp)) {
-                season = entries.firstOrNull { it.key == bookmark }?.season
-                focusAfter = bookmark
-            }
-        }
-        if (cached) GlassButton(if (refresh && pending) "Загрузка…" else "Обновить серии",
-            Modifier.size(230.dp, 52.dp)) {
-            if (!pending) {
-                refresh = true
-                pending = true
-            }
-        }
-    }
-    if (entries.isNotEmpty()) Txt(if (play == null) "OK · Поставить или снять закладку"
-        else "OK · Закладка     → · Смотреть", 16, color = Muted)
     val seasons = remember(entries) { entries.mapNotNull { it.season }.distinct().sorted() }
     if (seasons.isNotEmpty()) {
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -2371,19 +2304,16 @@ private fun EpisodeList(card: OnlineCard, play: ((Episode?, List<Episode>) -> Un
     entries.filter { season == null || it.season == season }.forEach { episode ->
         key(episode.key) {
             val target = remember { FocusRequester() }
-            val marked = bookmark == episode.key
             var focus by remember { mutableStateOf<Boolean>(false) }
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f).focusRequester(target).onFocusChanged { focus = it.isFocused }
                     .background(if (focus) Color(0x33FFFFFF) else Color.Transparent, RoundedCornerShape(12.dp))
-                    .clickable(role = Role.Button) {
-                        bookmark = if (marked) null else episode.key
-                        saveMark()
-                    }.padding(12.dp)) {
-                    Text((if (marked) "★  " else "") + episode.label, color = if (focus || marked) Gold else Color.White, fontSize = 18.sp)
+                    .then(if (play == null) Modifier.focusable() else Modifier.clickable(role = Role.Button) {
+                        play(episode, entries)
+                    }).padding(12.dp)) {
+                    Text(episode.label, color = if (focus) Gold else Color.White, fontSize = 18.sp)
                     if (episode.details.isNotBlank()) Txt(episode.details, 16, color = Muted)
                 }
-                if (play != null) GlassButton("Смотреть", Modifier.size(160.dp, 52.dp)) { play(episode, entries) }
             }
             if (focusAfter == episode.key) LaunchedEffect(Unit) {
                 target.requestFocus()
@@ -2399,7 +2329,6 @@ private fun EpisodeList(card: OnlineCard, play: ((Episode?, List<Episode>) -> Un
             else -> "Ещё серии"
         }, Modifier.size(230.dp, 56.dp)) {
             if (!pending) {
-                if (!error) refresh = false
                 pending = true
             }
         }

@@ -17,6 +17,9 @@ class PreviewSourcesTest {
     }
 
     @Test fun embeddedAnalyticsAreFilteredByDomain() {
+        assertTrue(PreviewSources.isAnalyticsHost("ads.adfox.ru"))
+        assertTrue(PreviewSources.isAnalyticsHost("pubads.g.doubleclick.net"))
+        assertFalse(PreviewSources.isAnalyticsHost("notadfox.ru"))
         assertTrue(PreviewSources.isAnalyticsHost("MC.Yandex.ru."))
         assertTrue(PreviewSources.isAnalyticsHost("www.googletagmanager.com"))
         assertFalse(PreviewSources.isAnalyticsHost("static.rutube.ru"))

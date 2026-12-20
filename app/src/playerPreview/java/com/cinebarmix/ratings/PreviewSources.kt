@@ -1,11 +1,13 @@
 package com.cinebarmix.ratings
 
 internal object PreviewSources {
-    private val analytics = setOf("mc.yandex.ru", "mc.yandex.com", "googletagmanager.com", "google-analytics.com")
+    private val blockedHosts = setOf("doubleclick.net", "googlesyndication.com", "adfox.ru",
+        "an.yandex.ru", "imasdk.googleapis.com",
+        "mc.yandex.ru", "mc.yandex.com", "googletagmanager.com", "google-analytics.com")
 
     fun isAnalyticsHost(host: String): Boolean {
         val domain = host.lowercase().trimEnd('.')
-        return analytics.any { domain == it || domain.endsWith(".$it") }
+        return blockedHosts.any { domain == it || domain.endsWith(".$it") }
     }
 
     fun embed(id: String): String? =

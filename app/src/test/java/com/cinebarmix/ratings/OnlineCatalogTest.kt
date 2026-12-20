@@ -5,6 +5,16 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class OnlineCatalogTest {
+    @Test fun rutubeCoversAndPromotions() {
+        val image = "https://pic.rutube.ru/video/aa/bb/cover.jpg"
+        val video = """{"id":"${"a".repeat(32)}","duration":180,"title":"Concert","thumbnail_url":"$image?token=drop"}"""
+        val card = OnlineCatalog.videos("[$video]", rtSearch).single()
+        assertEquals(image, OnlineLibrary.decode(OnlineLibrary.encode(listOf(card))).single().posterUrl)
+        assertNull(card.copy(posterPath = "https://pic.rutube.ru.evil.org/video/x").posterUrl)
+        assertTrue(OnlineCatalog.videos("""[{"content_type":{"model":"sdkadvert"},"object":$video}]""", rtSearch).isEmpty())
+        assertTrue(OnlineCatalog.videos("""[{"is_sponsored":true,"object":$video}]""", rtSearch).isEmpty())
+    }
+
     @Test fun animeArtworkSurvivesCacheAndMatchesPlayableEpisode() {
         val poster = "/storage/releases/posters/42/art.webp"
         val frame = "/storage/releases/episodes/previews/42/1/frame.jpg"
