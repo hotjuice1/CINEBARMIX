@@ -18,6 +18,7 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Size
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.foundation.text.BasicTextField
@@ -2288,6 +2289,14 @@ private fun EpisodeList(card: OnlineCard, play: ((Episode?, List<Episode>) -> Un
     }
     header?.invoke(entries)
     if (card.anime) {
+        // Let Android finish handing focus to the dialog before laying out every episode.
+        val window = LocalWindowInfo.current
+        var showEpisodes by remember(window) { mutableStateOf(false) }
+        LaunchedEffect(window) {
+            snapshotFlow { window.isWindowFocused }.first { it }
+            showEpisodes = true
+        }
+        if (!showEpisodes) return
         if (cached || entries.any { it.key == bookmark }) {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 if (entries.any { it.key == bookmark }) {
