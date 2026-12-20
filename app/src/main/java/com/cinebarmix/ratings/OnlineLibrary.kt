@@ -4,6 +4,18 @@ import com.google.gson.Gson
 
 // Store normalized metadata only. Never persist a stream URL, token or full API response.
 internal object OnlineLibrary {
+    const val ANIME_REFRESH_MS = 15 * 60 * 1000L
+
+    fun animeRefreshDelay(savedAt: Long, now: Long, hasCache: Boolean): Long {
+        if (!hasCache || savedAt <= 0 || savedAt > now) return 0
+        return (ANIME_REFRESH_MS - (now - savedAt)).coerceAtLeast(0)
+    }
+
+    fun recentAnime(cards: List<OnlineCard>): List<RatedTitle> =
+        cards.filter { it.anime }.sortedWith(compareByDescending<OnlineCard> { it.year }
+            .thenByDescending { it.updatedAt }.thenBy { it.name })
+            .take(24).map { RatedTitle(it.title(), emptyMap()) }
+
     private val gson = Gson()
     val feeds = listOf(aniFeed) + rtFeeds
 

@@ -12,6 +12,34 @@ class OnlineLibraryTest {
         "object":{"id":42,"name":"Сериал","video_count":5,"view_url":"/api/metainfo/tv/42/video/"}}]""",
         rtFeeds[1]).single()
 
+    @Test fun automaticRefreshUsesLastSuccessAcrossRestarts() {
+        val now = 2000000L
+        assertEquals(0L, OnlineLibrary.animeRefreshDelay(0, now, true))
+        assertEquals(0L, OnlineLibrary.animeRefreshDelay(now, now, false))
+        assertEquals(0L, OnlineLibrary.animeRefreshDelay(now + 1, now, true))
+        assertEquals(1L, OnlineLibrary.animeRefreshDelay(now - 899999, now, true))
+        assertEquals(0L, OnlineLibrary.animeRefreshDelay(now - 900000, now, true))
+    }
+
+    @Test fun latestAnimeRefreshPreservesArtworkAndOrdersHomeAfterRestart() = kotlinx.coroutines.runBlocking {
+        val fresh = OnlineCatalog.load(aniFeed) { url ->
+            assertEquals("https://aniliberty.top/api/v1/anime/releases/latest?limit=30", url)
+            """[{"id":1,"name":"A","year":2026,"updated_at":"2026-03-01T10:00:00+00:00"},
+                {"id":2,"name":"B","year":2026,"updated_at":"2026-03-01T11:00:00+00:00",
+                 "poster":{"src":"/storage/releases/posters/2/test.jpg"}}]"""
+        }
+        val cache = OnlineLibrary.decode(OnlineLibrary.encode(fresh))
+        val row = OnlineLibrary.recentAnime(listOf(show) + cache + (3..30).map { release.copy(id = it.toString()) })
+        assertEquals(24, row.size)
+        assertEquals(listOf("ani:2", "ani:1"), row.take(2).map { it.title.key })
+        assertNotNull(row.first().title.posterUrl)
+        assertTrue(row.none { it.title.key == show.key })
+        try {
+            OnlineCatalog.load(aniFeed) { "[]" }
+            fail("Empty refresh must not replace the cache")
+        } catch (_: java.io.IOException) { }
+    }
+
     @Test fun resumeSurvivesFeedReplacementAndSeparatesProvidersWithTheSameId() {
         val video = "a".repeat(32)
         val store = mutableMapOf<String, Any>()

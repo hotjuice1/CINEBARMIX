@@ -3,6 +3,9 @@ package com.cinebarmix.ratings
 import android.content.Intent
 import android.content.SharedPreferences
 import androidx.activity.compose.BackHandler
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -167,7 +170,13 @@ fun RatingScreen(items: List<RatedTitle>, orderedIds: List<String>, supports: (T
         OnlineLibrary.merge(feeds, history + pinned + markedCards) + browsed.associateBy { it.key }
     }
     fun storeFeed(feed: OnlineFeed, cards: List<OnlineCard>) {
-        cache.edit().putString(feed.slug, OnlineLibrary.encode(cards)).apply()
+        cache.edit().putString(feed.slug, OnlineLibrary.encode(cards)).apply {
+            if (feed == aniFeed) putLong("animeUpdatedAt", System.currentTimeMillis())
+        }.apply()
+        if (feed == aniFeed && browsed.isNotEmpty()) {
+            val fresh = cards.associateBy { it.key }
+            browsed = browsed.map { fresh[it.key] ?: it }
+        }
         feeds = feeds + (feed.slug to cards)
     }
     fun change(store: SharedPreferences, title: Title, card: OnlineCard?) {
@@ -188,12 +197,38 @@ fun RatingScreen(items: List<RatedTitle>, orderedIds: List<String>, supports: (T
         change(laterPrefs, title, card)
         laterKeys = laterPrefs.all.keys.toSet()
     }
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val refreshHome = section == Section.HOME && !onlyUhd && detailKey == null && !filtering && !restoring
+    LaunchedEffect(lifecycle, refreshHome) {
+        if (!refreshHome) return@LaunchedEffect
+        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            while (true) {
+                val wait = OnlineLibrary.animeRefreshDelay(cache.getLong("animeUpdatedAt", 0L),
+                    System.currentTimeMillis(), !feeds[aniFeed.slug].isNullOrEmpty())
+                if (wait > 0) {
+                    delay(wait)
+                    continue
+                }
+                try {
+                    val fresh = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                        OnlineCatalog.load(aniFeed)
+                    }
+                    storeFeed(aniFeed, fresh)
+                } catch (e: kotlinx.coroutines.CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    // Keep the last good feed and retry on the next tick or foreground entry.
+                    delay(OnlineLibrary.ANIME_REFRESH_MS)
+                }
+            }
+        }
+    }
     var providerStatus by remember { mutableStateOf<String>("") }
     LaunchedEffect(years.provider, onlyUhd, section) {
         providerStatus = ""
         if (onlyUhd || section !in setOf(Section.HOME, Section.MOVIES, Section.SEARCH)) return@LaunchedEffect
         val requested = when (years.provider) {
-            "AniLiberty" -> listOf(aniFeed)
+            "AniLiberty" -> if (section == Section.HOME) return@LaunchedEffect else listOf(aniFeed)
             "RUTUBE" -> rtFeeds
             else -> return@LaunchedEffect
         }
@@ -278,8 +313,12 @@ fun RatingScreen(items: List<RatedTitle>, orderedIds: List<String>, supports: (T
     }
     val showWide = home && featured.isNotEmpty() && filters == Filters() && years == CatalogOptions() && active == Shelf.CATALOG
     val primary = if (showWide) featured else results
-    val remaining = remember(showWide, results, primary) {
-        if (showWide) results.filterNot { it in primary } else emptyList()
+    val latest = feeds[aniFeed.slug].orEmpty()
+    val animeRow = remember(showWide, latest) {
+        if (showWide) OnlineLibrary.recentAnime(latest) else emptyList()
+    }
+    val remaining = remember(showWide, results, primary, animeRow) {
+        if (showWide) results.filterNot { it in primary || it in animeRow } else emptyList()
     }
     val lead = if (home && featured.isNotEmpty()) hero else if (search) field else catalogTab
     val nav = menu.getValue(section)
@@ -290,6 +329,7 @@ fun RatingScreen(items: List<RatedTitle>, orderedIds: List<String>, supports: (T
     // A changed sort must start at the first result. Reusing the previous lazy
     // state pins its first visible ID even when that film now ranks third.
     val mainRow = key(scrollKey) { rememberLazyListState() }
+    val releaseRow = key(scrollKey) { rememberLazyListState() }
     val otherRow = key(scrollKey) { rememberLazyListState() }
     val resumeRow = key(scrollKey) { rememberLazyListState() }
     val focusScope = rememberCoroutineScope()
@@ -345,16 +385,18 @@ fun RatingScreen(items: List<RatedTitle>, orderedIds: List<String>, supports: (T
         if (!restoring || anchor == null) {
             scroll.scrollTo(0)
             if (results.isNotEmpty()) mainRow.scrollToItem(0)
+            if (animeRow.isNotEmpty()) releaseRow.scrollToItem(0)
             if (remaining.isNotEmpty()) otherRow.scrollToItem(0)
             if (continued.isNotEmpty()) resumeRow.scrollToItem(0)
         }
     }
-    LaunchedEffect(restoring, section, results, continued) {
+    LaunchedEffect(restoring, section, results, continued, animeRow) {
         if (!restoring) return@LaunchedEffect
         val origin = anchor
         if (origin != null && origin.screen == section.name) {
             val (row, state) = when (origin.row) {
                 "resume" -> continued to resumeRow
+                "anime" -> animeRow to releaseRow
                 "other" -> remaining to otherRow
                 else -> primary to mainRow
             }
@@ -511,6 +553,11 @@ fun RatingScreen(items: List<RatedTitle>, orderedIds: List<String>, supports: (T
                                     Txt("Продолжить просмотр", if (large) 22 else 35, FontWeight.SemiBold)
                                     ShelfRow(continued, true, nav, null, favorites, ::toggleFromShelf, supports,
                                         "resume", resumeRow, cardTargets, ::rememberCard, ::open)
+                                }
+                                if (animeRow.isNotEmpty()) {
+                                    Txt("Аниме · актуальные релизы", if (large) 22 else 35, FontWeight.SemiBold)
+                                    ShelfRow(animeRow, false, nav, null, favorites, ::toggleFromShelf, supports,
+                                        "anime", releaseRow, cardTargets, ::rememberCard, ::open)
                                 }
                                 if (remaining.isNotEmpty()) {
                                     Txt("Остальная коллекция", if (large) 22 else 35, FontWeight.SemiBold)

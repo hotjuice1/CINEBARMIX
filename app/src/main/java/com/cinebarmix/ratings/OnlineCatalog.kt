@@ -13,7 +13,7 @@ internal data class OnlineCard(val id: String, val name: String, val info: Strin
     val seriesUrl: String? = null, val slug: String, val year: Int = 0, val original: String? = null,
     val movie: Boolean = false, val genres: List<String> = emptyList(),
     val channelId: String? = null, val channel: String? = null, val seconds: Long = 0,
-    val posterPath: String? = null) {
+    val posterPath: String? = null, val updatedAt: Long = 0) {
     val posterUrl get() = if (anime) animeImageUrl(posterPath) else null
     val anime get() = slug == aniFeed.slug
     val markKey get() = (if (anime) "ani:" else "rt:") + id
@@ -122,6 +122,11 @@ internal object OnlineCatalog {
         val info = listOf(item.str("year"), item.obj("type")?.str("description").orEmpty(),
             item.str("episodes_total").takeIf { it.isNotBlank() }?.let { "Серий · $it" }.orEmpty())
         return OnlineCard(id.toString(), name, info.filter(String::isNotBlank).joinToString(" · "), item.str("description").take(1500),
+            updatedAt = sequenceOf("updated_at", "created_at").mapNotNull { field ->
+                item.str(field).takeIf { it.isNotBlank() }?.let {
+                    runCatching { java.time.OffsetDateTime.parse(it).toInstant().toEpochMilli() }.getOrNull()
+                }
+            }.firstOrNull() ?: 0L,
             posterPath = item.artPath("poster"), slug = aniFeed.slug, year = item.str("year").toIntOrNull() ?: 0,
             original = item.obj("name")?.str("english")?.ifBlank { null },
             movie = item.obj("type")?.str("value") == "MOVIE",
@@ -352,7 +357,9 @@ internal object OnlineCatalog {
     }
 
     suspend fun load(feed: OnlineFeed, fetch: (String) -> String = ::download): List<OnlineCard> {
-        if (feed == aniFeed) return releases(fetch(ani + "latest?limit=30"))
+        if (feed == aniFeed) return releases(fetch(ani + "latest?limit=30")).also {
+            if (it.isEmpty()) throw java.io.IOException("Empty AniLiberty feed")
+        }
         require(feed in rtFeeds)
         val links = collections(feed, fetch)
         var failure: Exception? = null
