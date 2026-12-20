@@ -477,7 +477,7 @@ fun RatingScreen(items: List<RatedTitle>, orderedIds: List<String>, supports: (T
                                     { banner = it }, { open(film) }, { onPlay(film, false, -1) },
                                     film.key in favorites, { toggle(film) })
                             }
-                            if (!home && section != Section.ANIME) {
+                            if (!home && section != Section.ANIME && section != Section.RUTUBE) {
                                 Spacer(Modifier.height(if (large) 12.dp else 24.dp))
                                 Txt(section.label, if (large) 30 else 46, FontWeight.Bold)
                                 if (section == Section.NEW) Txt("Доступные фильмы по году выхода", 20, color = Muted)
@@ -1520,30 +1520,34 @@ private fun OnlinePanel(anime: Boolean, lead: FocusRequester, nav: FocusRequeste
             return
         }
     } else {
-        Spacer(Modifier.height(24.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-            feeds.forEachIndexed { index, option ->
-                GlassButton(option.label, Modifier.size(244.dp, 66.dp)
-                    .then(if (index == 0) Modifier.focusRequester(lead).focusProperties { left = nav } else Modifier),
-                    primary = selection == null && option == feed) {
-                    selection = null; feed = option; refresh = 0
+        Row(Modifier.fillMaxWidth().height(104.dp).padding(horizontal = 24.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Txt("RUTUBE", 38, FontWeight.Bold)
+            Spacer(Modifier.weight(1f))
+            Row(Modifier.background(Color(0xFF252529), CircleShape).padding(5.dp)) {
+                feeds.forEachIndexed { index, option ->
+                    val width = if (option.slug == "kids") 202 else 136
+                    AnimeControl(option.label, Modifier.width(width.dp)
+                        .then(if (index == 0) Modifier.focusRequester(lead).focusProperties { left = nav } else Modifier),
+                        selection == null && option == feed) {
+                        selection = null
+                        feed = option
+                        refresh = 0
+                    }
                 }
             }
-            GlassButton("Обновить", Modifier.size(200.dp, 66.dp)) { refresh++ }
+            Spacer(Modifier.weight(1f))
+            if (!onlyUhd) {
+                AnimeControl("Подборки", Modifier.width(160.dp).focusRequester(browse),
+                    selection != null && selection?.videoQuery == null) { choosing = true }
+                AnimeControl("Мои каналы", Modifier.width(184.dp), click = showChannels)
+                AnimeControl("Поиск", Modifier.width(146.dp), action = AnimeAction.SEARCH) { videoSearch = true }
+                AnimeControl("Обновить", Modifier.width(60.dp), action = AnimeAction.REFRESH) { refresh++ }
+            }
         }
-        Spacer(Modifier.height(16.dp))
         if (onlyUhd) {
             Txt("Для этой ленты качество 4K не подтверждено. Отключи «Только 4K» в настройках.", 22)
             return
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-            GlassButton("Подборки · ${feed.label}",
-                Modifier.size(345.dp, 62.dp).focusRequester(browse), primary = selection != null) {
-                choosing = true
-            }
-            GlassButton("Мои каналы", Modifier.size(240.dp, 62.dp), click = showChannels)
-            GlassButton("Искать в RUTUBE", Modifier.size(300.dp, 62.dp),
-                primary = selection?.videoQuery != null) { videoSearch = true }
         }
     }
     if (filterOpen) AnimeFilters(selection?.filters.orEmpty(), references, { filterOpen = false }) { draft ->
@@ -1573,19 +1577,18 @@ private fun OnlinePanel(anime: Boolean, lead: FocusRequester, nav: FocusRequeste
         var status by remember { mutableStateOf<String>("Загрузка…") }
         LaunchedEffect(Unit) {
             if (refresh == 0 && cards.isNotEmpty() && cards.any { it.posterUrl != null }) {
-                status = if (anime) "" else "Сохранённая подборка · ${cards.size}     Обновить — загрузить новые данные"
+                status = ""
                 return@LaunchedEffect
             }
             try {
                 val fresh = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { OnlineCatalog.load(feed) }
                 if (fresh.isNotEmpty() || cards.isEmpty()) store(feed, fresh)
-                status = if (fresh.isEmpty()) "Нет подходящих записей" else if (anime) "" else "Карточек · ${fresh.size}     OK · Подробнее"
+                status = if (fresh.isEmpty()) "Нет подходящих записей" else ""
             } catch (e: kotlinx.coroutines.CancellationException) { throw e }
               catch (_: Exception) { status = "Не удалось загрузить каталог. Проверь сеть и нажми «Обновить»." }
         }
         if (status.isNotEmpty()) Txt(status, 22, color = Muted)
-        if (!anime) Spacer(Modifier.height(16.dp))
-        OnlineGrid(cards, nav, favorites, toggle, open, height = if (anime) 976 else 600, wide = !anime)
+        OnlineGrid(cards, nav, favorites, toggle, open, height = if (anime) 976 else 944, wide = !anime)
     }
 }
 
@@ -1604,7 +1607,7 @@ private fun AnimeArt(url: String?, modifier: Modifier) {
 @Composable
 private fun OnlineGrid(cards: List<OnlineCard>, nav: FocusRequester, favorites: Set<String>,
                       toggle: (OnlineCard) -> Unit, open: (OnlineCard) -> Unit, height: Int = 976, wide: Boolean = false) {
-    // Fit two rows of five on the 1920 × 1080 reference canvas, including focus scaling.
+    val positions = if (wide) playbackValues() else emptyMap<String, Long>()
     val columns = if (wide) 4 else 5
     val grid = androidx.compose.foundation.lazy.grid.rememberLazyGridState()
     val targets = remember(cards) { List(cards.size) { FocusRequester() } }
@@ -1662,20 +1665,39 @@ private fun OnlineGrid(cards: List<OnlineCard>, nav: FocusRequester, favorites: 
                     scaleY = scaleX
                 }.clip(shape).background(Panel).border(if (focused) 4.dp else 1.dp,
                     if (focused) Color.White else Color(0x24FFFFFF), shape)) {
-                    if (wide) Box(Modifier.matchParentSize().background(Color(0xFF202632)), contentAlignment = Alignment.Center) {
-                        Txt("▶  RUTUBE", 19, FontWeight.Bold, Muted)
+                    if (wide) Box(Modifier.matchParentSize().background(Brush.linearGradient(
+                        listOf(Color(0xFF394357), Color(0xFF161A23)))), contentAlignment = Alignment.Center) {
+                        Txt("▶", 36, FontWeight.Bold, Color(0x99FFFFFF))
                     }
                     AsyncImage(card.posterUrl, null, Modifier.matchParentSize(), contentScale = ContentScale.Crop)
+                    if (wide && card.seconds > 0) {
+                        Box(Modifier.align(Alignment.BottomEnd).padding(12.dp)
+                            .background(Color(0xDB0A0B0E), RoundedCornerShape(7.dp))
+                            .padding(horizontal = 9.dp, vertical = 4.dp)) {
+                            Txt(android.text.format.DateUtils.formatElapsedTime(card.seconds), 17, FontWeight.SemiBold)
+                        }
+                        val elapsed = positions[card.key] as? Long ?: 0L
+                        if (elapsed > 0) Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth()
+                            .height(5.dp).background(Color(0x66000000))) {
+                            Box(Modifier.fillMaxWidth((elapsed / 1000f / card.seconds).coerceIn(0f, 1f))
+                                .height(5.dp).background(Gold))
+                        }
+                    }
                     if (card.key in favorites) Box(Modifier.align(Alignment.TopEnd).padding(12.dp)
                         .size(44.dp).background(Color(0xB0101010), CircleShape), contentAlignment = Alignment.Center) {
                         Txt("♥︎", 27, color = Color.White)
                     }
                 }
                 Spacer(Modifier.height(10.dp))
-                if (wide) Txt(card.info, 16, color = Muted, lines = 1)
                 Box(Modifier.fillMaxWidth().height(54.dp)) {
                     Txt(card.name, 21, if (focused) FontWeight.Bold else FontWeight.Medium,
                         if (focused) Color.White else Color(0xFFE5E5EA), lines = 2)
+                }
+                if (wide) {
+                    val subtitle = card.channel ?: if (card.seconds > 0) {
+                        rtFeeds.firstOrNull { it.slug == card.slug }?.label ?: card.provider
+                    } else card.info
+                    Txt(subtitle, 18, color = if (focused) Color.White else Muted)
                 }
             }
         }
@@ -1956,7 +1978,7 @@ private fun BrowsePages(feed: OnlineFeed, shelf: OnlineShelf, nav: FocusRequeste
     key(path) {
         val cards = page?.cards.orEmpty()
         if (shelf.videoQuery != null && cards.isNotEmpty()) VideoResults(cards, nav, favorites, open, toggle)
-        else OnlineGrid(cards, nav, favorites, toggle, open, height = 600, wide = true)
+        else OnlineGrid(cards, nav, favorites, toggle, open, height = 864, wide = true)
     }
 }
 
@@ -2000,7 +2022,7 @@ private fun VideoResults(cards: List<OnlineCard>, nav: FocusRequester, favorites
     }
     Spacer(Modifier.height(10.dp))
     if (results.isEmpty()) Txt("Сними ограничение по длительности или выбери другой канал.", 18)
-    else key(filter) { OnlineGrid(results, nav, favorites, toggle, open, height = 540, wide = true) }
+    else key(filter) { OnlineGrid(results, nav, favorites, toggle, open, height = 800, wide = true) }
 }
 
 @Composable
@@ -2190,40 +2212,41 @@ private fun ReleaseDetails(card: OnlineCard, favorite: Boolean, later: Boolean, 
         AnimeRelease(card, favorite, later, toggle, toggleLater, choose, back, close, play)
         return
     }
-    Modal(back) {
+    AnimeSheet(back, width = 1050) {
         val first = remember { FocusRequester() }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            AnimeArt(card.posterUrl, Modifier.width(256.dp).aspectRatio(16f / 9))
+            AnimeArt(card.posterUrl, Modifier.width(406.dp).aspectRatio(16f / 9))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Txt(card.name, 24, FontWeight.Bold, lines = 2)
-                Txt(listOf(card.provider, card.info).filter { it.isNotBlank() }.joinToString(" · "), 18, color = Muted)
+                Txt(card.name, 32, FontWeight.Bold, lines = 3)
+                Txt(listOfNotNull(card.channel?.takeUnless { card.info.startsWith(it) }, card.info).filter { it.isNotBlank() }.joinToString(" · "), 18, color = Muted)
+            }
+        }
+        val values = playbackValues()
+        val resume = OnlineLibrary.resumeEpisode(card, values)
+        val position = values[card.key] as? Long ?: 0L
+        val single = card.seriesUrl == null
+        val hasAction = play != null && (single || (position > 0 && resume != null))
+        if (play != null) {
+            if (position > 0 && (single || resume != null)) {
+                val time = android.text.format.DateUtils.formatElapsedTime(position / 1000)
+                val label = listOfNotNull("Продолжить", resume?.label?.take(36), time).joinToString(" · ")
+                GlassButton(label, Modifier.fillMaxWidth().height(66.dp).focusRequester(first), primary = true) {
+                    val queue = OnlineLibrary.markedEpisodes(values["queue/${card.key}"] as? String, resume?.key)
+                    play(resume, queue)
+                }
+            } else if (single) {
+                GlassButton("▶  Смотреть", Modifier.fillMaxWidth().height(66.dp).focusRequester(first), primary = true) { play(null, emptyList()) }
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             GlassButton(if (favorite) "В избранном" else "В избранное",
-                Modifier.size(190.dp, 56.dp).focusRequester(first), primary = favorite, click = toggle)
+                Modifier.size(190.dp, 56.dp).then(if (!hasAction) Modifier.focusRequester(first) else Modifier), primary = favorite, click = toggle)
             GlassButton(if (later) "Убрать из «Позже»" else "Посмотреть позже",
                 Modifier.size(240.dp, 56.dp), primary = later, click = toggleLater)
             GlassButton("Закрыть", Modifier.size(135.dp, 56.dp), click = close)
         }
         LaunchedEffect(Unit) { first.requestFocus() }
-        if (play != null) {
-            val values = playbackValues()
-            val resume = OnlineLibrary.resumeEpisode(card, values)
-            val position = values[card.key] as? Long ?: 0L
-            val single = card.seriesUrl == null
-            Txt("Тестовый плеер RUTUBE · возможна реклама", 17, color = Gold)
-            if (position > 0 && (single || resume != null)) {
-                val time = android.text.format.DateUtils.formatElapsedTime(position / 1000)
-                val label = listOfNotNull("Продолжить", resume?.label?.take(36), time).joinToString(" · ")
-                GlassButton(label, Modifier.fillMaxWidth().height(56.dp), primary = true) {
-                    val queue = OnlineLibrary.markedEpisodes(values["queue/${card.key}"] as? String, resume?.key)
-                    play(resume, queue)
-                }
-            } else if (single) {
-                GlassButton("Смотреть", Modifier.size(220.dp, 56.dp), primary = true) { play(null, emptyList()) }
-            }
-        }
+        if (play != null) Txt("RUTUBE · в плеере возможна реклама", 17, color = Muted)
         if (openChannel != null) RutubeChannel.from(card.channelId, card.channel)?.let { author ->
             GlassButton("Канал · " + author.name.take(36), Modifier.fillMaxWidth().height(56.dp)) { openChannel(author) }
         }
