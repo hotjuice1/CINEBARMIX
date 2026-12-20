@@ -29,6 +29,9 @@ import android.provider.Settings
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.itemsIndexed as gridItemsIndexed
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.LazyListState
@@ -483,7 +486,7 @@ fun RatingScreen(items: List<RatedTitle>, orderedIds: List<String>, supports: (T
                             }
                             if (section == Section.ANIME || section == Section.RUTUBE) {
                                 key(section) { OnlinePanel(section == Section.ANIME, catalogTab, nav, onlyUhd,
-                                    feeds, ::storeFeed, favorites, markedCards.keys.mapNotNull(online::get), { myChannels = true },
+                                    feeds, ::storeFeed, favorites, { toggle(it.title()) }, markedCards.keys.mapNotNull(online::get), { myChannels = true },
                                     { page -> browsed = (page + browsed).distinctBy { it.key }.take(500) }) { card ->
                                         detailKey = card.key
                                     } }
@@ -1035,8 +1038,10 @@ private fun CatalogCard(title: Title, wide: Boolean, available: Boolean, favorit
             .4f to Color.Transparent, 1f to Color(0xF5101010))))
         Column(Modifier.align(Alignment.BottomStart).padding(18.dp),verticalArrangement = Arrangement.spacedBy(4.dp)) {
             val compact = LocalDensity.current.density >= 2f
-            Txt(title.name, if (compact) 18 else 24, FontWeight.SemiBold, lines = 2)
-            if (title.year > 0) Txt(title.year.toString(), if (compact) 13 else 17)
+            val animePoster = !wide && title.catalogProvider == "AniLiberty"
+            Txt(title.name, if (compact && !animePoster) 18 else 24, FontWeight.SemiBold,
+                lines = if (animePoster) 3 else 2)
+            if (title.year > 0) Txt(title.year.toString(), if (compact && !animePoster) 13 else 17)
             if (!wide) Box(Modifier.background(Color(0x18FFFFFF),CircleShape).border(1.dp,Color(0x33FFE0A3),CircleShape)
                 .padding(horizontal = 8.dp,vertical = 3.dp)) {
                 Txt(title.catalogProvider ?: if (available) "OPEN" else "КАТАЛОГ",15,FontWeight.Bold,Color(0xFFFFE0B0))
@@ -1415,7 +1420,7 @@ private fun Details(item: RatedTitle, playable: Boolean, favorite: Boolean, only
 @Composable
 private fun OnlinePanel(anime: Boolean, lead: FocusRequester, nav: FocusRequester, onlyUhd: Boolean,
                         cache: Map<String, List<OnlineCard>>, store: (OnlineFeed, List<OnlineCard>) -> Unit,
-                        favorites: Set<String>, marked: List<OnlineCard>, showChannels: () -> Unit, addPage: (List<OnlineCard>) -> Unit, open: (OnlineCard) -> Unit) {
+                        favorites: Set<String>, toggle: (OnlineCard) -> Unit, marked: List<OnlineCard>, showChannels: () -> Unit, addPage: (List<OnlineCard>) -> Unit, open: (OnlineCard) -> Unit) {
     val feeds = if (anime) listOf(aniFeed) else rtFeeds
     var feed by remember { mutableStateOf<OnlineFeed>(feeds.first()) }
     var marksOnly by remember { mutableStateOf<Boolean>(false) }
@@ -1480,7 +1485,7 @@ private fun OnlinePanel(anime: Boolean, lead: FocusRequester, nav: FocusRequeste
     val shelf = selection
     if (shelf != null) {
         BackHandler(!choosing && !filterOpen && !videoSearch) { selection = null; browse.requestFocus() }
-        key(feed, shelf, refresh) { BrowsePages(feed, shelf, nav, favorites, addPage, open) {
+        key(feed, shelf, refresh) { BrowsePages(feed, shelf, nav, favorites, addPage, open, toggle) {
             selection = null
             browse.requestFocus()
         } }
@@ -1508,7 +1513,8 @@ private fun OnlinePanel(anime: Boolean, lead: FocusRequester, nav: FocusRequeste
                 22, color = Muted)
         } else Txt(status, 22, color = Muted)
         Spacer(Modifier.height(16.dp))
-        OnlineRows(cards, nav, favorites, open)
+        if (anime) AnimeGrid(cards, nav, favorites, toggle, open)
+        else OnlineRows(cards, nav, favorites, open)
     }
 }
 
@@ -1525,24 +1531,37 @@ private fun AnimeArt(url: String?, modifier: Modifier) {
 }
 
 @Composable
+private fun AnimeGrid(cards: List<OnlineCard>, nav: FocusRequester, favorites: Set<String>,
+                      toggle: (OnlineCard) -> Unit, open: (OnlineCard) -> Unit) {
+    // Match the five portrait posters on Home, including the gutter for the focus glow.
+    val columns = 5
+    val large = LocalDensity.current.density >= 2f
+    val gap = if (large) 14.dp else 27.dp
+    LazyVerticalGrid(
+        columns = GridCells.Fixed(columns),
+        modifier = Modifier.fillMaxWidth().height(668.dp),
+        contentPadding = PaddingValues(if (large) 14.dp else 24.dp),
+        horizontalArrangement = Arrangement.spacedBy(gap),
+        verticalArrangement = Arrangement.spacedBy(gap)
+    ) {
+        gridItemsIndexed(cards, key = { _, card -> card.key }) { index, card ->
+            val title = remember(card) { card.title() }
+            CatalogCard(title, false, false, card.key in favorites,
+                Modifier.fillMaxWidth()
+                    .onPreviewKeyEvent {
+                        it.key == Key.DirectionRight && (index % columns == columns - 1 || index == cards.lastIndex)
+                    }
+                    .focusProperties { if (index % columns == 0) left = nav },
+                { toggle(card) }) { open(card) }
+        }
+    }
+}
+
+@Composable
 private fun OnlineRows(cards: List<OnlineCard>, nav: FocusRequester, favorites: Set<String>, open: (OnlineCard) -> Unit) {
     LazyColumn(Modifier.width(1410.dp).height(600.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         itemsIndexed(cards, key = { _, card -> card.key }) { _, card ->
-            if (card.anime) {
-                var focused by remember { mutableStateOf(false) }
-                Row(Modifier.fillMaxWidth().height(142.dp).focusProperties { left = nav }
-                    .onFocusChanged { focused = it.isFocused }.clip(Tile)
-                    .background(if (focused) Gold else Panel)
-                    .clickable(role = Role.Button) { open(card) }.padding(8.dp),
-                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(20.dp)) {
-                    AnimeArt(card.posterUrl, Modifier.size(84.dp, 126.dp))
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Txt((if (card.key in favorites) "♥  " else "") + card.name, 23, FontWeight.Bold,
-                            if (focused) Ink else Color.White, lines = 2)
-                        Txt(card.info, 17, color = if (focused) Ink else Muted)
-                    }
-                }
-            } else GlassButton((if (card.key in favorites) "♥  " else "") + card.name + "   ·   " + card.info,
+            GlassButton((if (card.key in favorites) "♥  " else "") + card.name + "   ·   " + card.info,
                 Modifier.fillMaxWidth().height(78.dp).focusProperties { left = nav }) { open(card) }
         }
     }
@@ -1672,7 +1691,8 @@ private fun CatalogPicker(feed: OnlineFeed, selected: OnlineShelf?, videoSearch:
 
 @Composable
 private fun BrowsePages(feed: OnlineFeed, shelf: OnlineShelf, nav: FocusRequester, favorites: Set<String>,
-                        addPage: (List<OnlineCard>) -> Unit, open: (OnlineCard) -> Unit, leave: () -> Unit) {
+                        addPage: (List<OnlineCard>) -> Unit, open: (OnlineCard) -> Unit,
+                        toggle: (OnlineCard) -> Unit, leave: () -> Unit) {
     val anime = feed == aniFeed
     var path by remember { mutableStateOf<List<String>>(listOf(if (anime || shelf.videoQuery != null || shelf.channelId != null) "1" else shelf.url)) }
     var requested by remember { mutableStateOf<List<String>?>(path) }
@@ -1718,7 +1738,8 @@ private fun BrowsePages(feed: OnlineFeed, shelf: OnlineShelf, nav: FocusRequeste
     Spacer(Modifier.height(12.dp))
     key(path) {
         val cards = page?.cards.orEmpty()
-        if (shelf.videoQuery != null && cards.isNotEmpty()) VideoResults(cards, nav, favorites, open)
+        if (anime) AnimeGrid(cards, nav, favorites, toggle, open)
+        else if (shelf.videoQuery != null && cards.isNotEmpty()) VideoResults(cards, nav, favorites, open)
         else OnlineRows(cards, nav, favorites, open)
     }
 }
@@ -1797,7 +1818,7 @@ private fun ChannelPanel(channel: RutubeChannel, saved: Boolean, favorites: Set<
             }
             LaunchedEffect(Unit) { first.requestFocus() }
             BrowsePages(rtSearch, OnlineShelf("Видео", "", channelId = channel.id), first, favorites,
-                {}, { selected = it }, close)
+                {}, { selected = it }, favorite, close)
         }
     }
     selected?.let { video ->
@@ -1863,7 +1884,7 @@ private fun FranchiseDialog(id: String, selected: String, cached: List<OnlineCar
                     .background(if (focused) Gold else Panel, Tile)
                     .clickable(role = Role.Button) { choose(entry) }.padding(10.dp),
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                    AnimeArt(entry.posterUrl, Modifier.size(56.dp, 84.dp))
+                    AnimeArt(entry.posterUrl, Modifier.size(92.dp, 138.dp))
                     Column {
                         Text((if (active) "✓  " else "") + entry.name,
                             color = if (focused) Ink else if (active) Gold else Color.White, fontSize = 19.sp)
@@ -1882,7 +1903,7 @@ private fun ReleaseDetails(card: OnlineCard, favorite: Boolean, later: Boolean, 
     Modal(back) {
         val first = remember { FocusRequester() }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            if (card.anime) AnimeArt(card.posterUrl, Modifier.size(96.dp, 144.dp))
+            if (card.anime) AnimeArt(card.posterUrl, Modifier.size(152.dp, 228.dp))
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Txt(card.name, 24, FontWeight.Bold, lines = 2)
                 Txt(listOf(card.provider, card.info).filter { it.isNotBlank() }.joinToString(" · "), 18, color = Muted)
