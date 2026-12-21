@@ -5,6 +5,17 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class OnlineCatalogTest {
+    @Test fun rutubeLinksForOldCacheAndExternalPlayback() {
+        val id = "ab".repeat(16)
+        val card = OnlineCard(id, "Film", "", "", slug = "movies")
+        assertEquals("https://rutube.ru/api/video/$id/thumbnail/?redirect=1", card.thumbnailFallback)
+        assertEquals("https://rutube.ru/video/$id/", rutubeLink(id))
+        assertNull(card.copy(seriesUrl = "series").thumbnailFallback)
+        assertNull(card.copy(slug = aniFeed.slug).thumbnailFallback)
+        assertNull(rutubeLink("$id?url=x"))
+        assertNull(rutubeLink("123"))
+    }
+
     @Test fun rutubeCoversAndPromotions() {
         val image = "https://pic.rutube.ru/video/aa/bb/cover.jpg"
         val video = """{"id":"${"a".repeat(32)}","duration":180,"title":"Concert","thumbnail_url":"$image?token=drop"}"""

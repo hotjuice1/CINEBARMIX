@@ -9,9 +9,15 @@ import java.io.ByteArrayOutputStream
 import java.net.HttpURLConnection
 import java.net.URI
 
+internal fun rutubeLink(id: String, thumbnail: Boolean = false): String? {
+    if (id.length != 32 || !id.all { it in '0'..'9' || it in 'a'..'f' || it in 'A'..'F' }) return null
+    return if (thumbnail) "https://rutube.ru/api/video/$id/thumbnail/?redirect=1"
+        else "https://rutube.ru/video/$id/"
+}
+
 private fun rutubeImage(raw: String?): String? {
     if (raw.isNullOrBlank() || raw.length > 1024) return null
-    val uri = runCatching { URI(raw) }.getOrNull() ?: return null
+    val uri = runCatching { URI(if (raw.startsWith("//")) "https:$raw" else raw) }.getOrNull() ?: return null
     val host = uri.host?.lowercase() ?: return null
     if (uri.scheme != "https" || uri.rawAuthority != host ||
         !(host == "rutube.ru" || host.endsWith(".rutube.ru") || host.endsWith(".rutubelist.ru"))) return null
@@ -33,6 +39,7 @@ internal data class OnlineCard(val id: String, val name: String, val info: Strin
     val channelId: String? = null, val channel: String? = null, val seconds: Long = 0,
     val posterPath: String? = null, val updatedAt: Long = 0) {
     val posterUrl get() = if (anime) animeImageUrl(posterPath) else rutubeImage(posterPath)
+    val thumbnailFallback get() = if (!anime && seriesUrl == null) rutubeLink(id, thumbnail = true) else null
     val anime get() = slug == aniFeed.slug
     val markKey get() = (if (anime) "ani:" else "rt:") + id
     val provider get() = if (anime) "AniLiberty" else "RUTUBE"

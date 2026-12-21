@@ -1593,14 +1593,22 @@ private fun OnlinePanel(anime: Boolean, lead: FocusRequester, nav: FocusRequeste
 }
 
 @Composable
-private fun AnimeArt(url: String?, modifier: Modifier) {
+private fun CardImage(url: String?, fallback: String?, modifier: Modifier) {
+    var retry by remember(url, fallback) { mutableStateOf(false) }
+    val model = if (retry || url == null) fallback else url
+    if (model != null) AsyncImage(model, null, modifier, contentScale = ContentScale.Crop,
+        onError = { if (model != fallback && fallback != null) retry = true })
+}
+
+@Composable
+private fun AnimeArt(url: String?, modifier: Modifier, fallback: String? = null) {
     // The episode dialog is scrollable but not lazy. Load only visible images.
     var visible by remember { mutableStateOf(false) }
     Box(modifier.clip(Tile).background(Color(0x33171619)).onGloballyPositioned {
         visible = !it.boundsInWindow().isEmpty
     }, contentAlignment = Alignment.Center) {
         Txt("▶", 18, color = Color.White.copy(alpha = .55f))
-        if (visible && url != null) AsyncImage(url, null, Modifier.matchParentSize(), contentScale = ContentScale.Crop)
+        if (visible) CardImage(url, fallback, Modifier.matchParentSize())
     }
 }
 
@@ -1669,7 +1677,7 @@ private fun OnlineGrid(cards: List<OnlineCard>, nav: FocusRequester, favorites: 
                         listOf(Color(0xFF394357), Color(0xFF161A23)))), contentAlignment = Alignment.Center) {
                         Txt("▶", 36, FontWeight.Bold, Color(0x99FFFFFF))
                     }
-                    AsyncImage(card.posterUrl, null, Modifier.matchParentSize(), contentScale = ContentScale.Crop)
+                    CardImage(card.posterUrl, card.thumbnailFallback, Modifier.matchParentSize())
                     if (wide && card.seconds > 0) {
                         Box(Modifier.align(Alignment.BottomEnd).padding(12.dp)
                             .background(Color(0xDB0A0B0E), RoundedCornerShape(7.dp))
@@ -2190,7 +2198,23 @@ private fun ReleaseDetails(card: OnlineCard, favorite: Boolean, later: Boolean, 
         card.anime -> AnimePlayerActivity::class.java
         else -> onlinePlayer
     }
-    val play = player?.let { activity ->
+    val external = !card.anime && !only4k && player == null
+    val play: ((Episode?, List<Episode>) -> Unit)? = if (external) {
+        { episode, _ ->
+            val link = rutubeLink(episode?.key ?: card.id)
+            val launched = link != null && try {
+                context.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(link)))
+                true
+            } catch (_: android.content.ActivityNotFoundException) {
+                false
+            } catch (_: SecurityException) {
+                false
+            }
+            if (!launched) android.widget.Toast.makeText(context,
+                "Установи RUTUBE или открой видео в CINEBARMIX Player Preview",
+                android.widget.Toast.LENGTH_LONG).show()
+        }
+    } else player?.let { activity ->
         { episode: Episode?, episodes: List<Episode> ->
             context.startActivity(Intent(context, activity)
                 .putExtra("historyCard", OnlineLibrary.encode(listOf(card)))
@@ -2215,7 +2239,7 @@ private fun ReleaseDetails(card: OnlineCard, favorite: Boolean, later: Boolean, 
     AnimeSheet(back, width = 1050) {
         val first = remember { FocusRequester() }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            AnimeArt(card.posterUrl, Modifier.width(406.dp).aspectRatio(16f / 9))
+            AnimeArt(card.posterUrl, Modifier.width(406.dp).aspectRatio(16f / 9), card.thumbnailFallback)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Txt(card.name, 32, FontWeight.Bold, lines = 3)
                 Txt(listOfNotNull(card.channel?.takeUnless { card.info.startsWith(it) }, card.info).filter { it.isNotBlank() }.joinToString(" · "), 18, color = Muted)
@@ -2223,7 +2247,7 @@ private fun ReleaseDetails(card: OnlineCard, favorite: Boolean, later: Boolean, 
         }
         val values = playbackValues()
         val resume = OnlineLibrary.resumeEpisode(card, values)
-        val position = values[card.key] as? Long ?: 0L
+        val position = if (external) 0L else values[card.key] as? Long ?: 0L
         val single = card.seriesUrl == null
         val hasAction = play != null && (single || (position > 0 && resume != null))
         if (play != null) {
@@ -2235,7 +2259,7 @@ private fun ReleaseDetails(card: OnlineCard, favorite: Boolean, later: Boolean, 
                     play(resume, queue)
                 }
             } else if (single) {
-                GlassButton("▶  Смотреть", Modifier.fillMaxWidth().height(66.dp).focusRequester(first), primary = true) { play(null, emptyList()) }
+                GlassButton(if (external) "Открыть в RUTUBE" else "▶  Смотреть", Modifier.fillMaxWidth().height(66.dp).focusRequester(first), primary = true) { play(null, emptyList()) }
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -2246,7 +2270,8 @@ private fun ReleaseDetails(card: OnlineCard, favorite: Boolean, later: Boolean, 
             GlassButton("Закрыть", Modifier.size(135.dp, 56.dp), click = close)
         }
         LaunchedEffect(Unit) { first.requestFocus() }
-        if (play != null) Txt("RUTUBE · в плеере возможна реклама", 17, color = Muted)
+        if (play != null) Txt(if (external) "Во внешнем приложении или браузере возможна реклама"
+            else "RUTUBE · в плеере возможна реклама", 17, color = Muted)
         if (openChannel != null) RutubeChannel.from(card.channelId, card.channel)?.let { author ->
             GlassButton("Канал · " + author.name.take(36), Modifier.fillMaxWidth().height(56.dp)) { openChannel(author) }
         }
